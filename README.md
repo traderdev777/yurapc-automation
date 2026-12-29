@@ -24,8 +24,8 @@ flowchart LR
 ```
 
 ## Key Modules
-- `web/index.html` — Single-file, responsive (`360px`–`1440px+`) **v2.0.0 Real Public Data Only** YURAPC®-branded web platform with 6 modules: **Command Center** (`13,102` bids, `1,550` wins / `₹95 Cr`, `2,539` buyers, top ministry buyers, Indian Railways awards), **Open GeM Bids** (`14` real open Jan 2027 GeM bids, zero demo tenders), **Priority Ranking**, **Zero-DQ Studio** (12-point pre-submission verification gate), **Certs & Vault** (real `yurapc.com` certs + expiry blocker), and **Actual Rivals** (`28` real participating bidders + `16` verified public GeM head-to-head results).
-- `web/data/live_feed.json` — Verified `v2.0` live public data feed (`mode: "real_data_only"`) with clickable source URLs and `null` / `Verify PDF` for unpublished numeric fields.
+- `web/index.html` — Single-file, responsive (`360px`–`1440px+`) **v2.1.0 Real Public Data Only** YURAPC®-branded web platform with 6 modules: **Command Center** (`13,102` bids, `1,550` wins / `₹95 Cr`, `2,539` buyers, top ministry buyers, Indian Railways awards), **Open GeM Bids** (`22` real open Jan 2027 GeM bids, zero demo tenders), **Priority Ranking**, **Zero-DQ Studio** (12-point pre-submission verification gate), **Certs & Vault** (real `yurapc.com` certs + expiry blocker), and **Actual Rivals** (`48` real participating bidders, `23` verified public GeM head-to-head results & `9` real L1→L2 pricing spreads).
+- `web/data/live_feed.json` — Verified `v2.1` live public data feed (`mode: "real_data_only"`) with clickable source URLs, verified L1→L2 spreads, and `null` / `Verify PDF` for unpublished numeric fields.
 - `.github/workflows/sync-live-tenders.yml` — Scheduled daily sync (`07:00 IST` / `01:30 UTC`) running `python3 -m app.live_sync` when `TENDER_FEED_API_URL` (and optional `TENDER_FEED_API_TOKEN`) GitHub Secrets are configured.
 - `app/live_sync.py` — Validates, normalizes (preserving `null` for undisclosed fields), deduplicates, and writes imported live tender feeds.
 - `app/company_profiler.py` — Extracts OEM products, certifications, turnover, capacity & keywords from website HTML/text with SSRF validation.

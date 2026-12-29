@@ -1,7 +1,7 @@
 {
-  "schema_version": "2.0",
+  "schema_version": "2.1",
   "mode": "real_data_only",
-  "generated_at": "2026-12-29T08:16:00Z",
+  "generated_at": "2026-12-29T08:25:00Z",
   "sources": [
     "https://tenders.infralens.in/bidder/yuratech-global-pvt-ltd-598c7f3b",
     "https://tenders.infralens.in/gem/brand/yurapc-yuratech-global-private-limited",
@@ -10,9 +10,13 @@
     "https://tenderkart.in",
     "https://www.tenderdetail.com",
     "https://the-dome.in",
-    "https://yurapc.com"
+    "https://yurapc.com",
+    "https://www.tendershark.com",
+    "https://tendersplus.com",
+    "https://www.dgmarket.in",
+    "https://tenderguruji.com"
   ],
-  "note": "100% real verified public records retrieved 29 Dec 2026. Zero demo tenders, zero fabricated prices, zero fake discount percentages. Unpublished fields explicitly state null / Verify PDF.",
+  "note": "100% real verified public records retrieved 29 Dec 2026 (v2.1). 22 real open Jan 2027 GeM bids, 23 verified head-to-head GeM results (incl. 9 real L1->L2 spreads), 48 verified actual participating bidders. Zero demo tenders, zero fabricated prices, zero fake discount %.",
   "yuratech_record": {
     "total_bids": 13102,
     "gem_bids": 12909,
@@ -36,29 +40,104 @@
     "latest_order_date": "2026-12-17",
     "most_met_rival_brand": "Acer",
     "top_buyers": [
-      { "buyer": "Government e-Marketplace (General)", "bids": 4524, "value_cr": 14.0 },
-      { "buyer": "Ministry of Defence", "bids": 2935, "value_cr": 27.0 },
-      { "buyer": "Ministry of Railways", "bids": 917, "value_cr": 7.0 },
-      { "buyer": "Ministry of Education", "bids": 712, "value_cr": 7.0 },
-      { "buyer": "Ministry of Finance", "bids": 571, "value_cr": 2.0 },
-      { "buyer": "PMO", "bids": 434, "value_cr": 3.0 }
+      {
+        "buyer": "Government e-Marketplace (General)",
+        "bids": 4524,
+        "value_cr": 14.0
+      },
+      {
+        "buyer": "Ministry of Defence",
+        "bids": 2935,
+        "value_cr": 27.0
+      },
+      {
+        "buyer": "Ministry of Railways",
+        "bids": 917,
+        "value_cr": 7.0
+      },
+      {
+        "buyer": "Ministry of Education",
+        "bids": 712,
+        "value_cr": 7.0
+      },
+      {
+        "buyer": "Ministry of Finance",
+        "bids": 571,
+        "value_cr": 2.0
+      },
+      {
+        "buyer": "PMO",
+        "bids": 434,
+        "value_cr": 3.0
+      }
     ],
     "top_brand_orders": [
-      { "buyer": "Indian Railways", "orders": 106, "value": "₹7 Cr" },
-      { "buyer": "Dept of Higher Education", "orders": 32, "value": "₹3 Cr" },
-      { "buyer": "Dept of School Education & Literacy", "orders": 21, "value": "₹1 Cr" },
-      { "buyer": "Ministry of Mines", "orders": 14, "value": "₹30.4 L" },
-      { "buyer": "Department of Space", "orders": 13, "value": "₹40.3 L" },
-      { "buyer": "Dept of Food & Public Distribution", "orders": 11, "value": "₹72.1 L" }
+      {
+        "buyer": "Indian Railways",
+        "orders": 106,
+        "value": "₹7 Cr"
+      },
+      {
+        "buyer": "Dept of Higher Education",
+        "orders": 32,
+        "value": "₹3 Cr"
+      },
+      {
+        "buyer": "Dept of School Education & Literacy",
+        "orders": 21,
+        "value": "₹1 Cr"
+      },
+      {
+        "buyer": "Ministry of Mines",
+        "orders": 14,
+        "value": "₹30.4 L"
+      },
+      {
+        "buyer": "Department of Space",
+        "orders": 13,
+        "value": "₹40.3 L"
+      },
+      {
+        "buyer": "Dept of Food & Public Distribution",
+        "orders": 11,
+        "value": "₹72.1 L"
+      }
     ],
     "notable_wins": [
-      { "buyer": "Indian Railways", "item": "Mid Level Desktop Computer (3 Yr Warranty, YURAPC)", "value": "₹1.9 Cr" },
-      { "buyer": "Indian Railways", "item": "Online UPS w/ Isolation Transformer (UP)", "value": "₹37.6 L" },
-      { "buyer": "Indian Railways", "item": "YURAPC Intel Core i3-12300 All-in-One PC", "value": "₹37.6 L" },
-      { "buyer": "Indian Railways", "item": "1 kVA Online UPS w/ 2-Hr Backup (SMF Battery)", "value": "₹35.5 L" },
-      { "buyer": "Indian Railways", "item": "Core i5 All-in-One Desktop PC (8 GB / 1 TB / 21.5\")", "value": "₹35.0 L" },
-      { "buyer": "Indian Railways", "item": "Acer Intel Core i3 14\" Laptop (Win10 Pro)", "value": "₹31.8 L" }
-    ]
+      {
+        "buyer": "Indian Railways",
+        "item": "Mid Level Desktop Computer (3 Yr Warranty, YURAPC)",
+        "value": "₹1.9 Cr"
+      },
+      {
+        "buyer": "Indian Railways",
+        "item": "Online UPS w/ Isolation Transformer (UP)",
+        "value": "₹37.6 L"
+      },
+      {
+        "buyer": "Indian Railways",
+        "item": "YURAPC Intel Core i3-12300 All-in-One PC",
+        "value": "₹37.6 L"
+      },
+      {
+        "buyer": "Indian Railways",
+        "item": "1 kVA Online UPS w/ 2-Hr Backup (SMF Battery)",
+        "value": "₹35.5 L"
+      },
+      {
+        "buyer": "Indian Railways",
+        "item": "Core i5 All-in-One Desktop PC (8 GB / 1 TB / 21.5\")",
+        "value": "₹35.0 L"
+      },
+      {
+        "buyer": "Indian Railways",
+        "item": "Acer Intel Core i3 14\" Laptop (Win10 Pro)",
+        "value": "₹31.8 L"
+      }
+    ],
+    "lost_to_other_brand": 4744,
+    "direct_purchase_pct": 1,
+    "biggest_brand_buyer": "Local Self Government Department Kerala"
   },
   "live_tenders": [
     {
@@ -81,13 +160,21 @@
       "minLocalContentPct": 50,
       "minCapacityUnits": 40,
       "msmeEmdExempt": true,
-      "requiredCerts": ["iso9001", "bis_crs"],
-      "preferredCerts": ["mii_class1"],
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs"
+      ],
+      "preferredCerts": [
+        "mii_class1"
+      ],
       "l1Low": null,
       "l1High": null,
       "strategicBase": 88,
       "competitionCount": 5,
-      "competitors": ["Acer Resellers", "HP Resellers"],
+      "competitors": [
+        "Acer Resellers",
+        "HP Resellers"
+      ],
       "pastAwardNote": "Real open GeM bid in home state Maharashtra! Spec: AMD Ryzen 5 5600G / Intel Core i5 12400+, Discrete TPM 2.0. Opens 2 Jan 2027, 18:00 IST.",
       "riskNote": "Requires OEM turnover proof, OEM authorization (MAF) & ATC certificates. Exact bid value/EMD not disclosed on public snippet.",
       "dataSource": "live_verified",
@@ -114,13 +201,24 @@
       "minLocalContentPct": 50,
       "minCapacityUnits": 12,
       "msmeEmdExempt": true,
-      "requiredCerts": ["iso9001", "bis_crs", "mii_class1"],
-      "preferredCerts": ["iso14001", "iso20000"],
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs",
+        "mii_class1"
+      ],
+      "preferredCerts": [
+        "iso14001",
+        "iso20000"
+      ],
       "l1Low": null,
       "l1High": null,
       "strategicBase": 90,
       "competitionCount": 4,
-      "competitors": ["Dell Resellers", "HP Resellers", "Lenovo Resellers"],
+      "competitors": [
+        "Dell Resellers",
+        "HP Resellers",
+        "Lenovo Resellers"
+      ],
       "pastAwardNote": "Published 22 Dec 2026. Dept of Space already placed 13 YURAPC brand orders (₹40.3 L). ePBG 3% / 38 mo; Reverse Auction: No; Delivery 60 days.",
       "riskNote": "Closes 1 Jan 2027! BIS + Make in India mandatory. Verify official PDF for exact budget.",
       "dataSource": "live_verified",
@@ -147,17 +245,104 @@
       "minLocalContentPct": 50,
       "minCapacityUnits": 1,
       "msmeEmdExempt": true,
-      "requiredCerts": ["iso9001", "bis_crs", "mii_class1"],
-      "preferredCerts": ["rohs"],
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs",
+        "mii_class1"
+      ],
+      "preferredCerts": [
+        "rohs"
+      ],
       "l1Low": null,
       "l1High": null,
       "strategicBase": 76,
       "competitionCount": 5,
-      "competitors": ["Samsung", "Lenovo", "Acer"],
+      "competitors": [
+        "Samsung",
+        "Lenovo",
+        "Acer"
+      ],
       "pastAwardNote": "Published 22 Dec 2026; opens 2 Jan 2027. Kerala (LSGD + Higher Ed) is YURAPC's largest brand buyer state.",
       "riskNote": "Closes 1 Jan 2027! YT100 datasheet does NOT state Make in India origin on yurapc.com — attach CA local-content cert.",
       "dataSource": "live_verified",
       "sourceUrl": "https://www.tenderdetail.com/Indian-Tenders/TenderNotice/59193133/66d4b6beba180eb86f523e42f453e630",
+      "valueDisclosed": false
+    },
+    {
+      "id": "real-8412761",
+      "bidNo": "GEM/2026/B/8412761",
+      "title": "Tablet Computer (V2)",
+      "buyer": "Directorate of Economics and Statistics (Maharashtra)",
+      "portal": "GeM",
+      "category": "Tablets",
+      "region": "West",
+      "qty": null,
+      "valueCr": null,
+      "valueLabel": "Verify PDF",
+      "emdLakhs": null,
+      "emdLabel": "Verify PDF",
+      "closingDate": "2027-01-01",
+      "daysLeft": 3,
+      "skuId": "sku-yt100",
+      "minTurnoverCr": null,
+      "minLocalContentPct": 50,
+      "minCapacityUnits": 1,
+      "msmeEmdExempt": true,
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs",
+        "mii_class1"
+      ],
+      "preferredCerts": [
+        "rohs"
+      ],
+      "l1Low": null,
+      "l1High": null,
+      "strategicBase": 86,
+      "competitionCount": null,
+      "competitors": [],
+      "pastAwardNote": "Home-state Maharashtra Tablet bid! Bid opening listed as 1 Jan 2027, 18:00 IST.",
+      "riskNote": "YT100 datasheet on yurapc.com does NOT state Make in India origin — attach CA local-content cert before bidding!",
+      "dataSource": "live_verified",
+      "sourceUrl": "https://the-dome.in/opportunities/tenders/gem_bid_10326104",
+      "valueDisclosed": false
+    },
+    {
+      "id": "real-8426984",
+      "bidNo": "GEM/2026/B/8426984",
+      "title": "Entry & Mid-Level Desktop Computer (Q2) & All-in-One PC (Q2)",
+      "buyer": "Department of Commerce (Bengaluru Urban, Karnataka)",
+      "portal": "GeM",
+      "category": "Desktops",
+      "region": "South",
+      "qty": null,
+      "valueCr": null,
+      "valueLabel": "Verify PDF",
+      "emdLakhs": null,
+      "emdLabel": "Verify PDF",
+      "closingDate": "2027-01-01",
+      "daysLeft": 3,
+      "skuId": "sku-yd100",
+      "minTurnoverCr": null,
+      "minLocalContentPct": 50,
+      "minCapacityUnits": 1,
+      "msmeEmdExempt": true,
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs"
+      ],
+      "preferredCerts": [
+        "mii_class1"
+      ],
+      "l1Low": null,
+      "l1High": null,
+      "strategicBase": 82,
+      "competitionCount": null,
+      "competitors": [],
+      "pastAwardNote": "Published 22 Dec 2026; closes 1 Jan 2027, opens 2 Jan 2027.",
+      "riskNote": "Verify exact quantity, EMD & combined Desktop/AIO bundle specs in official GeM PDF.",
+      "dataSource": "live_verified",
+      "sourceUrl": "https://www.tenderdetail.com/Indian-Tenders/TenderNotice/59209073/57e6ed32a2ae352b471c64adf5abe72b",
       "valueDisclosed": false
     },
     {
@@ -180,17 +365,104 @@
       "minLocalContentPct": 50,
       "minCapacityUnits": 47,
       "msmeEmdExempt": true,
-      "requiredCerts": ["iso9001", "bis_crs", "mii_class1"],
-      "preferredCerts": ["iso20000"],
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs",
+        "mii_class1"
+      ],
+      "preferredCerts": [
+        "iso20000"
+      ],
       "l1Low": null,
       "l1High": null,
       "strategicBase": 92,
       "competitionCount": 6,
-      "competitors": ["HP Resellers", "Acer Resellers", "CMPL"],
+      "competitors": [
+        "HP Resellers",
+        "Acer Resellers",
+        "CMPL"
+      ],
       "pastAwardNote": "Published 22 Dec 2026; opens 3 Jan 2027. MoD is YURATECH's #1 won-value buyer (₹27 Cr). ePBG 5% / 39 mo; RA: Yes; Delivery 15 days; 3-yr warranty.",
       "riskNote": "CRITICAL: Mandatory pre-bid meeting listed on 28 Dec 2026 at 122 IBG SIG UNIT Barrackpore — confirm eligibility before bidding!",
       "dataSource": "live_verified",
       "sourceUrl": "https://tenders.infralens.in/gem/desktop-computer-all-in-one-pc-laptop-ups-and-mfd--8393669",
+      "valueDisclosed": false
+    },
+    {
+      "id": "real-8429366",
+      "bidNo": "GEM/2026/B/8429366",
+      "title": "PC / All-in-One PC",
+      "buyer": "Department of Defence (Varanasi, Uttar Pradesh)",
+      "portal": "GeM",
+      "category": "All-in-One PCs",
+      "region": "North",
+      "qty": null,
+      "valueCr": null,
+      "valueLabel": "Verify PDF",
+      "emdLakhs": null,
+      "emdLabel": "Verify PDF",
+      "closingDate": "2027-01-02",
+      "daysLeft": 4,
+      "skuId": "sku-ya100",
+      "minTurnoverCr": null,
+      "minLocalContentPct": 50,
+      "minCapacityUnits": 1,
+      "msmeEmdExempt": true,
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs"
+      ],
+      "preferredCerts": [
+        "mii_class1"
+      ],
+      "l1Low": null,
+      "l1High": null,
+      "strategicBase": 89,
+      "competitionCount": null,
+      "competitors": [],
+      "pastAwardNote": "Ministry of Defence — YURATECH's #1 historical buyer by value (2,935 bids, ₹27 Cr)! Published 23 Dec 2026, closes 2 Jan 2027.",
+      "riskNote": "Check attached specification PDF & image annexure on GeM before quoting.",
+      "dataSource": "live_verified",
+      "sourceUrl": "https://www.tenderdetail.com/Indian-Tenders/TenderNotice/59245503/04f149b65b9e5197af64cb7de4249cbf",
+      "valueDisclosed": false
+    },
+    {
+      "id": "real-8376541",
+      "bidNo": "GEM/2026/B/8376541",
+      "title": "Tablet Computer (V2) (Q2)",
+      "buyer": "Home Department (Bhopal, Madhya Pradesh)",
+      "portal": "GeM",
+      "category": "Tablets",
+      "region": "Central",
+      "qty": null,
+      "valueCr": null,
+      "valueLabel": "Verify PDF",
+      "emdLakhs": null,
+      "emdLabel": "Verify PDF",
+      "closingDate": "2027-01-02",
+      "daysLeft": 4,
+      "skuId": "sku-yt100",
+      "minTurnoverCr": null,
+      "minLocalContentPct": 50,
+      "minCapacityUnits": 1,
+      "msmeEmdExempt": true,
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs",
+        "mii_class1"
+      ],
+      "preferredCerts": [
+        "rohs"
+      ],
+      "l1Low": null,
+      "l1High": null,
+      "strategicBase": 72,
+      "competitionCount": null,
+      "competitors": [],
+      "pastAwardNote": "Published 23 Dec 2026; closes 2 Jan 2027, opens 3 Jan 2027. Includes custom ATCtablet document.",
+      "riskNote": "YT100 datasheet does NOT state Make in India origin. Read custom ATCtablet annexure carefully!",
+      "dataSource": "live_verified",
+      "sourceUrl": "https://www.tenderdetail.com/Indian-Tenders/TenderNotice/59233911/d756d1e70549e98b7ac8d847a253489c",
       "valueDisclosed": false
     },
     {
@@ -213,13 +485,22 @@
       "minLocalContentPct": 50,
       "minCapacityUnits": 46,
       "msmeEmdExempt": true,
-      "requiredCerts": ["iso9001", "bis_crs"],
-      "preferredCerts": ["mii_class1"],
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs"
+      ],
+      "preferredCerts": [
+        "mii_class1"
+      ],
       "l1Low": null,
       "l1High": null,
       "strategicBase": 94,
       "competitionCount": 5,
-      "competitors": ["VA INFOSOLUTIONS", "PLEXUS IT", "HP Resellers"],
+      "competitors": [
+        "VA INFOSOLUTIONS",
+        "PLEXUS IT",
+        "HP Resellers"
+      ],
       "pastAwardNote": "Published 24 Dec 2026. Disclosed bid value ₹49 L; EMD ₹49,000; ePBG 3% / 24 mo; Turnover ₹15 L; Experience 3 yrs; Reverse Auction: Yes; Delivery 15 days.",
       "riskNote": "STRONG FIT: YA100 + YD100 bundle. Verify MFP OEM MAF & 15-day delivery readiness.",
       "dataSource": "live_verified",
@@ -246,18 +527,143 @@
       "minLocalContentPct": 50,
       "minCapacityUnits": 10,
       "msmeEmdExempt": true,
-      "requiredCerts": ["iso9001", "bis_crs", "gem_oem"],
-      "preferredCerts": ["mii_class1"],
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs",
+        "gem_oem"
+      ],
+      "preferredCerts": [
+        "mii_class1"
+      ],
       "l1Low": null,
       "l1High": null,
       "strategicBase": 78,
       "competitionCount": 5,
-      "competitors": ["HP Resellers", "Acer Resellers"],
+      "competitors": [
+        "HP Resellers",
+        "Acer Resellers"
+      ],
       "pastAwardNote": "Published 24 Dec 2026; closes 4 Jan 2027 11:00 AM IST; opens 5 Jan 2027. Disclosed tender value ₹4.43 Lakh.",
       "riskNote": "EMD Exempt. Include printer & UPS MAF certificates to prevent technical DQ.",
       "dataSource": "live_verified",
       "sourceUrl": "https://tendertrackers.in/tender/GEM_2026_B_8274030",
       "valueDisclosed": true
+    },
+    {
+      "id": "real-8438029",
+      "bidNo": "GEM/2026/B/8438029",
+      "title": "2 Units: All-in-One PC (Q2) & Desktop Computer (Q2)",
+      "buyer": "Home Department, SP Office Barwani (Madhya Pradesh)",
+      "portal": "GeM",
+      "category": "All-in-One PCs",
+      "region": "Central",
+      "qty": 2,
+      "valueCr": null,
+      "valueLabel": "Verify PDF",
+      "emdLakhs": null,
+      "emdLabel": "Verify PDF",
+      "closingDate": "2027-01-04",
+      "daysLeft": 6,
+      "skuId": "sku-ya100",
+      "minTurnoverCr": null,
+      "minLocalContentPct": 50,
+      "minCapacityUnits": 2,
+      "msmeEmdExempt": true,
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs"
+      ],
+      "preferredCerts": [
+        "mii_class1"
+      ],
+      "l1Low": null,
+      "l1High": null,
+      "strategicBase": 74,
+      "competitionCount": null,
+      "competitors": [],
+      "pastAwardNote": "Published 24 Dec 2026; closes 4 Jan 2027 at 18:00 IST. Total qty: 2 units.",
+      "riskNote": "Small-ticket order (2 units) — verify logistics cost to Barwani MP & EMD in GeM PDF.",
+      "dataSource": "live_verified",
+      "sourceUrl": "https://www.tendershark.com/details/madhya-pradesh-tender/home-department/e9b7d446-8af8-48ff-8517-2ab411988a52",
+      "valueDisclosed": false
+    },
+    {
+      "id": "real-8404739",
+      "bidNo": "GEM/2026/B/8404739",
+      "title": "Tablet Computer (V2) (Q2)",
+      "buyer": "Home Department (Port Blair, Andaman & Nicobar Islands)",
+      "portal": "GeM",
+      "category": "Tablets",
+      "region": "East",
+      "qty": null,
+      "valueCr": null,
+      "valueLabel": "Verify PDF",
+      "emdLakhs": null,
+      "emdLabel": "Verify PDF",
+      "closingDate": "2027-01-04",
+      "daysLeft": 6,
+      "skuId": "sku-yt100",
+      "minTurnoverCr": null,
+      "minLocalContentPct": 50,
+      "minCapacityUnits": 1,
+      "msmeEmdExempt": true,
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs",
+        "mii_class1"
+      ],
+      "preferredCerts": [
+        "rohs"
+      ],
+      "l1Low": null,
+      "l1High": null,
+      "strategicBase": 70,
+      "competitionCount": null,
+      "competitors": [],
+      "pastAwardNote": "Two Packet Bid, 45-day delivery/work period, 180-day bid validity. Published 19 Dec 2026, closes 4 Jan 2027.",
+      "riskNote": "YT100 Make in India origin proof mandatory + island freight/warranty logistics to Port Blair (744101).",
+      "dataSource": "live_verified",
+      "sourceUrl": "https://tendersplus.com/andaman-and-nicobar-islands/home-department/td-gem-a4fa5b06-8efd-422a-9942-1190f1187351",
+      "valueDisclosed": false
+    },
+    {
+      "id": "real-8433619",
+      "bidNo": "GEM/2026/B/8433619",
+      "title": "Tablet Computer (V2)",
+      "buyer": "Government Buyer (GeM — Verify PDF)",
+      "portal": "GeM",
+      "category": "Tablets",
+      "region": "Pan-India",
+      "qty": null,
+      "valueCr": null,
+      "valueLabel": "Verify PDF",
+      "emdLakhs": null,
+      "emdLabel": "Verify PDF",
+      "closingDate": "2027-01-04",
+      "daysLeft": 6,
+      "skuId": "sku-yt100",
+      "minTurnoverCr": null,
+      "minLocalContentPct": 50,
+      "minCapacityUnits": 1,
+      "msmeEmdExempt": true,
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs",
+        "mii_class1"
+      ],
+      "preferredCerts": [
+        "rohs"
+      ],
+      "l1Low": null,
+      "l1High": null,
+      "strategicBase": 68,
+      "competitionCount": null,
+      "competitors": [],
+      "pastAwardNote": "Published 24 Dec 2026; deadline 4 Jan 2027.",
+      "riskNote": "YT100 origin proof alert + verify buyer location, quantity & EMD in official GeM PDF.",
+      "dataSource": "live_verified",
+      "sourceUrl": "https://www.dgmarket.in/Notice/119662111",
+      "valueDisclosed": false
     },
     {
       "id": "real-8278401",
@@ -279,17 +685,63 @@
       "minLocalContentPct": 50,
       "minCapacityUnits": 2,
       "msmeEmdExempt": true,
-      "requiredCerts": ["iso9001", "bis_crs"],
-      "preferredCerts": ["mii_class1"],
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs"
+      ],
+      "preferredCerts": [
+        "mii_class1"
+      ],
       "l1Low": null,
       "l1High": null,
       "strategicBase": 74,
       "competitionCount": 4,
-      "competitors": ["Dell Resellers", "HP Resellers"],
+      "competitors": [
+        "Dell Resellers",
+        "HP Resellers"
+      ],
       "pastAwardNote": "Published 26 Dec 2026; closes 5 Jan 2027 20:00 IST; opens 6 Jan 2027. OEM Turnover ₹10 L; Experience 3 yrs.",
       "riskNote": "Verify exact bid value inside official GeM PDF (snippet placeholder ₹1,000 excluded).",
       "dataSource": "live_verified",
       "sourceUrl": "https://tendertrackers.in/tender/GEM_2026_B_8278401?state=West%20Bengal",
+      "valueDisclosed": false
+    },
+    {
+      "id": "real-8429016",
+      "bidNo": "GEM/2026/B/8429016",
+      "title": "15 Units: Entry/Mid-Level Desktop Computers (Q2) & MFP (Q2)",
+      "buyer": "Public Works Department, Electrical (Kolkata, West Bengal)",
+      "portal": "GeM",
+      "category": "Desktops",
+      "region": "East",
+      "qty": 15,
+      "valueCr": null,
+      "valueLabel": "Verify PDF",
+      "emdLakhs": null,
+      "emdLabel": "Verify PDF",
+      "closingDate": "2027-01-06",
+      "daysLeft": 8,
+      "skuId": "sku-yd100",
+      "minTurnoverCr": null,
+      "minLocalContentPct": 50,
+      "minCapacityUnits": 15,
+      "msmeEmdExempt": true,
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs"
+      ],
+      "preferredCerts": [
+        "mii_class1"
+      ],
+      "l1Low": null,
+      "l1High": null,
+      "strategicBase": 84,
+      "competitionCount": null,
+      "competitors": [],
+      "pastAwardNote": "Published 23 Dec 2026; closes 6 Jan 2027 at 16:00 IST. Total qty: 15 units at New Secretariat Buildings, Kolkata.",
+      "riskNote": "Includes A4/Legal MFP bundle — ensure partner MFP MAF covers exact bid number.",
+      "dataSource": "live_verified",
+      "sourceUrl": "https://tendershark.com/details/west-bengal-tender/public-works-department-electrical/ea1b665a-032b-4a4f-8c6e-04763612644d",
       "valueDisclosed": false
     },
     {
@@ -312,13 +764,22 @@
       "minLocalContentPct": 50,
       "minCapacityUnits": 17,
       "msmeEmdExempt": true,
-      "requiredCerts": ["iso9001", "bis_crs"],
-      "preferredCerts": ["mii_class1"],
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs"
+      ],
+      "preferredCerts": [
+        "mii_class1"
+      ],
       "l1Low": null,
       "l1High": null,
       "strategicBase": 89,
       "competitionCount": 5,
-      "competitors": ["SPRING WORLD", "AS TECHNOLOGY", "HP Resellers"],
+      "competitors": [
+        "SPRING WORLD",
+        "AS TECHNOLOGY",
+        "HP Resellers"
+      ],
       "pastAwardNote": "Published 28 Dec 2026! Closes 7 Jan 2027, opens 8 Jan 2027. Min Turnover ₹10 L; OEM Turnover ₹25 L; Past Perf 30%; 15-day delivery.",
       "riskNote": "Exact spec: Intel i7-12700, 16GB+, 1TB+ NVMe, Tower 13–26L, Win11 Pro, dTPM 2.0, 27\"+ monitor option, 3–5 yr warranty.",
       "dataSource": "live_verified",
@@ -345,13 +806,22 @@
       "minLocalContentPct": 50,
       "minCapacityUnits": 37,
       "msmeEmdExempt": false,
-      "requiredCerts": ["iso9001", "bis_crs"],
-      "preferredCerts": ["mii_class1"],
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs"
+      ],
+      "preferredCerts": [
+        "mii_class1"
+      ],
       "l1Low": null,
       "l1High": null,
       "strategicBase": 87,
       "competitionCount": 5,
-      "competitors": ["VA INFOSOLUTIONS", "PLEXUS IT", "Acer Resellers"],
+      "competitors": [
+        "VA INFOSOLUTIONS",
+        "PLEXUS IT",
+        "Acer Resellers"
+      ],
       "pastAwardNote": "Published 24 Dec 2026; closes 8 Jan 2027 15:00 IST; opens 9 Jan 2027. OEM Turnover ₹1.35 Cr; Past Perf 70%; Exp 2 yrs.",
       "riskNote": "NO MSE/Startup relaxation on experience/turnover! Verify EMD ₹1.02 L ePBG/BG before submitting.",
       "dataSource": "live_verified",
@@ -378,13 +848,23 @@
       "minLocalContentPct": 50,
       "minCapacityUnits": 1,
       "msmeEmdExempt": true,
-      "requiredCerts": ["iso9001", "bis_crs", "mii_class1"],
-      "preferredCerts": ["rohs"],
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs",
+        "mii_class1"
+      ],
+      "preferredCerts": [
+        "rohs"
+      ],
       "l1Low": null,
       "l1High": null,
       "strategicBase": 84,
       "competitionCount": 5,
-      "competitors": ["Samsung", "Lenovo", "Acer"],
+      "competitors": [
+        "Samsung",
+        "Lenovo",
+        "Acer"
+      ],
       "pastAwardNote": "Real open GeM bid closing 8 Jan 2027, 09:00 AM IST.",
       "riskNote": "Defence buyer! Attach CA local-content cert verifying YT100 origin before submitting.",
       "dataSource": "live_verified",
@@ -411,13 +891,24 @@
       "minLocalContentPct": 50,
       "minCapacityUnits": 42,
       "msmeEmdExempt": false,
-      "requiredCerts": ["iso9001", "bis_crs", "gem_oem"],
-      "preferredCerts": ["mii_class1", "rohs"],
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs",
+        "gem_oem"
+      ],
+      "preferredCerts": [
+        "mii_class1",
+        "rohs"
+      ],
       "l1Low": null,
       "l1High": null,
       "strategicBase": 86,
       "competitionCount": 6,
-      "competitors": ["Acer Resellers", "HP Resellers", "CMPL"],
+      "competitors": [
+        "Acer Resellers",
+        "HP Resellers",
+        "CMPL"
+      ],
       "pastAwardNote": "Published 19 Dec 2026; closes 9 Jan 2027 15:00 IST; opens 10 Jan 2027. Disclosed ₹20.00 L; OEM Turnover ₹80 L; Exp 3 yrs.",
       "riskNote": "NO MSE/Startup experience/turnover exemption listed — verify full eligibility docs & ₹20k EMD.",
       "dataSource": "live_verified",
@@ -444,13 +935,21 @@
       "minLocalContentPct": 50,
       "minCapacityUnits": 1,
       "msmeEmdExempt": false,
-      "requiredCerts": ["iso9001", "bis_crs"],
-      "preferredCerts": ["mii_class1"],
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs"
+      ],
+      "preferredCerts": [
+        "mii_class1"
+      ],
       "l1Low": null,
       "l1High": null,
       "strategicBase": 75,
       "competitionCount": 4,
-      "competitors": ["Acer Resellers", "HP Resellers"],
+      "competitors": [
+        "Acer Resellers",
+        "HP Resellers"
+      ],
       "pastAwardNote": "Published 18 Dec 2026; closes 11 Jan 2027; opens 12 Jan 2027. OEM Turnover ₹24 L; Exp 3 yrs.",
       "riskNote": "NO MSE/Startup exemption; verify interactive panel & MFP authorization letters.",
       "dataSource": "live_verified",
@@ -477,13 +976,23 @@
       "minLocalContentPct": 50,
       "minCapacityUnits": 36,
       "msmeEmdExempt": true,
-      "requiredCerts": ["iso9001", "bis_crs", "mii_class1"],
-      "preferredCerts": ["iso20000"],
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs",
+        "mii_class1"
+      ],
+      "preferredCerts": [
+        "iso20000"
+      ],
       "l1Low": null,
       "l1High": null,
       "strategicBase": 90,
       "competitionCount": 4,
-      "competitors": ["Dell Resellers", "HP Resellers", "Lenovo Resellers"],
+      "competitors": [
+        "Dell Resellers",
+        "HP Resellers",
+        "Lenovo Resellers"
+      ],
       "pastAwardNote": "Freshly indexed 29 Dec 2026! 36 Fixed Computer Workstations (V2) with Monitor.",
       "riskNote": "Verify exact closing date, EMD & GPU specs from the official GeM PDF.",
       "dataSource": "live_verified",
@@ -510,18 +1019,111 @@
       "minLocalContentPct": 50,
       "minCapacityUnits": 1,
       "msmeEmdExempt": true,
-      "requiredCerts": ["iso9001", "bis_crs"],
-      "preferredCerts": ["mii_class1", "rohs"],
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs"
+      ],
+      "preferredCerts": [
+        "mii_class1",
+        "rohs"
+      ],
       "l1Low": null,
       "l1High": null,
       "strategicBase": 84,
       "competitionCount": 5,
-      "competitors": ["VA INFOSOLUTIONS", "HP Resellers", "Acer Resellers"],
+      "competitors": [
+        "VA INFOSOLUTIONS",
+        "HP Resellers",
+        "Acer Resellers"
+      ],
       "pastAwardNote": "Published 28 Dec 2026! Spec: 23.8–24\" FHD IPS, Intel Core i7 13th Gen, UHD 770, 16GB DDR4, 1TB SSD, Win 11 Pro.",
       "riskNote": "Ideal YA100 AIO spec fit! Verify closing date, quantity & EMD in official GeM PDF.",
       "dataSource": "live_verified",
       "sourceUrl": "https://tendertrackers.in/tender/GEM_2026_B_8445372?category=All%20in%20One%20Personal%20Computers",
       "valueDisclosed": false
+    }
+  ],
+  "verified_l1_l2_spreads": [
+    {
+      "bidNo": "7306536",
+      "buyer": "Public GeM (Entry/Mid Desktop)",
+      "yuratechQuote": "₹7.38 L",
+      "l2Bidder": "LAYA TECH PVT LTD (VOLTRIQ)",
+      "l2Quote": "₹7.44 L",
+      "spreadPct": 0.8,
+      "sourceUrl": "https://biharinfratales.com/gem-tender/7306536-entry-and-mid-level-desktop-computer-q2"
+    },
+    {
+      "bidNo": "4222006",
+      "buyer": "Saran District (Desktop Q2)",
+      "yuratechQuote": "₹1.38 L",
+      "l2Bidder": "ARIHANT ENTERPRISE",
+      "l2Quote": "₹1.42 L",
+      "spreadPct": 3.3,
+      "sourceUrl": "https://biharinfratales.com/gem-tender/4222006-desktop-computers-q2"
+    },
+    {
+      "bidNo": "GEM/2026/B/7708801",
+      "buyer": "BARC / DAE Mumbai (12 High-End Desktop)",
+      "yuratechQuote": "₹12.30 L",
+      "l2Bidder": "GRAY TECHNOLOGIES PVT LTD",
+      "l2Quote": "₹13.18 L",
+      "spreadPct": 7.2,
+      "sourceUrl": "https://tenderkart.in/tender/653ed5fa-8dea-4cb0-9714-b3ea759d8b3f"
+    },
+    {
+      "bidNo": "GEM/2026/B/7867167",
+      "buyer": "DSIR Sivaganga TN (High-End Desktop)",
+      "yuratechQuote": "₹22.47 L",
+      "l2Bidder": "GEM DEALER",
+      "l2Quote": "₹25.35 L",
+      "spreadPct": 12.85,
+      "sourceUrl": "https://tenderkart.in/tender/5a4b73ec-47d8-45df-bb13-44a98ed37242"
+    },
+    {
+      "bidNo": "GEM/2026/B/7863414",
+      "buyer": "Public GeM (2 Desktops)",
+      "yuratechQuote": "₹1.85 L",
+      "l2Bidder": "PixaarNext LLP",
+      "l2Quote": "₹2.12 L",
+      "spreadPct": 14.1,
+      "sourceUrl": "https://tenders.infralens.in/gem/high-end-desktop-computer-7863414"
+    },
+    {
+      "bidNo": "GEM/2026/B/8098226",
+      "buyer": "Hqids South Goa (2 Desktops)",
+      "yuratechQuote": "₹2.58 L",
+      "l2Bidder": "LATIOS INFOSYSTEMS",
+      "l2Quote": "₹3.07 L",
+      "spreadPct": 18.9,
+      "sourceUrl": "https://tenders.infralens.in/gem/high-end-desktop-computer-8098226"
+    },
+    {
+      "bidNo": "GEM/2026/B/8041841",
+      "buyer": "Public GeM (10 Desktops)",
+      "yuratechQuote": "₹6.43 L",
+      "l2Bidder": "PixaarNext LLP",
+      "l2Quote": "₹8.28 L",
+      "spreadPct": 28.8,
+      "sourceUrl": "https://tenders.infralens.in/gem/entry-and-mid-level-desktop-computer-8041841"
+    },
+    {
+      "bidNo": "GEM/2026/B/7298009",
+      "buyer": "DMA Mumbai (Desktop)",
+      "yuratechQuote": "₹1.60 L",
+      "l2Bidder": "FOUNTAIN STATIONERS",
+      "l2Quote": "₹2.10 L",
+      "spreadPct": 31.4,
+      "sourceUrl": "https://tenderkart.in/tender/dfae2d80-3774-4f9a-9664-958c8463fa2b"
+    },
+    {
+      "bidNo": "GEM/2026/B/8078278",
+      "buyer": "P&A Dept WB (2 Desktops)",
+      "yuratechQuote": "₹1.10 L",
+      "l2Bidder": "COMPUTRONICS MULTIVISION",
+      "l2Quote": "₹1.47 L",
+      "spreadPct": 34.6,
+      "sourceUrl": "https://tenders.infralens.in/gem/entry-and-mid-level-desktop-computer-8078278"
     }
   ]
 }
