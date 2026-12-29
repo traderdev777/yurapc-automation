@@ -1,49 +1,71 @@
-# TenderOS Backend — AI Government Tender Automation Engine
+# TenderOS for YURAPC (`YURATECH GLOBAL PVT. LTD.`)
 
-Modular Python backend powering TenderOS for computer manufacturing OEMs (Desktops, Laptops, AIO PCs, Servers, Workstations, Thin Clients, Rugged Devices, Tablets).
+AI-powered government tender discovery, priority scoring, bid automation studio, RFP parser, certification ROI advisor, and **Rival Watch** competitor radar built for **YURAPC** (Desktop `YD100`, AIO `YA100`, Workstation `YW100`, Monitor `YM100`, Tablet `YT100`).
+
+- **Live Web App (GitHub Pages):** https://traderdev777.github.io/yurapc-automation/
+- **Repository:** https://github.com/traderdev777/yurapc-automation
 
 ## Architecture
 
 ```mermaid
 flowchart LR
   A["Portals: GeM / CPPP / IREPS / State / Defence"] --> B["app/connectors.py (Dedupe + Normalize)"]
-  B --> C["app/engine.py (Semantic Fit + Priority + Cert ROI)"]
-  P["OEM Business DNA Profile"] --> C
-  C --> D["app/dossier.py (MAF, MII, Cover, SLA, BOQ)"]
-  C --> E["app/storage.py (SQLite Vault)"]
-  D --> E
-  E --> F["app/api.py (FastAPI REST Endpoints)"]
+  W["Website URL / Copy"] --> P["app/company_profiler.py (SSRF-safe DNA)"]
+  R["Raw RFP Notice"] --> RP["app/rfp_parser.py (NLP/Regex Extractor)"]
+  B --> E["app/engine.py (Fit + Priority + Cert ROI)"]
+  P --> E
+  RP --> E
+  E --> D["app/dossier.py (MAF, MII, Cover, SLA, BOQ)"]
+  E --> AN["app/analytics.py (Optimal L1 + Rival Radar)"]
+  D --> S["app/storage.py (SQLite Vault + rival_moves)"]
+  AN --> S
+  S --> API["app/api.py / app/server.py (REST JSON)"]
+  API --> UI["web/index.html (Responsive YURAPC UI)"]
 ```
 
-## Modules
-- `app/models.py` — Typed domain schemas (`CompanyProfile`, `Tender`, `Certificate`, `PriorityWeights`, `EvaluationResult`, `CertRecommendation`)
-- `app/connectors.py` — Pluggable portal ingestion connectors with `bid_no` deduplication
-- `app/rfp_parser.py` — NLP/regex tender notice parser (bid ID, qty, value, EMD, turnover, MII %, certifications)
-- `app/engine.py` — Cosine-similarity keyword matching, turnover/capacity/MII/region fit, dynamic weighted priority ranking, L1 pricing band & margin estimator, and certificate ROI recommender
-- `app/analytics.py` — Competitor pricing intelligence, historical win-loss stats, and EV-optimal bid pricing solver
-- `app/dossier.py` — Automated statutory declaration & BOQ summary generator
-- `app/storage.py` — Persistent SQLite repository for OEM profile and bid submission receipts
-- `app/api.py` — Framework-agnostic `TenderOSService` + `create_fastapi_app()` REST factory
-- `app/server.py` — Zero-dependency Python stdlib HTTP JSON server (`python3 -m app.server`)
+## Key Modules
+- `web/index.html` — Single-file, responsive (`375px`–`1440px+`) YURAPC®-branded web platform with animations, `⌘K` Command Palette, **Rival Watch**, **6-Stage Bid Studio**, **Pre-Bid Query Generator**, **EMD Cash-Flow Planner**, **Board Brief HTML**, and **CSV** exports.
+- `app/company_profiler.py` — Extracts OEM products, certifications, turnover, capacity & keywords from website HTML/text with SSRF validation.
+- `app/rfp_parser.py` — Extracts bid ID, portal, buyer, category, qty, value, EMD, turnover, MII %, closing days & certifications from raw RFP text.
+- `app/engine.py` — Semantic cosine-similarity fit, weighted Go/No-Go priority scoring, MSME EMD exemptions, and certificate ROI recommender.
+- `app/analytics.py` — Historical win-loss stats, EV-optimal bid pricing solver, and Rival Watch overlap radar.
+- `app/dossier.py` — Automated 5-document statutory bid packet generator.
+- `app/storage.py` — SQLite persistence for OEM profile, bid submissions, and logged rival moves.
+- `app/api.py` — Framework-agnostic `TenderOSService` + FastAPI factory (`v1.3.0`, honors `TENDEROS_DB_PATH`).
+- `app/server.py` — Zero-dependency Python stdlib HTTP server serving both `/` (`web/index.html`) and `/api/*`.
 
-## Run Tests
+## REST API Endpoints
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/health` | Service health check |
+| `GET` / `PUT` | `/api/profile` | Read or update OEM Business DNA profile |
+| `POST` | `/api/profile/analyze-website` | SSRF-safe website/HTML Business DNA extraction |
+| `POST` | `/api/tenders/scan` | Run portal ingestion, scoring & ranking |
+| `POST` | `/api/rfp/parse` | Parse raw RFP notice text & compute EV-optimal price |
+| `GET` / `POST` | `/api/tenders/{id}/optimal-price` | Compute EV-maximizing unit quote |
+| `POST` | `/api/tenders/{id}/dossier` | Generate 5-document statutory bid packet |
+| `POST` | `/api/tenders/{id}/submit` | Record simulated bid submission in SQLite |
+| `GET` | `/api/submissions` | List all submitted bids & acknowledgement refs |
+| `GET` | `/api/certificates/recommendations` | Rank certification gaps by unlocked value & ROI |
+| `GET` | `/api/analytics/market` | Historical win rate, margin & competitor profiles |
+| `GET` | `/api/rivals` | Rival Watch overlap matrix & move timeline |
+| `POST` | `/api/rivals/moves` | Log new competitor pricing/award/cert move |
+
+## Quickstart
 ```bash
+# Run all 17 unit & HTTP integration tests (stdlib only)
 python3 -m unittest discover -s tests -v
-```
 
-## Run Local API Server (Zero Dependencies)
-```bash
+# Start zero-dependency local server (UI + API on http://localhost:8080)
 python3 -m app.server
-```
 
-## Run FastAPI Server (Optional)
-```bash
+# Optional: Run via FastAPI or Docker Compose
 pip install -r requirements.txt
 uvicorn --factory app.api:create_fastapi_app --reload
+# or
+docker compose up --build
 ```
 
-## Production Integration Checklist
-1. Replace `_SeedFilteredConnector.fetch()` with authenticated GeM BidPlus / CPPP RSS-XML / Playwright worker pipelines + Celery/Cloud Tasks scheduler.
-2. Add PDF BOQ extraction (Docling / Document AI + LLM structured JSON schema) to populate `spec_tokens`, `required_certs`, and `l1_low/l1_high`.
-3. Upgrade keyword cosine similarity to hybrid vector embeddings (BM25 + dense embeddings in pgvector / Vertex AI Vector Search).
-4. Integrate HSM-backed Class-3 DSC signing and encrypted DMS storage (GCS / S3) for finalized bid packets.
+## Notes
+- Corporate metadata integrated from public `yurapc.com`, `yuratechglobal.com`, and MCA/GST records (`CIN U72100MH2019PTC331014`, `FY25 revenue ₹55.52 Cr`, DPIIT-recognised Startup).
+- Tender feeds, L1 price bands, rival moves, and portal submission receipts use realistic demo/planning data — swap `_SeedFilteredConnector` in `app/connectors.py` for live GeM/CPPP/Playwright workers when moving to production.

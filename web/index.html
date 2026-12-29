@@ -1698,6 +1698,40 @@
               `).join('')}
             </div>
           </div>
+
+          <!-- Working-Capital & EMD Exemption Planner (CFO View) -->
+          ${(() => {
+            const activeBids = evals.filter(e => e.eligibility !== 'Blocked' || e.tier === 'P3');
+            const grossEmd = activeBids.reduce((s, e) => s + e.tender.emdLakhs, 0);
+            const netEmd = activeBids.reduce((s, e) => s + e.emdEffective, 0);
+            const savedEmd = Math.max(0, grossEmd - netEmd);
+            const topCapital = [...activeBids].sort((a, b) => b.emdEffective - a.emdEffective).slice(0, 4);
+            return `
+              <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 class="text-sm font-semibold text-[var(--foreground)]">Working-Capital &amp; EMD Exemption Planner</h2>
+                    <p class="text-xs text-[var(--muted-foreground)]">Live earnest money exposure across ${activeBids.length} active pipeline tenders (${esc(state.company.msmeStatus)} / DPIIT Startup status)</p>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full soft-badge-success text-xs font-semibold tabular">Saved ${fmtLakhs(savedEmd)}</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs tabular">
+                  <div class="p-3 rounded-lg surface-subtle border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">Gross EMD Exposure</div><div class="text-lg font-semibold mt-0.5">${fmtLakhs(grossEmd)}</div></div>
+                  <div class="p-3 rounded-lg surface-subtle border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">MSME / Udyam Exempt</div><div class="text-lg font-semibold text-[var(--success)] mt-0.5">${fmtLakhs(savedEmd)}</div></div>
+                  <div class="p-3 rounded-lg surface-subtle border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">Net Capital to Lock (ePBG)</div><div class="text-lg font-semibold text-[var(--primary)] mt-0.5">${fmtLakhs(netEmd)}</div></div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  ${topCapital.map(e => `
+                    <button onclick="openInStudio('${e.tender.id}', 5)" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-xs tabular transition-colors">
+                      <span class="font-mono font-semibold text-[var(--foreground)]">${esc(e.tender.bidNo.split('/').pop())}</span>
+                      <span class="text-[var(--muted-foreground)]"> · ${esc(e.tender.buyer.split(' ')[0])} — </span>
+                      <span class="${e.emdEffective === 0 ? 'text-[var(--success)] font-medium' : 'text-[var(--foreground)] font-semibold'}">${fmtLakhs(e.emdEffective)}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+          })()}
         </div>
       `;
     }
@@ -2405,9 +2439,15 @@
                 <div class="flex flex-wrap gap-2">
                   <button onclick="switchTab('certs')" class="px-3 py-1 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-medium">View Roadmap & ROI →</button>
                   <button onclick="simulateAllMissing('${t.id}')" class="px-3 py-1 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-medium">Simulate Obtaining All</button>
+                  <button onclick="openPreBidLetterModal('${t.id}')" class="px-3 py-1 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--primary)] font-semibold">Draft Pre-Bid Query →</button>
                 </div>
               </div>
-            ` : ''}
+            ` : `
+              <div class="p-3 rounded-xl border border-[var(--border)] surface-subtle flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="text-[var(--muted-foreground)]">Need a technical/turnover/MII clarification before submitting?</span>
+                <button onclick="openPreBidLetterModal('${t.id}')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-medium text-[var(--primary)] hover:border-[var(--primary)]">Draft Pre-Bid Representation</button>
+              </div>
+            `}
           </div>
         `;
       } else if (stage === 2) {
@@ -2577,6 +2617,48 @@
                 ${renderPricingCurveSVG(ev, wf)}
               </div>
             </div>
+
+            <!-- Live Rival Head-to-Head Battlecard -->
+            ${(() => {
+              const rivalList = getAllRivals().filter(r => (t.competitors || []).some(cn => cn.toLowerCase().includes((r.token || r.name.split(' ')[0]).toLowerCase())));
+              const relMoves = getAllRivalMoves().filter(m => m.bidNo === t.bidNo);
+              return `
+                <div class="border border-[var(--border)] rounded-xl p-4 surface-subtle space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div class="text-xs font-semibold text-[var(--foreground)] uppercase tracking-wider">Rival Head-to-Head Battlecard</div>
+                      <div class="text-xs text-[var(--muted-foreground)]">Estimated quotes vs your current bid (${fmtINR(wf.unitPrice)}) · Your MII: ${state.company.localContentPct}% (${state.company.localContentPct>=50?'Class-I':'Class-II'})</div>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                      <button onclick="applyPricingPlay('${t.id}', 'mii')" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium text-[var(--success)] hover:border-[var(--success)]">MII Margin Edge (+3%)</button>
+                      <button onclick="applyPricingPlay('${t.id}', 'match')" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium hover:border-[var(--primary)]">Match Aggressive L1</button>
+                    </div>
+                  </div>
+                  ${relMoves.length ? `
+                    <div class="p-2.5 rounded-lg soft-badge-warning text-xs">
+                      <strong>Recent Rival Alert:</strong> ${esc(relMoves[0].rivalName)} — ${esc(relMoves[0].summary)}
+                    </div>
+                  ` : ''}
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                    ${rivalList.map(r => {
+                      const estQuote = Math.round((t.l1Low + (t.l1High - t.l1Low) * Math.max(0.1, 1 - (r.discount - 6) / 10)) / 100) * 100;
+                      const diffPct = (((wf.unitPrice - estQuote) / estQuote) * 100).toFixed(1);
+                      const winning = wf.unitPrice <= estQuote;
+                      return `
+                        <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] space-y-1 tabular">
+                          <div class="flex items-center justify-between gap-1">
+                            <button onclick="openRivalDossierModal('${r.id}')" class="font-semibold text-[var(--foreground)] hover:text-[var(--primary)] truncate">${esc(r.name)}</button>
+                            <span class="px-1.5 py-0.5 rounded ${r.miiPct>=50?'soft-badge-warning':'soft-badge-success'}">MII ${r.miiPct}%</span>
+                          </div>
+                          <div class="text-[var(--muted-foreground)]">Est. Bid: <strong class="text-[var(--foreground)]">${fmtINR(estQuote)}</strong></div>
+                          <div class="${winning ? 'text-[var(--success)]' : 'text-[var(--warning)]'} font-medium">${winning ? 'You lead by ' + Math.abs(Number(diffPct)).toFixed(1) + '%' : '+' + diffPct + '% above rival'}</div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              `;
+            })()}
           </div>
         `;
       } else if (stage === 5) {
@@ -3379,6 +3461,56 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
       }
       updateUnitPrice(tenderId, bestPrice);
       toast(`EV-Optimal Quote: ${fmtINR(bestPrice)} (${bestWin}% win · ${fmtCr(bestExp)} exp. profit)`, 'success');
+    }
+
+    function applyPricingPlay(tenderId, mode) {
+      const t = TENDERS.find(x => x.id === tenderId);
+      const ev = evaluateTender(t);
+      let target = ev.midL1;
+      if (mode === 'mii') {
+        target = Math.round((t.l1Low * 1.03) / 100) * 100;
+        toast(`Applied PPP-MII Class-I Margin Edge: ${fmtINR(target)}/unit`, 'success');
+      } else {
+        target = Math.max(Math.round((ev.landedCost * 1.02) / 100) * 100, t.l1Low);
+        toast(`Matched aggressive L1 band: ${fmtINR(target)}/unit`, 'info');
+      }
+      updateUnitPrice(tenderId, target);
+    }
+
+    function openPreBidLetterModal(tenderId) {
+      const t = TENDERS.find(x => x.id === tenderId);
+      const ev = evaluateTender(t);
+      const c = state.company;
+      const today = '29 December 2026';
+      const points = [];
+      let idx = 1;
+      if (c.annualTurnoverCr < t.minTurnoverCr) {
+        points.push(`${idx++}. Prior Turnover Relaxation (GFR 2017 Rule 173(i)):\n   ${c.name} is a DPIIT-recognised Startup with FY25 revenue of ₹${c.annualTurnoverCr} Cr (+429.5% YoY). Kindly confirm acceptance of DPIIT Startup turnover relaxation against the stated ₹${t.minTurnoverCr} Cr threshold.`);
+      }
+      if (ev.missingRequired.includes('iso27001')) {
+        points.push(`${idx++}. ISO/IEC 27001 Transition Acceptance:\n   We currently hold active ISO/IEC 27001:2013 and have initiated transition to ISO/IEC 27001:2022. Kindly confirm whether valid 2013 certification with transition audit booking letter is acceptable at technical opening.`);
+      }
+      if (ev.missingRequired.includes('epr_ewaste')) {
+        points.push(`${idx++}. E-Waste EPR Undertaking:\n   Kindly clarify whether CPCB EPR application acknowledgement (under E-Waste Management Rules, 2022) is accepted provisionally pending final registration issuance.`);
+      }
+      if (ev.missingRequired.includes('mii_class1') || t.id === 'tnd-08') {
+        points.push(`${idx++}. PPP-MII Order 2017 Verification:\n   Kindly confirm the acceptable domestic value-addition calculation methodology and CA/Cost Accountant certificate format for Class-I Local Suppliers (≥50%).`);
+      }
+      if (points.length === 0) {
+        points.push(`${idx++}. PPP-MII Class-I Purchase Preference:\n   Kindly confirm application of 20% purchase preference margin for Class-I Local Suppliers per DPIIT Order P-45021/2/2017-PP (BE-II).`);
+        points.push(`${idx++}. Technical Equivalence & Non-Restrictive Clauses:\n   Kindly confirm OEM-neutral equivalence for equivalent Intel/AMD platforms, BIOS/UEFI security features, and 3/5-year on-site NBD warranty coverage.`);
+      }
+      const letter = `PRE-BID CLARIFICATION & REPRESENTATION\nDate: ${today}\nTo: The Tender Evaluation Committee, ${t.buyer}\nRef: Bid No. ${t.bidNo} — ${t.title}\nPortal: ${t.portal}\n\nDear Sir / Madam,\n\nWe, ${c.name} (CIN: ${c.cin} | GSTIN: ${c.gstin}), a 100% Indian-owned OEM manufacturing ${ev.sku.name} (${t.category}), appreciate the opportunity to participate in the referenced tender. To ensure fair, competitive, and Make-in-India aligned participation, we respectfully request clarification / amendment on the following points:\n\n${points.join('\n\n')}\n\nWe remain available for a technical demonstration or supporting documentation upon request.\n\nSincerely,\nAuthorized Signatory — Institutional & GeM Procurement\n${c.name}\n${c.hq}\n+91 99678 55011 | info@yuratechglobal.com`;
+
+      openModal(
+        `AI Pre-Bid Query Letter — ${t.bidNo}`,
+        `<div class="space-y-3 text-xs">
+          <p class="text-[var(--muted-foreground)]">Auto-drafted formal representation citing GFR 2017 &amp; PPP-MII Order 2017. Edit freely before submitting on ${esc(t.portal)}.</p>
+          <textarea id="prebid-editor" class="w-full h-80 p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono text-xs text-[var(--foreground)] leading-relaxed ring-focus">${esc(letter)}</textarea>
+        </div>`,
+        `<button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium">Close</button>
+         <button onclick="downloadTextFile('PreBid_Query_${esc(t.bidNo.replace(/\//g,'_'))}.txt', document.getElementById('prebid-editor').value)" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Download .TXT Letter</button>`
+      );
     }
 
     function exportPipelineCSV() {
