@@ -72,6 +72,22 @@ class TestRivalTracking(unittest.TestCase):
                     acer_daily = json.loads(resp.read().decode("utf-8"))
                     self.assertEqual(acer_daily["rivals_count"], 1)
                     self.assertEqual(acer_daily["total_rows"], 7)
+
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/rivals/bidders", timeout=5) as resp:
+                    bidders = json.loads(resp.read().decode("utf-8"))
+                    self.assertEqual(bidders["data_mode"], "verified_public_gem_plus_logged")
+                    self.assertEqual(bidders["yuratech_record"]["total_bids_on_record"], 13102)
+                    self.assertEqual(bidders["total_bidders"], 20)
+                    names = {b["name"] for b in bidders["bidders"]}
+                    self.assertIn("LAYA TECH PRIVATE LIMITED", names)
+                    self.assertIn("AGRYUJ ITSERV PRIVATE LIMITED", names)
+                    self.assertIn("LATIOS INFOSYSTEMS PRIVATE LIMITED", names)
+                    self.assertIn("ARIHANT ENTERPRISE", names)
+
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/rivals/bidders?brand=hp&status=L1", timeout=5) as resp:
+                    hp_l1 = json.loads(resp.read().decode("utf-8"))
+                    self.assertGreaterEqual(hp_l1["filtered_count"], 2)
+                    self.assertTrue(all("hp" in " ".join(b["brands_offered"]).lower() for b in hp_l1["bidders"]))
             finally:
                 server.shutdown()
                 server.server_close()

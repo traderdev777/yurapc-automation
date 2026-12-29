@@ -31,7 +31,7 @@ flowchart LR
 - `app/analytics.py` — Historical win-loss stats, EV-optimal bid pricing solver, and Rival Watch overlap radar.
 - `app/dossier.py` — Automated 5-document statutory bid packet generator.
 - `app/storage.py` — SQLite persistence for OEM profile, bid submissions, and logged rival moves.
-- `app/api.py` — Framework-agnostic `TenderOSService` + FastAPI factory (`v1.3.0`, honors `TENDEROS_DB_PATH`).
+- `app/api.py` — Framework-agnostic `TenderOSService` + FastAPI factory (`v1.4.0`, honors `TENDEROS_DB_PATH`).
 - `app/server.py` — Zero-dependency Python stdlib HTTP server serving both `/` (`web/index.html`) and `/api/*`.
 
 ## REST API Endpoints
@@ -48,13 +48,14 @@ flowchart LR
 | `GET` | `/api/submissions` | List all submitted bids & acknowledgement refs |
 | `GET` | `/api/certificates/recommendations` | Rank certification gaps by unlocked value & ROI |
 | `GET` | `/api/analytics/market` | Historical win rate, margin & competitor profiles |
-| `GET` | `/api/rivals` | Rival Watch overlap matrix & move timeline |
+| `GET` | `/api/rivals` | Rival Watch OEM overlap matrix & move timeline |
+| `GET` | `/api/rivals/bidders` | Verified actual participating GeM bidders (`?brand=hp&status=L1`) |
 | `GET` | `/api/rivals/daily-report` | Complete 7-day day-to-day report (`?days=7&rival=Acer`) |
 | `POST` | `/api/rivals/moves` | Log new competitor pricing/award/cert move |
 
 ## Quickstart
 ```bash
-# Run all 17 unit & HTTP integration tests (stdlib only)
+# Run all unit & HTTP integration tests (stdlib only)
 python3 -m unittest discover -s tests -v
 
 # Start zero-dependency local server (UI + API on http://localhost:8080)

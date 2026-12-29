@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from app.analytics import (
+    get_actual_bidders_report,
     get_market_intelligence,
     get_rival_daily_reports,
     get_rival_radar,
@@ -98,6 +99,13 @@ class TenderOSService:
         tenders = ingest_all_portals(self.get_profile())
         return get_rival_radar(tenders, self.store.list_rival_moves())
 
+    def get_actual_bidders(self, brand: str | None = None, status: str | None = None) -> dict[str, Any]:
+        return get_actual_bidders_report(
+            brand_filter=brand,
+            status_filter=status,
+            logged_moves=self.store.list_rival_moves(),
+        )
+
     def get_daily_rival_reports(self, days: int = 7, rival: str | None = None) -> dict[str, Any]:
         tenders = ingest_all_portals(self.get_profile())
         return get_rival_daily_reports(tenders, self.store.list_rival_moves(), days=days, rival_filter=rival)
@@ -172,7 +180,7 @@ def create_fastapi_app(db_path: str | Path = "tenderos.db"):
     import os
     from fastapi import FastAPI, HTTPException
 
-    app = FastAPI(title="TenderOS API", version="1.3.0")
+    app = FastAPI(title="TenderOS API", version="1.4.0")
     svc = TenderOSService(os.getenv("TENDEROS_DB_PATH", str(db_path)))
 
     @app.get("/api/health")
@@ -224,6 +232,10 @@ def create_fastapi_app(db_path: str | Path = "tenderos.db"):
     @app.get("/api/rivals")
     def rivals() -> dict[str, Any]:
         return svc.get_rivals()
+
+    @app.get("/api/rivals/bidders")
+    def rivals_bidders(brand: str | None = None, status: str | None = None) -> dict[str, Any]:
+        return svc.get_actual_bidders(brand=brand, status=status)
 
     @app.get("/api/rivals/daily-report")
     def rivals_daily_report(days: int = 7, rival: str | None = None) -> dict[str, Any]:

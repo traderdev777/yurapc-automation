@@ -967,6 +967,12 @@
           const parsed = JSON.parse(raw);
           if (parsed && parsed.company && parsed.weights) {
             if (!Array.isArray(parsed.customTenders)) parsed.customTenders = [];
+            if (!parsed.rivalViewMode) parsed.rivalViewMode = 'bidders';
+            if (!parsed.bidderBrandFilter) parsed.bidderBrandFilter = 'ALL';
+            if (!parsed.bidderStatusFilter) parsed.bidderStatusFilter = 'ALL';
+            if (typeof parsed.bidderSearch !== 'string') parsed.bidderSearch = '';
+            if (!Array.isArray(parsed.customBidders)) parsed.customBidders = [];
+            if (!Array.isArray(parsed.parsedGemResults)) parsed.parsedGemResults = [];
             return parsed;
           }
         }
@@ -990,6 +996,12 @@
         },
         filtersOpen: false,
         certFilter: 'ALL',
+        rivalViewMode: 'bidders',
+        bidderBrandFilter: 'ALL',
+        bidderStatusFilter: 'ALL',
+        bidderSearch: '',
+        customBidders: [],
+        parsedGemResults: [],
         rivalMoveFilter: 'ALL',
         dailyDateFilter: 'ALL',
         dailyRivalFilter: 'ALL',
@@ -3722,14 +3734,20 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
 
     function openLogMoveModal(presetRival = '') {
       const rivals = getAllRivals();
+      const bidders = getAllActualBidders();
       openModal(
         'Log Rival Move / Market Alert',
         `<div class="space-y-3 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label class="block">
-              <span class="text-[var(--muted-foreground)] font-medium">Competing Rival</span>
+              <span class="text-[var(--muted-foreground)] font-medium">Competing Bidder / OEM Rival</span>
               <select id="rm-rival" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus">
-                ${rivals.map(r => `<option value="${esc(r.name)}" ${r.name===presetRival?'selected':''}>${esc(r.name)}</option>`).join('')}
+                <optgroup label="Participating Bidders (Actual Rivals)">
+                  ${bidders.map(b => `<option value="${esc(b.name)}" ${b.name===presetRival?'selected':''}>${esc(b.name)}</option>`).join('')}
+                </optgroup>
+                <optgroup label="OEM Brand Benchmarks">
+                  ${rivals.map(r => `<option value="${esc(r.name)}" ${r.name===presetRival?'selected':''}>${esc(r.name)}</option>`).join('')}
+                </optgroup>
               </select>
             </label>
             <label class="block">
@@ -4037,7 +4055,583 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
       `;
     }
 
+    // -------------------------------------------------------------------------
+    // Verified Public GeM Record — Actual Participating Bidders (NOT OEM brands)
+    // Sources: tenders.infralens.in & biharinfratales.com public GeM result logs
+    // -------------------------------------------------------------------------
+    const YURATECH_GEM_RECORD = {
+      totalBids: 13102,
+      gemBids: 12909,
+      otherBids: 193,
+      totalWins: 1550,
+      gemWins: 1359,
+      gemWinRatePct: 11,
+      gemValueCr: 88.4,
+      otherWins: 191,
+      otherValueCr: 6.7,
+      totalValueCr: 95.0,
+      underEval: 2539,
+      brandBids: 5279,
+      brandWins: 478,
+      brandWinRatePct: 9,
+      brandValueCr: 34.0,
+      activeSellers: 53,
+      buyerOffices: 123,
+      orders: 501,
+      latestOrderDate: '17 Dec 2026',
+      topBuyers: [
+        { buyer: 'GeM General', bids: 4524, val: '₹14 Cr' },
+        { buyer: 'Ministry of Defence', bids: 2935, val: '₹27 Cr' },
+        { buyer: 'Ministry of Railways', bids: 917, val: '₹7 Cr' },
+        { buyer: 'Ministry of Education', bids: 712, val: '₹7 Cr' },
+        { buyer: 'Ministry of Finance', bids: 571, val: '₹2 Cr' },
+        { buyer: 'PMO', bids: 434, val: '₹3 Cr' }
+      ],
+      topBrandBuyers: [
+        { buyer: 'Local Self Govt Dept Kerala', bids: 453 },
+        { buyer: 'Dept of Military Affairs', bids: 417 },
+        { buyer: 'Higher Education', bids: 258 },
+        { buyer: 'Atomic Energy', bids: 207 },
+        { buyer: 'Financial Services', bids: 174 },
+        { buyer: 'Higher Education Kerala', bids: 148 }
+      ]
+    };
+
+    const PUBLIC_GEM_RESULTS = [
+      { bidNo: 'GEM/2025/B/7306536', buyer: 'Public GeM Tender', yuratechOutcome: 'L1 Winner', yuratechQuote: '₹7.38 L', l1Winner: 'YURATECH GLOBAL', l1Quote: '₹7.38 L', participants: ['LAYA TECH PRIVATE LIMITED (L2, ₹7.44 L, +0.8%)', 'PIXCEL SQUARE TECHNOLOGIES LLP (DQ)', 'SATNAM ENTERPRISES'], lesson: 'Razor-thin 0.8% (+₹6,122) spread vs LAYA TECH offering VOLTRIQ VI500 (MII).' },
+      { bidNo: 'GEM/2026/B/8098226', buyer: 'Hqids South Goa', yuratechOutcome: 'L1 Winner', yuratechQuote: '₹2.58 L', l1Winner: 'YURATECH GLOBAL', l1Quote: '₹2.58 L', participants: ['LATIOS INFOSYSTEMS PRIVATE LIMITED (L2, ₹3.07 L, +18.9%)', 'PIXAARNEXT LLP (L3, ₹3.43 L, +32.8%)', 'ICONIC GENTECH LLP', 'CREDIBLE HIND INDUSTRIES'], lesson: 'Strong +18.9% price margin over nearest MSE+MII bidder LATIOS INFOSYSTEMS.' },
+      { bidNo: '4222006', buyer: 'Saran', yuratechOutcome: 'L1 Winner', yuratechQuote: '₹1.38 L', l1Winner: 'YURATECH GLOBAL', l1Quote: '₹1.38 L', participants: ['ARIHANT ENTERPRISE (L2, ₹1.42 L, +3.3%)', 'Mittal Agencies (L3, ₹1.44 L, +4.6%)', 'PLEXUS IT SYSTEMS (INDIA) PRIVATE LIMITED (L4, ₹1.46 L, +5.8%)', 'PIXCEL SQUARE TECHNOLOGIES LLP (L8)'], lesson: 'Tight cluster of 3 qualified bidders within +3.3% to +5.8% (+₹4,560 to +₹6,348).' },
+      { bidNo: '6558211', buyer: 'Public GeM Tender', yuratechOutcome: 'Competed', yuratechQuote: '—', l1Winner: 'AGRYUJ ITSERV PRIVATE LIMITED', l1Quote: '₹7.96 L', participants: ['AGRYUJ ITSERV PRIVATE LIMITED (L1, ₹7.96 L, HP 280 G9 SFF)', 'SHRI SHYAM ENTERPRISES (L2, ₹8.08 L, +1.5%)', 'COMPUTRONICS MULTIVISION PRIVATE LIMITED', 'PIXCEL SQUARE TECHNOLOGIES LLP (DQ MII)', 'LATEST INFORMATION TECHNOLOGY (DQ MII)'], lesson: 'MII-tagged HP 280 G9 SFF resellers won tight 1.5% spread; audit MII declarations.' },
+      { bidNo: '8384339', buyer: 'GeM RA (GEM/2025/R/559879)', yuratechOutcome: 'Disqualified (Technical)', yuratechQuote: '—', l1Winner: 'Ashutosh Enterprises', l1Quote: '₹13.00 L', participants: ['Ashutosh Enterprises (L1, ₹13.00 L, HP 280 G9 MT)', 'Abhishek Enterprises (L2, ₹13.40 L, +3.1%, Acer Veriton S2690G)', 'SATNAM ENTERPRISES', 'LATEST INFORMATION TECHNOLOGY', 'HILSON TECHNOLOGY'], lesson: 'Technical DQ risk alert — YURATECH eliminated before RA; verify compliance & MAF docs.' },
+      { bidNo: '9982927', buyer: 'Public GeM Tender', yuratechOutcome: 'Disqualified (Technical)', yuratechQuote: '—', l1Winner: 'Acer Veriton X4690G Qualified Trio', l1Quote: '—', participants: ['ADARSH COMPUTERS (Qualified MII)', 'M/S EHA SHIVAM TECHNOLOGIES (Qualified MII)', 'NETCOM EXPERT SOLUTIONS PRIVATE LIMITED (Qualified MII)'], lesson: 'Technical DQ alert — all 3 competing MII resellers carried Acer Veriton X4690G.' },
+      { bidNo: '8099977', buyer: 'Public GeM Tender', yuratechOutcome: 'Competed', yuratechQuote: '—', l1Winner: 'Adiyogi Management', l1Quote: '₹6.38 L', participants: ['Adiyogi Management (L1, ₹6.38 L, INP I5000A)'], lesson: 'Regional Indian brand INP reseller won L1 at ₹6.38 L.' }
+    ];
+
+    const SEED_ACTUAL_BIDDERS = [
+      { id: 'bd-laya', name: 'LAYA TECH PRIVATE LIMITED', entityType: 'MII Reseller / Bidder', tags: ['MII'], brands: ['VOLTRIQ VI500'], bidsFaced: 2, bidNos: ['GEM/2025/B/7306536', '8528988'], lastBidNo: 'GEM/2025/B/7306536', lastStatus: 'Qualified L2', priceGap: '+0.8% (+₹6,122)', quoteL: 7.44, threat: 'High', lesson: 'Closes within 1% of YURATECH on MII desktop bids; sharpen RA step-downs and 3-yr SLA bundling.', source: 'Verified Public GeM' },
+      { id: 'bd-agryuj', name: 'AGRYUJ ITSERV PRIVATE LIMITED', entityType: 'MAF Reseller (L1 Winner)', tags: ['MII'], brands: ['HP 280 G9 SFF'], bidsFaced: 1, bidNos: ['6558211'], lastBidNo: '6558211', lastStatus: 'L1 Winner', priceGap: 'L1 Winner (₹7.96 L)', quoteL: 7.96, threat: 'High', lesson: 'Active L1 winner offering HP 280 G9 SFF under MII tag; challenge non-Class-I domestic value claims.', source: 'Verified Public GeM' },
+      { id: 'bd-ashutosh', name: 'Ashutosh Enterprises', entityType: 'RA L1 Winner', tags: ['MAF'], brands: ['HP 280 G9 MT'], bidsFaced: 1, bidNos: ['8384339'], lastBidNo: '8384339', lastStatus: 'L1 Winner', priceGap: 'L1 Winner (₹13.00 L)', quoteL: 13.00, threat: 'High', lesson: 'Won RA GEM/2025/R/559879 after YURATECH technical DQ; eliminate documentation disqualifications first.', source: 'Verified Public GeM' },
+      { id: 'bd-shri-shyam', name: 'SHRI SHYAM ENTERPRISES', entityType: 'MAF Reseller', tags: ['MII'], brands: ['HP 280 G9 SFF'], bidsFaced: 1, bidNos: ['6558211'], lastBidNo: '6558211', lastStatus: 'Qualified L2', priceGap: 'L2 (₹8.08 L, +1.5% vs L1)', quoteL: 8.08, threat: 'High', lesson: 'Quotes within 1.5% of L1 on HP SFF tranches; keep spare ₹500–₹800/unit RA headroom.', source: 'Verified Public GeM' },
+      { id: 'bd-arihant', name: 'ARIHANT ENTERPRISE', entityType: 'Direct GeM Bidder', tags: [], brands: ['Multi-brand'], bidsFaced: 1, bidNos: ['4222006'], lastBidNo: '4222006', lastStatus: 'Qualified L2', priceGap: '+3.3% (+₹4,560)', quoteL: 1.42, threat: 'High', lesson: 'Direct regional rival within +3.3% on Saran bid 4222006; preserve fast turnaround & warranty proof.', source: 'Verified Public GeM' },
+      { id: 'bd-abhishek', name: 'Abhishek Enterprises', entityType: 'RA L2 Bidder', tags: ['MAF'], brands: ['Acer Veriton S2690G'], bidsFaced: 1, bidNos: ['8384339'], lastBidNo: '8384339', lastStatus: 'Qualified L2', priceGap: 'L2 RA (₹13.40 L, +3.1% vs L1)', quoteL: 13.40, threat: 'High', lesson: 'Paired with Acer Veriton S2690G in final RA; use YD100 Class-I MII edge in public procurement bids.', source: 'Verified Public GeM' },
+      { id: 'bd-adiyogi', name: 'Adiyogi Management', entityType: 'Regional Brand Bidder', tags: [], brands: ['INP I5000A'], bidsFaced: 1, bidNos: ['8099977'], lastBidNo: '8099977', lastStatus: 'L1 Winner', priceGap: 'L1 Winner (₹6.38 L)', quoteL: 6.38, threat: 'Medium', lesson: 'Won L1 on 8099977 using regional Indian brand INP I5000A; benchmark BOM cost vs YD100.', source: 'Verified Public GeM' },
+      { id: 'bd-mittal', name: 'Mittal Agencies', entityType: 'Direct GeM Bidder', tags: [], brands: ['Multi-brand'], bidsFaced: 1, bidNos: ['4222006'], lastBidNo: '4222006', lastStatus: 'Qualified L3', priceGap: '+4.6% (+₹6,348)', quoteL: 1.44, threat: 'Medium', lesson: 'Close L3 finisher on 4222006 (+4.6%); monitor repeat appearances in Bihar/East state tenders.', source: 'Verified Public GeM' },
+      { id: 'bd-plexus', name: 'PLEXUS IT SYSTEMS (INDIA) PRIVATE LIMITED', entityType: 'MSE Multi-Bid Bidder', tags: ['MSE'], brands: ['PLEXTEK MA-565', 'Multi-brand'], bidsFaced: 2, bidNos: ['4222006', '9835331'], lastBidNo: '4222006', lastStatus: 'Qualified L4', priceGap: '+5.8% vs YURATECH L1', quoteL: 1.46, threat: 'Medium', lesson: 'Qualified L4 on 4222006 (MSE benefit); disqualified offering PLEXTEK MA-565 on 9835331.', source: 'Verified Public GeM' },
+      { id: 'bd-satnam', name: 'SATNAM ENTERPRISES', entityType: 'Repeat Multi-Bid Reseller', tags: ['MAF'], brands: ['INP i5000A', 'HP 600 G9 MT', 'INP I5000C3'], bidsFaced: 3, bidNos: ['7306536', '8021271', '8384339'], lastBidNo: '8384339', lastStatus: 'Repeat Multi-Bid', priceGap: 'Price not published', quoteL: null, threat: 'High', lesson: 'Seen in 3 overlapping bids carrying both HP 600 G9 MT and INP models — flexible brand switching.', source: 'Verified Public GeM' },
+      { id: 'bd-pixcel', name: 'PIXCEL SQUARE TECHNOLOGIES LLP', entityType: 'Repeat Multi-Bid Reseller', tags: ['MII'], brands: ['VOLTRIQ VI500', 'Multi-brand'], bidsFaced: 3, bidNos: ['4222006', '7306536', '6558211'], lastBidNo: '6558211', lastStatus: 'Disqualified', priceGap: 'L8 on 4222006; DQ on 2 bids', quoteL: null, threat: 'Medium', lesson: 'Frequent 3-bid participant; repeatedly trips technical/MII disqualification checks.', source: 'Verified Public GeM' },
+      { id: 'bd-latest-it', name: 'LATEST INFORMATION TECHNOLOGY', entityType: 'Repeat Multi-Bid Reseller', tags: ['MII'], brands: ['HP 280 G9 MT'], bidsFaced: 3, bidNos: ['8384339', '8528988', '6558211'], lastBidNo: '6558211', lastStatus: 'Disqualified', priceGap: 'DQ on 8528988 & 6558211', quoteL: null, threat: 'Medium', lesson: 'Competes across 3 overlapping tenders using HP 280 G9 MT; monitor when technical compliance clears.', source: 'Verified Public GeM' },
+      { id: 'bd-hilson', name: 'HILSON TECHNOLOGY', entityType: 'Repeat Multi-Bid Reseller', tags: ['MAF'], brands: ['CYNIX GenX iX6030', 'Uniline SMARTLINE - 1000'], bidsFaced: 3, bidNos: ['8384339', '8528988', '8517500'], lastBidNo: '8528988', lastStatus: 'Repeat Multi-Bid', priceGap: 'DQ on 8528988', quoteL: null, threat: 'Medium', lesson: 'Shows up in 3 bids including PC + UPS power-bundle tenders (CYNIX & Uniline).', source: 'Verified Public GeM' },
+      { id: 'bd-computronics', name: 'COMPUTRONICS MULTIVISION PRIVATE LIMITED', entityType: 'Indian OEM (Direct)', tags: ['MII', 'MSE'], brands: ['CMPL PLATINUM i7'], bidsFaced: 2, bidNos: ['8528988', '6558211'], lastBidNo: '6558211', lastStatus: 'Repeat Multi-Bid', priceGap: 'Direct CMPL OEM rival', quoteL: null, threat: 'High', lesson: 'Direct Indian OEM holding both MII and MSE tags — neutralizes YURAPC standard MII preference edge.', source: 'Verified Public GeM' },
+      { id: 'bd-latios', name: 'LATIOS INFOSYSTEMS PRIVATE LIMITED', entityType: 'MSE + MII Bidder', tags: ['MSE', 'MII'], brands: ['Multi-brand'], bidsFaced: 1, bidNos: ['GEM/2026/B/8098226'], lastBidNo: 'GEM/2026/B/8098226', lastStatus: 'Qualified L2', priceGap: '+18.9% (₹3.07 L vs ₹2.58 L)', quoteL: 3.07, threat: 'Medium', lesson: 'YURATECH held strong +18.9% pricing buffer on Hqids South Goa (8098226).', source: 'Verified Public GeM' },
+      { id: 'bd-pixaarnext', name: 'PIXAARNEXT LLP', entityType: 'MSE + MII Bidder', tags: ['MSE', 'MII'], brands: ['Multi-brand'], bidsFaced: 1, bidNos: ['GEM/2026/B/8098226'], lastBidNo: 'GEM/2026/B/8098226', lastStatus: 'Qualified L3', priceGap: '+32.8% (₹3.43 L vs ₹2.58 L)', quoteL: 3.43, threat: 'Low', lesson: 'Higher-priced L3 bidder on 8098226; unlikely to squeeze L1 margins unless OEM rebates spike.', source: 'Verified Public GeM' },
+      { id: 'bd-adarsh', name: 'ADARSH COMPUTERS', entityType: 'Acer MII Reseller', tags: ['MII', 'MAF'], brands: ['Acer Veriton X4690G'], bidsFaced: 1, bidNos: ['9982927'], lastBidNo: '9982927', lastStatus: 'Qualified MII', priceGap: 'Cleared tech (YURATECH DQ)', quoteL: null, threat: 'High', lesson: 'Part of the Acer Veriton X4690G MII trio that passed 9982927 while YURATECH faced technical DQ.', source: 'Verified Public GeM' },
+      { id: 'bd-eha-shivam', name: 'M/S EHA SHIVAM TECHNOLOGIES', entityType: 'Acer MII Reseller', tags: ['MII', 'MAF'], brands: ['Acer Veriton X4690G'], bidsFaced: 1, bidNos: ['9982927'], lastBidNo: '9982927', lastStatus: 'Qualified MII', priceGap: 'Cleared tech (YURATECH DQ)', quoteL: null, threat: 'High', lesson: 'Watch Acer reseller cluster bidding identical Veriton X4690G SKUs across defence/PSU lots.', source: 'Verified Public GeM' },
+      { id: 'bd-netcom', name: 'NETCOM EXPERT SOLUTIONS PRIVATE LIMITED', entityType: 'Acer MII Reseller', tags: ['MII', 'MAF'], brands: ['Acer Veriton X4690G'], bidsFaced: 1, bidNos: ['9982927'], lastBidNo: '9982927', lastStatus: 'Qualified MII', priceGap: 'Cleared tech (YURATECH DQ)', quoteL: null, threat: 'High', lesson: 'Verify technical annexures & MAF expiry early so YURATECH competes on price against Acer resellers.', source: 'Verified Public GeM' },
+      { id: 'bd-softronix', name: 'SOFTRONIX DIGITAL PRIVATE LIMITED', entityType: 'Multi-Brand GeM Reseller', tags: ['MAF'], brands: ['HP 600 G9', 'Acer Veriton M200-P500', 'VOLTRIQ VI500A', 'CYNIX GenX'], bidsFaced: 3, bidNos: ['8021271', '9835331', '8528988'], lastBidNo: '8528988', lastStatus: 'Repeat Multi-Bid', priceGap: 'Active across 3 bids', quoteL: null, threat: 'Medium', lesson: 'Broad OEM portfolio lets it pivot between HP, Acer, VOLTRIQ & CYNIX per RFP spec.', source: 'Verified Public GeM' }
+    ];
+
+    function getAllActualBidders() {
+      return [...(state.customBidders || []), ...SEED_ACTUAL_BIDDERS];
+    }
+
+    function getAllGemResults() {
+      return [...(state.parsedGemResults || []), ...PUBLIC_GEM_RESULTS];
+    }
+
+    function statusBadgeCls(st) {
+      const s = String(st || '').toLowerCase();
+      if (s.includes('l1 winner')) return 'soft-badge-error font-semibold';
+      if (s.includes('qualified')) return 'soft-badge-warning font-medium';
+      if (s.includes('repeat')) return 'soft-badge-primary font-medium';
+      if (s.includes('disqualified')) return 'soft-badge-muted';
+      return 'soft-badge-muted';
+    }
+
+    function openBidderDossierModal(bidderId) {
+      const b = getAllActualBidders().find(x => x.id === bidderId);
+      if (!b) return;
+      const token = b.name.split(/\s+/)[0].toLowerCase();
+      const linkedMoves = getAllRivalMoves().filter(m => m.rivalName.toLowerCase().includes(token));
+      const threatCls = b.threat === 'High' ? 'soft-badge-error' : b.threat === 'Medium' ? 'soft-badge-warning' : 'soft-badge-primary';
+      openModal(
+        `Actual Bidder Report — ${b.name}`,
+        `<div class="space-y-4 text-xs">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded font-semibold ${threatCls}">${esc(b.threat)} Threat</span>
+            <span class="px-2 py-0.5 rounded ${statusBadgeCls(b.lastStatus)}">${esc(b.lastStatus)}</span>
+            <span class="px-2 py-0.5 rounded soft-badge-muted">${esc(b.entityType)}</span>
+            <span class="px-2 py-0.5 rounded soft-badge-success">${esc(b.source || 'Verified Public GeM')}</span>
+            ${(b.tags || []).map(t => `<span class="px-2 py-0.5 rounded border border-[var(--border)] font-semibold">${esc(t)}</span>`).join('')}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 tabular">
+            <div class="p-3 rounded-lg surface-subtle border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">Bids Faced vs YURATECH</div><div class="text-base font-semibold mt-0.5">${b.bidsFaced}</div></div>
+            <div class="p-3 rounded-lg surface-subtle border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">Last Bid Ref</div><div class="text-sm font-semibold font-mono mt-0.5 break-all">${esc(b.lastBidNo || '—')}</div></div>
+            <div class="p-3 rounded-lg surface-subtle border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">Quote / Gap</div><div class="text-sm font-semibold text-[var(--primary)] mt-0.5">${esc(b.priceGap || '—')}</div></div>
+          </div>
+          <div class="p-3 rounded-lg border border-[var(--border)]">
+            <div class="font-semibold text-[var(--foreground)] mb-1">Brands / Models Offered (MAF Carried)</div>
+            <div class="flex flex-wrap gap-1.5">${(b.brands || []).map(br => `<span class="px-2 py-0.5 rounded surface-subtle border border-[var(--border)] font-medium">${esc(br)}</span>`).join('')}</div>
+          </div>
+          <div class="p-3 rounded-lg border border-[var(--border)]">
+            <div class="font-semibold text-[var(--foreground)] mb-1">Observed Public GeM Bid IDs</div>
+            <div class="flex flex-wrap gap-1.5">${(b.bidNos || []).map(no => `<span class="px-2 py-0.5 rounded font-mono surface-subtle border border-[var(--border)]">${esc(no)}</span>`).join('')}</div>
+          </div>
+          <div class="p-3 rounded-lg surface-subtle border border-[var(--border)]">
+            <div class="font-semibold text-[var(--success)] mb-1">YURAPC Counter-Play &amp; Action Lesson</div>
+            <div class="text-[var(--foreground)]">${esc(b.lesson)}</div>
+          </div>
+          <div>
+            <div class="font-semibold text-[var(--foreground)] mb-1.5">Logged Daily Moves (${linkedMoves.length})</div>
+            ${linkedMoves.length === 0 ? `<div class="text-[var(--muted-foreground)]">No manual daily field updates logged yet for this bidder. Use <strong>+ Log Daily Move</strong> when a new GeM evaluation or RA notice drops.</div>` : linkedMoves.map(m => `
+              <div class="p-2.5 rounded-lg surface-subtle border border-[var(--border)] mb-1.5">
+                <div class="flex justify-between gap-2"><span class="font-semibold">${esc(m.type)}</span><span class="text-[var(--muted-foreground)] tabular">${esc(m.date)}</span></div>
+                <div class="text-[var(--muted-foreground)] mt-0.5">${esc(m.summary)}</div>
+              </div>`).join('')}
+          </div>
+        </div>`,
+        `<button onclick="closeModal(); openLogMoveModal('${esc(b.name)}');" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium hover:border-[var(--primary)]">+ Log Daily Move</button>
+         <button onclick="closeModal()" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Done</button>`
+      );
+    }
+
+    function openTrackBidderModal() {
+      openModal(
+        'Track Actual Participating Bidder',
+        `<div class="space-y-3 text-xs">
+          <p class="text-[var(--muted-foreground)]">Add a reseller, system integrator, or MSE/MII bidder competing directly against YURATECH on GeM/CPPP.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block sm:col-span-2">
+              <span class="text-[var(--muted-foreground)] font-medium">Bidder Legal Name</span>
+              <input id="tb-name" type="text" placeholder="e.g. XYZ INFOTECH PRIVATE LIMITED" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus" />
+            </label>
+            <label class="block">
+              <span class="text-[var(--muted-foreground)] font-medium">Brands / Models Carried</span>
+              <input id="tb-brands" type="text" placeholder="e.g. HP 280 G9 MT, Acer Veriton" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus" />
+            </label>
+            <label class="block">
+              <span class="text-[var(--muted-foreground)] font-medium">Bid Ref Faced</span>
+              <input id="tb-bidno" type="text" placeholder="e.g. GEM/2026/B/8123456" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus" />
+            </label>
+            <label class="block">
+              <span class="text-[var(--muted-foreground)] font-medium">Outcome / Status</span>
+              <select id="tb-status" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus">
+                <option value="L1 Winner">L1 Winner</option>
+                <option value="Qualified L2" selected>Qualified L2</option>
+                <option value="Qualified L3">Qualified L3</option>
+                <option value="Qualified MII">Qualified MII</option>
+                <option value="Repeat Multi-Bid">Repeat Multi-Bid</option>
+                <option value="Disqualified">Disqualified</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-[var(--muted-foreground)] font-medium">Quote / Price Gap vs YURATECH</span>
+              <input id="tb-gap" type="text" placeholder="e.g. +2.4% (₹6.10 L)" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus" />
+            </label>
+            <label class="block">
+              <span class="text-[var(--muted-foreground)] font-medium">Tags (comma-separated)</span>
+              <input id="tb-tags" type="text" placeholder="MSE, MII, MAF" value="MII" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus" />
+            </label>
+            <label class="block">
+              <span class="text-[var(--muted-foreground)] font-medium">Threat Level</span>
+              <select id="tb-threat" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus">
+                <option value="High">High</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </label>
+          </div>
+          <label class="block">
+            <span class="text-[var(--muted-foreground)] font-medium">Counter-Play / Observation</span>
+            <textarea id="tb-lesson" placeholder="e.g. Strong regional service presence; challenge MII % certificate if < 50%." class="mt-1 w-full h-20 p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus"></textarea>
+          </label>
+        </div>`,
+        `<button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium">Cancel</button>
+         <button onclick="saveCustomBidder()" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Add Bidder to Watchlist</button>`
+      );
+    }
+
+    function saveCustomBidder() {
+      const name = (document.getElementById('tb-name').value || '').trim();
+      if (!name) { toast('Enter the participating bidder legal name', 'warning'); return; }
+      const brands = (document.getElementById('tb-brands').value || 'Multi-brand').split(',').map(s => s.trim()).filter(Boolean);
+      const bidNo = (document.getElementById('tb-bidno').value || 'Custom GeM Log').trim();
+      const status = document.getElementById('tb-status').value;
+      const priceGap = (document.getElementById('tb-gap').value || 'Logged manually').trim();
+      const tags = (document.getElementById('tb-tags').value || '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+      const threat = document.getElementById('tb-threat').value;
+      const lesson = (document.getElementById('tb-lesson').value || 'Track repeat appearances & MAF OEM pairing.').trim();
+      if (!Array.isArray(state.customBidders)) state.customBidders = [];
+      state.customBidders.unshift({
+        id: `bd-cust-${Date.now()}`,
+        name,
+        entityType: 'Logged Bidder Rival',
+        tags,
+        brands,
+        bidsFaced: 1,
+        bidNos: [bidNo],
+        lastBidNo: bidNo,
+        lastStatus: status,
+        priceGap,
+        quoteL: null,
+        threat,
+        lesson,
+        source: 'User Logged'
+      });
+      saveState();
+      closeModal();
+      renderAll();
+      toast(`Added ${name} to Participating Bidders`, 'success');
+    }
+
+    function openPasteGemResultModal() {
+      openModal(
+        'Paste GeM Technical / Financial Result',
+        `<div class="space-y-3 text-xs">
+          <p class="text-[var(--muted-foreground)]">Paste raw rows copied from a GeM bid evaluation PDF or financial summary. TenderOS auto-extracts bidder names, <strong>L1/L2/L3</strong> rank, <strong>Qualified/Disqualified</strong> status, <strong>Make/Model</strong>, and <strong>₹ price</strong> into your Actual Bidders list.</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="document.getElementById('pg-raw').value='GEM/2026/B/8910421\\n1. SUNRISE INFOTECH PVT LTD | HP 280 G9 MT | Qualified | L1 | ₹8.42 L | MII\\n2. METRO TECH SYSTEMS LLP | Acer Veriton X4690G | Qualified | L2 | ₹8.64 L | MSE, MII\\n3. KAVERI COMPUTERS | VOLTRIQ VI500 | Disqualified | MII';" class="px-2.5 py-1 rounded border border-[var(--border)] surface-subtle hover:border-[var(--primary)] font-medium">Load Sample GeM Result</button>
+          </div>
+          <label class="block">
+            <span class="text-[var(--muted-foreground)] font-medium">Raw GeM Result Text</span>
+            <textarea id="pg-raw" placeholder="GEM/2026/B/XXXXXXX&#10;1. BIDDER NAME PVT LTD | HP 280 G9 MT | Qualified | L1 | ₹7.85 L | MII" class="mt-1 w-full h-36 p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-mono ring-focus"></textarea>
+          </label>
+        </div>`,
+        `<button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium">Cancel</button>
+         <button onclick="parseAndSaveGemResult()" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Extract &amp; Save Bidders</button>`
+      );
+    }
+
+    function parseAndSaveGemResult() {
+      const raw = (document.getElementById('pg-raw').value || '').trim();
+      if (raw.length < 12) { toast('Paste GeM evaluation lines to parse', 'warning'); return; }
+      const bidMatch = raw.match(/GEM\/\d{4}\/[A-Z]\/\d{6,8}/i);
+      const bidNo = bidMatch ? bidMatch[0].toUpperCase() : `GEM/PARSED/${Date.now().toString().slice(-5)}`;
+      const lines = raw.split(/\n+/).map(l => l.trim()).filter(l => l.length > 5 && !/^GEM\/\d{4}\/[A-Z]\/\d+$/i.test(l));
+      if (!Array.isArray(state.customBidders)) state.customBidders = [];
+      if (!Array.isArray(state.parsedGemResults)) state.parsedGemResults = [];
+      const extracted = [];
+      lines.forEach((line, idx) => {
+        const cleaned = line.replace(/^\d+[\.\)]\s*/, '');
+        const parts = cleaned.split(/\s*\|\s*|\t+/).map(p => p.trim()).filter(Boolean);
+        const name = (parts[0] || '').replace(/\s{2,}/g, ' ').trim();
+        if (!name || name.length < 3 || /^seller|^bidder|^s\.?no/i.test(name)) return;
+        const full = cleaned;
+        const isDQ = /disqualif|rejected|\bdq\b/i.test(full);
+        const rankMatch = full.match(/\b(L[1-9]\d?)\b/i);
+        const rank = rankMatch ? rankMatch[1].toUpperCase() : '';
+        const priceMatch = full.match(/(?:₹|Rs\.?\s*)\s*([\d,]+(?:\.\d+)?)\s*(L|Lakh|Cr|Crore)?/i);
+        const priceStr = priceMatch ? `₹${priceMatch[1]}${priceMatch[2] ? ' ' + priceMatch[2] : ''}` : '';
+        const tags = [];
+        if (/\bMII\b/i.test(full)) tags.push('MII');
+        if (/\bMSE\b/i.test(full)) tags.push('MSE');
+        if (/\bMAF\b/i.test(full)) tags.push('MAF');
+        const brandCandidate = parts.find(p => /HP|Acer|Dell|Lenovo|VOLTRIQ|INP|CYNIX|CMPL|PLEXTEK|Uniline|YURA|Asus/i.test(p)) || 'Multi-brand';
+        const lastStatus = isDQ ? 'Disqualified' : rank === 'L1' ? 'L1 Winner' : rank ? `Qualified ${rank}` : 'Qualified';
+        const threat = rank === 'L1' || rank === 'L2' ? 'High' : isDQ ? 'Low' : 'Medium';
+        const priceGap = priceStr ? `${rank ? rank + ' ' : ''}(${priceStr})` : lastStatus;
+        extracted.push(`${name} (${rank || (isDQ ? 'DQ' : 'Q')}${priceStr ? ', ' + priceStr : ''})`);
+        state.customBidders.unshift({
+          id: `bd-pg-${Date.now()}-${idx}`,
+          name,
+          entityType: 'Parsed GeM Bidder',
+          tags,
+          brands: [brandCandidate],
+          bidsFaced: 1,
+          bidNos: [bidNo],
+          lastBidNo: bidNo,
+          lastStatus,
+          priceGap,
+          quoteL: null,
+          threat,
+          lesson: `Auto-extracted from pasted GeM result ${bidNo}. Verify final award & RA step-down.`,
+          source: 'Parsed GeM Paste'
+        });
+      });
+      if (extracted.length === 0) {
+        toast('Could not detect bidder rows — separate columns with | or tabs', 'warning');
+        return;
+      }
+      state.parsedGemResults.unshift({
+        bidNo,
+        buyer: 'User-Pasted GeM Result',
+        yuratechOutcome: 'Logged',
+        yuratechQuote: '—',
+        l1Winner: extracted[0].split(' (')[0],
+        l1Quote: 'See rows',
+        participants: extracted,
+        lesson: `Parsed ${extracted.length} participating bidder(s) from pasted GeM notice.`
+      });
+      saveState();
+      closeModal();
+      renderAll();
+      toast(`Extracted ${extracted.length} actual bidder(s) from ${bidNo}`, 'success');
+    }
+
+    function exportActualBiddersCSV() {
+      const bidders = getAllActualBidders();
+      const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const headers = ['Bidder Name', 'Entity Type', 'Tags', 'Brands / Models Offered', 'Bids Faced', 'Bid IDs', 'Last Status', 'Quote / Gap vs YURATECH', 'Threat', 'Source', 'Counter-Play'];
+      const rows = bidders.map(b => [b.name, b.entityType, (b.tags || []).join('; '), (b.brands || []).join('; '), b.bidsFaced, (b.bidNos || []).join('; '), b.lastStatus, b.priceGap, b.threat, b.source, b.lesson].map(q).join(','));
+      const blob = new Blob([[headers.map(q).join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'YURAPC_Actual_Participating_Bidders.csv'; a.click();
+      URL.revokeObjectURL(url);
+      toast(`Exported ${bidders.length} actual participating bidders to CSV`, 'success');
+    }
+
+    function exportActualBiddersHTML() {
+      const bidders = getAllActualBidders();
+      const results = getAllGemResults();
+      const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>YURAPC Actual Participating Bidders Report</title>
+<style>
+  body{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#161e2d;background:#fff;margin:0;padding:34px;line-height:1.45;}
+  .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #2670e1;padding-bottom:14px;margin-bottom:16px;}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px;}
+  .kpi{border:1px solid #e2e4e8;border-radius:8px;padding:10px 12px;background:#f7f9fb;}
+  .kpi b{font-size:18px;color:#0e1f32;display:block;margin-top:2px;}
+  h2{font-size:14px;color:#0e1f32;margin:20px 0 8px;border-bottom:1px solid #e2e4e8;padding-bottom:4px;}
+  table{width:100%;border-collapse:collapse;font-size:11.5px;}
+  th,td{padding:7px 8px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}
+  th{background:#f7f9fb;color:#6b7384;text-transform:uppercase;font-size:10.5px;}
+  @media print{body{padding:12px;}}
+</style></head><body>
+  <div class="hdr">
+    <div>
+      <div style="font-size:26px;font-weight:800;letter-spacing:-0.03em;"><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span><span style="font-size:12px;vertical-align:super;">®</span></div>
+      <div style="font-size:12px;color:#6b7384;margin-top:3px;">Actual Participating Bidders Report (GeM Head-to-Head Rivals)</div>
+    </div>
+    <div style="text-align:right;font-size:12px;color:#6b7384;"><strong>YURATECH GLOBAL PVT. LTD.</strong><br/>Public GeM Record · 29 Dec 2026</div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><span style="font-size:11px;color:#6b7384;">Total Bids on Record</span><b>13,102</b><span style="font-size:11px;color:#6b7384;">12,909 GeM + 193 Other</span></div>
+    <div class="kpi"><span style="font-size:11px;color:#6b7384;">Total Wins &amp; Value</span><b>1,550 · ₹95 Cr</b><span style="font-size:11px;color:#6b7384;">11% GeM win rate</span></div>
+    <div class="kpi"><span style="font-size:11px;color:#6b7384;">Under Evaluation</span><b>2,539</b><span style="font-size:11px;color:#6b7384;">Awaiting results</span></div>
+    <div class="kpi"><span style="font-size:11px;color:#6b7384;">YURAPC Brand Sellers</span><b>53 sellers</b><span style="font-size:11px;color:#6b7384;">5,279 bids · ₹34 Cr won</span></div>
+  </div>
+  <p style="font-size:11.5px;color:#6b7384;background:#f7f9fb;border:1px solid #e2e4e8;padding:9px 12px;border-radius:8px;">Sources: Public GeM result mirrors (tenders.infralens.in &amp; biharinfratales.com) plus user-logged/parsed GeM rows. All figures shown are verified where published; blank quotes denote unpublished bid logs.</p>
+  <h2>Actual Participating Bidders (${bidders.length})</h2>
+  <table>
+    <thead><tr><th>Bidder Name</th><th>Tags</th><th>Brands / Models Offered</th><th>Bids</th><th>Status</th><th>Quote / Gap</th><th>Threat</th><th>Counter-Play</th></tr></thead>
+    <tbody>
+      ${bidders.map(b => `<tr><td><strong>${esc(b.name)}</strong><br/><span style="color:#6b7384">${esc(b.entityType)}</span></td><td>${esc((b.tags || []).join(', ') || '—')}</td><td>${esc((b.brands || []).join(', '))}</td><td>${b.bidsFaced}</td><td>${esc(b.lastStatus)}</td><td>${esc(b.priceGap)}</td><td>${esc(b.threat)}</td><td>${esc(b.lesson)}</td></tr>`).join('')}
+    </tbody>
+  </table>
+  <h2>Public GeM Head-to-Head Results (${results.length})</h2>
+  <table>
+    <thead><tr><th>Bid No</th><th>Buyer</th><th>YURATECH Outcome</th><th>L1 Winner</th><th>Key Participants &amp; Lesson</th></tr></thead>
+    <tbody>
+      ${results.map(r => `<tr><td style="font-family:monospace;"><strong>${esc(r.bidNo)}</strong></td><td>${esc(r.buyer)}</td><td>${esc(r.yuratechOutcome)}${r.yuratechQuote && r.yuratechQuote !== '—' ? ' (' + esc(r.yuratechQuote) + ')' : ''}</td><td>${esc(r.l1Winner)}${r.l1Quote && r.l1Quote !== '—' ? ' (' + esc(r.l1Quote) + ')' : ''}</td><td>${esc(r.participants.join(' · '))}<br/><span style="color:#0d8a55;"><strong>Lesson:</strong> ${esc(r.lesson)}</span></td></tr>`).join('')}
+    </tbody>
+  </table>
+</body></html>`;
+      const blob = new Blob([doc], { type: 'text/html;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'YURAPC_Actual_Bidders_Report_2026-12-29.html'; a.click();
+      URL.revokeObjectURL(url);
+      toast('Downloaded YURAPC Actual Participating Bidders Report (print/PDF ready)', 'success');
+    }
+
+    function renderActualBiddersView() {
+      const allBidders = getAllActualBidders();
+      const brandF = state.bidderBrandFilter || 'ALL';
+      const statusF = state.bidderStatusFilter || 'ALL';
+      const q = (state.bidderSearch || '').trim().toLowerCase();
+      const filtered = allBidders.filter(b => {
+        if (brandF !== 'ALL' && !(b.brands || []).some(br => br.toLowerCase().includes(brandF.toLowerCase()))) return false;
+        if (statusF !== 'ALL' && !String(b.lastStatus || '').toLowerCase().includes(statusF.toLowerCase())) return false;
+        if (q && !`${b.name} ${(b.brands || []).join(' ')} ${(b.bidNos || []).join(' ')} ${b.entityType}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const results = getAllGemResults();
+      const highThreatBidders = allBidders.filter(b => b.threat === 'High').length;
+      const l1WinnersCount = allBidders.filter(b => String(b.lastStatus).toLowerCase().includes('l1 winner')).length;
+      const repeatCount = allBidders.filter(b => b.bidsFaced >= 2).length;
+
+      return `
+        <!-- Verified YURATECH GLOBAL Public GeM Record Strip -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-sm font-semibold text-[var(--foreground)]">Verified YURATECH GLOBAL GeM Track Record</h2>
+                <span class="px-2 py-0.5 rounded soft-badge-success text-xs font-medium">Public GeM Records</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Sources: tenders.infralens.in &amp; biharinfratales.com · Actual competing bidder entities (resellers, SIs &amp; MSE/MII firms), not OEM brands.</p>
+            </div>
+            <span class="text-xs text-[var(--muted-foreground)] tabular">Latest brand order: <strong class="text-[var(--foreground)]">${YURATECH_GEM_RECORD.latestOrderDate}</strong></span>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="p-3 rounded-lg surface-subtle border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Total Bids on Record</div>
+              <div class="text-xl font-semibold tabular text-[var(--foreground)] mt-0.5">${YURATECH_GEM_RECORD.totalBids.toLocaleString('en-IN')}</div>
+              <div class="text-xs text-[var(--muted-foreground)] tabular">12,909 GeM · 193 Other</div>
+            </div>
+            <div class="p-3 rounded-lg surface-subtle border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Won Orders &amp; Value</div>
+              <div class="text-xl font-semibold tabular text-[var(--success)] mt-0.5">${YURATECH_GEM_RECORD.totalWins.toLocaleString('en-IN')} · ₹${YURATECH_GEM_RECORD.totalValueCr} Cr</div>
+              <div class="text-xs text-[var(--muted-foreground)] tabular">11% GeM win rate (₹88.4 Cr)</div>
+            </div>
+            <div class="p-3 rounded-lg surface-subtle border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Under Evaluation</div>
+              <div class="text-xl font-semibold tabular text-[var(--warning)] mt-0.5">${YURATECH_GEM_RECORD.underEval.toLocaleString('en-IN')}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Active bids awaiting result</div>
+            </div>
+            <div class="p-3 rounded-lg surface-subtle border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">YURAPC Brand (Since 2024)</div>
+              <div class="text-xl font-semibold tabular text-[var(--primary)] mt-0.5 whitespace-nowrap">${YURATECH_GEM_RECORD.brandWins} · ₹${YURATECH_GEM_RECORD.brandValueCr} Cr</div>
+              <div class="text-xs text-[var(--muted-foreground)] tabular">${YURATECH_GEM_RECORD.brandBids.toLocaleString('en-IN')} bids · ${YURATECH_GEM_RECORD.activeSellers} sellers</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 text-xs pt-1">
+            <span class="text-[var(--muted-foreground)] font-medium">Top Ministries:</span>
+            ${YURATECH_GEM_RECORD.topBuyers.map(tb => `<span class="px-2 py-0.5 rounded border border-[var(--border)] surface-subtle tabular">${esc(tb.buyer)} (${tb.bids.toLocaleString('en-IN')} · ${esc(tb.val)})</span>`).join('')}
+          </div>
+        </div>
+
+        <!-- Actual Bidders KPI & Toolbar -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+            <div class="text-xs text-[var(--muted-foreground)]">Participating Bidders</div>
+            <div class="text-xl font-semibold tabular text-[var(--foreground)] mt-0.5">${allBidders.length}</div>
+            <div class="text-xs text-[var(--muted-foreground)] tabular">${highThreatBidders} high-threat direct rivals</div>
+          </div>
+          <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+            <div class="text-xs text-[var(--muted-foreground)]">Direct L1 Winners Logged</div>
+            <div class="text-xl font-semibold tabular text-[var(--error)] mt-0.5">${l1WinnersCount}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">AGRYUJ, Ashutosh, Adiyogi</div>
+          </div>
+          <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+            <div class="text-xs text-[var(--muted-foreground)]">Repeat Multi-Bid Rivals</div>
+            <div class="text-xl font-semibold tabular text-[var(--primary)] mt-0.5">${repeatCount}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Seen in 2–3 overlapping bids</div>
+          </div>
+          <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+            <div class="text-xs text-[var(--muted-foreground)]">Public GeM Battles Logged</div>
+            <div class="text-xl font-semibold tabular text-[var(--foreground)] mt-0.5">${results.length}</div>
+            <div class="text-xs text-[var(--warning)]">2 Tech-DQ risk lessons flagged</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+          <div class="text-xs text-[var(--muted-foreground)]">Track real resellers &amp; MSE/MII bidders competing directly against YURATECH. Paste any GeM evaluation result to extract new rivals instantly.</div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openPasteGemResultModal()" class="yura-btn-primary px-3 py-1.5 text-xs font-semibold">+ Paste GeM Result</button>
+            <button onclick="openTrackBidderModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)]">+ Track Bidder</button>
+            <button onclick="exportActualBiddersHTML()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)]">Export Bidders HTML</button>
+            <button onclick="exportActualBiddersCSV()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)]">Export CSV</button>
+          </div>
+        </div>
+
+        <!-- Actual Participating Bidders Directory (Filters + Table / Mobile Cards) -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+          <div class="px-4 sm:px-5 py-3.5 border-b border-[var(--border)] space-y-2.5">
+            <div>
+              <h2 class="text-sm font-semibold text-[var(--foreground)]">Actual Participating Bidders Report (${filtered.length}/${allBidders.length})</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Real competing firms bidding on the same tenders — tap any row for full bid IDs, MAF brands &amp; counter-play.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <input id="bidder-search-input" type="text" value="${esc(state.bidderSearch || '')}" oninput="state.bidderSearch=this.value; saveState(); const pos=this.selectionStart; renderMain(); const el=document.getElementById('bidder-search-input'); if(el){el.focus(); el.setSelectionRange(pos,pos);}" placeholder="Search bidder, model, bid ID…" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] flex-1 min-w-[200px] ring-focus" />
+              <select onchange="state.bidderBrandFilter=this.value; saveState(); renderMain();" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus">
+                ${['ALL', 'HP', 'Acer', 'VOLTRIQ', 'INP', 'CYNIX', 'CMPL', 'PLEXTEK'].map(br => `<option value="${br}" ${brandF===br?'selected':''}>${br==='ALL'?'All Brands Carried':br}</option>`).join('')}
+              </select>
+              <select onchange="state.bidderStatusFilter=this.value; saveState(); renderMain();" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus">
+                ${[['ALL','All Outcomes'],['L1 Winner','L1 Winners'],['Qualified','Qualified (L2–L4 / MII)'],['Repeat','Repeat Multi-Bid'],['Disqualified','Disqualified']].map(([val, lbl]) => `<option value="${val}" ${statusF===val?'selected':''}>${lbl}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <!-- Mobile Stacked Cards (< md) -->
+          <div class="md:hidden divide-y divide-[var(--border)]">
+            ${filtered.length === 0 ? `<div class="p-5 text-xs text-center text-[var(--muted-foreground)]">No bidders match the current filter.</div>` : filtered.map(b => `
+              <div onclick="openBidderDossierModal('${b.id}')" class="p-4 space-y-2 text-xs cursor-pointer">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-semibold text-[var(--foreground)] text-sm break-words">${esc(b.name)}</div>
+                    <div class="text-[var(--muted-foreground)]">${esc(b.entityType)} · ${b.bidsFaced} bid(s) faced</div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded shrink-0 ${statusBadgeCls(b.lastStatus)}">${esc(b.lastStatus)}</span>
+                </div>
+                <div class="flex flex-wrap gap-1">
+                  ${(b.tags || []).map(t => `<span class="px-1.5 py-0.5 rounded border border-[var(--border)] font-semibold">${esc(t)}</span>`).join('')}
+                  ${(b.brands || []).map(br => `<span class="px-1.5 py-0.5 rounded surface-subtle text-[var(--foreground)]">${esc(br)}</span>`).join('')}
+                </div>
+                <div class="text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">Quote/Gap:</strong> ${esc(b.priceGap)} · <strong class="text-[var(--foreground)]">Bid:</strong> <span class="font-mono">${esc(b.lastBidNo)}</span></div>
+                <div class="text-[var(--success)]"><strong>Counter:</strong> ${esc(b.lesson)}</div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Desktop 7-Column Table (fits cleanly at 1280px with zero horizontal scroll) -->
+          <div class="hidden md:block overflow-x-auto max-h-[520px] overflow-y-auto">
+            <table class="w-full text-left border-collapse min-w-[740px] text-xs">
+              <thead class="sticky top-0 z-10">
+                <tr class="surface-subtle border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase" style="background: var(--content);">
+                  <th class="py-2.5 px-4 font-medium">Bidder &amp; Tags</th>
+                  <th class="py-2.5 px-3 font-medium">Brands / Models</th>
+                  <th class="py-2.5 px-2 font-medium text-right">Faced</th>
+                  <th class="py-2.5 px-3 font-medium">Outcome &amp; Bid Ref</th>
+                  <th class="py-2.5 px-3 font-medium">Quote / Gap</th>
+                  <th class="py-2.5 px-2 font-medium">Threat</th>
+                  <th class="py-2.5 px-4 font-medium text-right">Report</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--border)]">
+                ${filtered.length === 0 ? `<tr><td colspan="7" class="py-6 text-center text-[var(--muted-foreground)]">No participating bidders match these filters.</td></tr>` : filtered.map(b => `
+                  <tr onclick="openBidderDossierModal('${b.id}')" class="cursor-pointer hover:bg-[var(--background)] transition-colors">
+                    <td class="py-2.5 px-4 max-w-[235px]">
+                      <div class="font-semibold text-[var(--foreground)] leading-snug">${esc(b.name)}</div>
+                      <div class="flex flex-wrap items-center gap-1 mt-1">
+                        <span class="text-[var(--muted-foreground)]">${esc(b.entityType)}</span>
+                        ${(b.tags || []).map(t => `<span class="px-1.5 py-0.2 rounded border border-[var(--border)] font-semibold">${esc(t)}</span>`).join('')}
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-3 max-w-[165px] text-[var(--foreground)] leading-snug">${esc((b.brands || []).join(', '))}</td>
+                    <td class="py-2.5 px-2 text-right tabular font-semibold">${b.bidsFaced}</td>
+                    <td class="py-2.5 px-3 whitespace-nowrap">
+                      <span class="px-2 py-0.5 rounded ${statusBadgeCls(b.lastStatus)}">${esc(b.lastStatus)}</span>
+                      <div class="font-mono text-[var(--muted-foreground)] mt-1">${esc(b.lastBidNo)}</div>
+                    </td>
+                    <td class="py-2.5 px-3 text-[var(--foreground)] max-w-[140px] leading-snug">${esc(b.priceGap)}</td>
+                    <td class="py-2.5 px-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded font-semibold ${b.threat==='High'?'soft-badge-error':b.threat==='Medium'?'soft-badge-warning':'soft-badge-primary'}">${esc(b.threat)}</span></td>
+                    <td class="py-2.5 px-4 text-right whitespace-nowrap"><span class="text-[var(--link)] font-medium">View →</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Recent Public GeM Head-to-Head Results Strip -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold text-[var(--foreground)]">Public GeM Head-to-Head Bid Results (${results.length})</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Verified bid-level outcomes showing exact L1–L4 spreads and technical disqualification lessons.</p>
+            </div>
+            <span class="px-2 py-0.5 rounded soft-badge-warning text-xs font-medium">2 Tech-DQ Alerts</span>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            ${results.map(r => {
+              const outCls = r.yuratechOutcome.includes('L1') ? 'soft-badge-success' : r.yuratechOutcome.includes('Disqualified') ? 'soft-badge-error' : 'soft-badge-primary';
+              return `
+                <div class="p-3.5 rounded-lg border border-[var(--border)] surface-subtle space-y-1.5 text-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-mono font-semibold text-[var(--foreground)]">${esc(r.bidNo)} <span class="font-sans font-normal text-[var(--muted-foreground)]">· ${esc(r.buyer)}</span></span>
+                    <span class="px-2 py-0.5 rounded font-semibold ${outCls}">${esc(r.yuratechOutcome)}</span>
+                  </div>
+                  <div class="text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">L1:</strong> ${esc(r.l1Winner)}${r.l1Quote && r.l1Quote !== '—' ? ' (' + esc(r.l1Quote) + ')' : ''}</div>
+                  <div class="text-[var(--foreground)]">${r.participants.map(p => `<span class="inline-block mr-2 mb-1 px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">${esc(p)}</span>`).join('')}</div>
+                  <div class="text-[var(--success)]"><strong>Lesson:</strong> ${esc(r.lesson)}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    }
+
     function renderIntel() {
+      const mode = state.rivalViewMode || 'bidders';
       const rivals = getAllRivals();
       const allMoves = getAllRivalMoves();
       const moveFilter = state.rivalMoveFilter || 'ALL';
@@ -4049,9 +4643,26 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
       const totalWins = MARKET_INTEL.categories.reduce((s, r) => s + r.wins, 0);
       const totalRev = MARKET_INTEL.categories.reduce((s, r) => s + r.rev, 0);
       const overallWR = ((totalWins / totalBids) * 100).toFixed(1);
+      const actualCount = getAllActualBidders().length;
 
       return `
         <div class="space-y-5 fade-in">
+          <!-- Dual-Layer Rival Mode Toggle -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="grid grid-cols-1 sm:inline-flex gap-1.5 w-full sm:w-auto">
+              <button onclick="state.rivalViewMode='bidders'; saveState(); renderMain();" class="px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${mode==='bidders' ? 'yura-btn-primary' : 'border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">
+                Participating Bidders (Actual Rivals · ${actualCount})
+              </button>
+              <button onclick="state.rivalViewMode='brands'; saveState(); renderMain();" class="px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${mode==='brands' ? 'yura-btn-primary' : 'border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">
+                OEM Brand Benchmarks (${rivals.length})
+              </button>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] px-2">
+              ${mode === 'bidders' ? 'Showing real competing seller/SI entities from public GeM logs' : 'Showing OEM brand-level discount & MII positioning'}
+            </div>
+          </div>
+
+          ${mode === 'bidders' ? renderActualBiddersView() : `
           <!-- KPI Strip -->
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
             <div class="kpi-card reveal-up bg-[var(--card)] border border-[var(--border)] rounded-xl p-4" style="--d:0ms">
@@ -4196,6 +4807,8 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
             </div>
           </div>
 
+          `}
+
           <!-- Complete 7-Day Day-to-Day Rival Report -->
           ${(() => {
             const dailyData = buildDailyRivalReports();
@@ -4208,10 +4821,10 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
                 <div class="px-4 sm:px-5 py-4 border-b border-[var(--border)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                   <div>
                     <div class="flex flex-wrap items-center gap-2">
-                      <h2 class="text-sm font-semibold text-[var(--foreground)]">Every Rival's Day-to-Day Report (7-Day Ledger)</h2>
+                      <h2 class="text-sm font-semibold text-[var(--foreground)]">7-Day Day-to-Day Rival Activity Ledger</h2>
                       <span class="px-2 py-0.5 rounded soft-badge-muted text-xs">Template + Live Logged Moves</span>
                     </div>
-                    <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Click any heatmap cell for that rival's exact daily report &amp; counter-action.</p>
+                    <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Rolling daily monitoring log (OEM brand benchmarks + your logged bidder/OEM alerts). Click any cell for detail &amp; counter-action.</p>
                   </div>
                   <div class="flex flex-wrap items-center gap-2">
                     <button onclick="exportDailyRivalsHTML()" class="yura-btn-primary px-3 py-1.5 text-xs font-semibold">Export Daily HTML</button>
