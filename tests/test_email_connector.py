@@ -1,0 +1,139 @@
+"""Unit tests for merge-safe live_sync.py and free Gmail IMAP/SMTP email_connector.py."""
+
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from app.email_connector import (
+    DEFAULT_ALERT_TO,
+    build_alert_email,
+    parse_tender_alert_email,
+    run_sync_and_alert,
+)
+from app.live_sync import merge_and_save_live_feed, merge_live_feeds
+
+
+class TestMergeSafeLiveSync(unittest.TestCase):
+    def test_merge_preserves_oems_moves_spreads_and_dedupes_bids(self) -> None:
+        existing = {
+            "schema_version": "2.4",
+            "mode": "real_data_only",
+            "sources": [{"label": "GeM", "url": "https://gem.gov.in"}],
+            "yuratech_record": {"totalBids": 13102},
+            "oem_profiles": [{"id": "hp", "brand": "HP"}],
+            "rival_moves": [{"id": "mv-1", "entity": "HP"}],
+            "verified_l1_l2_spreads": [{"bidNo": "GEM/2026/B/7708801", "pct": 7.2}],
+            "live_tenders": [
+                {"id": "real-8438129", "bidNo": "GEM/2026/B/8438129", "title": "Existing Desktop"}
+            ],
+        }
+        incoming = {
+            "sync_mode": "gmail_imap_sync",
+            "live_tenders": [
+                {"bidNo": "gem/2026/b/8438129", "title": "Duplicate Case"},
+                {"bidNo": "GEM/2027/B/9001234", "title": "New High End Desktop", "buyer": "MoD Pune"},
+            ],
+            "rival_moves": [{"id": "mv-2", "entity": "VOLTRIQ"}],
+        }
+        merged, added = merge_live_feeds(existing, incoming)
+        self.assertEqual(len(added), 1)
+        self.assertEqual(added[0]["bidNo"], "gem/2027/b/9001234".upper().replace("gem", "GEM"))
+        self.assertEqual(len(merged["live_tenders"]), 2)
+        self.assertEqual(len(merged["oem_profiles"]), 1)
+        self.assertEqual(len(merged["rival_moves"]), 2)
+        self.assertEqual(len(merged["verified_l1_l2_spreads"]), 1)
+        self.assertEqual(merged["yuratech_record"]["totalBids"], 13102)
+
+    def test_merge_and_save_persists_json(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fp = Path(tmp) / "live_feed.json"
+            fp.write_text(json.dumps({
+                "live_tenders": [{"bidNo": "GEM/2026/B/1000001", "title": "Seed Bid"}],
+                "oem_profiles": [{"id": "acer", "brand": "Acer"}],
+            }), encoding="utf-8")
+            merged, added = merge_and_save_live_feed(
+                {"live_tenders": [{"bidNo": "GEM/2027/B/2000002", "title": "Fresh Bid"}]},
+                fp,
+            )
+            self.assertEqual(len(added), 1)
+            reloaded = json.loads(fp.read_text(encoding="utf-8"))
+            self.assertEqual(len(reloaded["live_tenders"]), 2)
+            self.assertEqual(reloaded["oem_profiles"][0]["id"], "acer")
+
+
+class TestEmailConnector(unittest.TestCase):
+    def test_parse_gem_email_alert_real_fields_and_null_undisclosed(self) -> None:
+        subject = "GeM Bid Alert: GEM/2027/B/8512345 — Tablet Computer"
+        body = (
+            "Bid Number: GEM/2027/B/8512345\n"
+            "Buyer: Directorate of Education, Mumbai, Maharashtra\n"
+            "Quantity: 50\n"
+            "Closing Date: 15-01-2027\n"
+            "EMD Amount: Rs. 50000\n"
+            "MSE Relaxation: No\n"
+            "View: https://bidplus.gem.gov.in/showbidDocument/8512345\n"
+        )
+        rows = parse_tender_alert_email(subject, body, "alerts@gem.gov.in")
+        self.assertEqual(len(rows), 1)
+        r = rows[0]
+        self.assertEqual(r["bidNo"], "GEM/2027/B/8512345")
+        self.assertEqual(r["portal"], "GeM")
+        self.assertEqual(r["category"], "Tablets")
+        self.assertEqual(r["skuId"], "sku-yt100")
+        self.assertEqual(r["region"], "West")
+        self.assertEqual(r["qty"], 50)
+        self.assertEqual(r["closingDate"], "2027-01-15")
+        self.assertIsNone(r["valueCr"])
+        self.assertEqual(r["valueLabel"], "Verify PDF")
+        self.assertFalse(r["msmeEmdExempt"])
+        self.assertIn("YT100", r["riskNote"])
+        self.assertIn("NO MSE", r["riskNote"])
+        self.assertEqual(r["sourceUrl"], "https://bidplus.gem.gov.in/showbidDocument/8512345")
+
+    def test_parse_cppp_email_alert(self) -> None:
+        rows = parse_tender_alert_email(
+            "eProcure Alert 2027_MOD_765432_1",
+            "Organisation: Indian Railways, Bhopal\nItem: All in One PC\nEnd Date: 2027-01-20\n"
+            "Estimated Value: Rs. 45 Lakhs\nLink: https://eprocure.gov.in/eprocure/app?id=765432",
+            "eprocure-noreply@nic.in",
+        )
+        self.assertEqual(len(rows), 1)
+        r = rows[0]
+        self.assertEqual(r["portal"], "CPPP")
+        self.assertEqual(r["category"], "All-in-One PCs")
+        self.assertEqual(r["region"], "Central")
+        self.assertAlmostEqual(r["valueCr"], 0.45, places=3)
+        self.assertEqual(r["closingDate"], "2027-01-20")
+
+    def test_build_alert_email_contains_recipient_urgent_and_new(self) -> None:
+        feed = {
+            "live_tenders": [
+                {"bidNo": "GEM/2026/B/8436140", "buyer": "GIDC", "closingDate": "2027-01-01", "daysLeft": 2, "valueLabel": "Verify PDF", "emdLabel": "₹60,500", "msmeEmdExempt": False, "sourceUrl": "https://gem.gov.in"}
+            ],
+            "verified_l1_l2_spreads": [{"pct": 14.1}],
+        }
+        added = [{"bidNo": "GEM/2027/B/9990001", "buyer": "BARC Mumbai", "closingDate": "2027-01-10", "valueLabel": "₹1.20 Cr", "emdLabel": "Verify PDF", "msmeEmdExempt": True, "sourceUrl": "https://bidplus.gem.gov.in"}]
+        subject, plain, html_body = build_alert_email(feed, added, recipient=DEFAULT_ALERT_TO)
+        self.assertEqual(DEFAULT_ALERT_TO, "traderdev25007@gmail.com")
+        self.assertIn("1 New Live Bid", subject)
+        self.assertIn("traderdev25007@gmail.com", plain)
+        self.assertIn("GEM/2027/B/9990001", html_body)
+        self.assertIn("NO MSE", html_body)
+        self.assertNotIn("None", plain)
+
+    def test_dry_run_and_missing_credentials_graceful(self) -> None:
+        with patch.dict(os.environ, {}, clear=True):
+            dry = run_sync_and_alert(dry_run=True)
+            self.assertEqual(dry["status"], "dry_run")
+            self.assertEqual(dry["recipients"], ["traderdev25007@gmail.com"])
+            skipped = run_sync_and_alert(dry_run=False)
+            self.assertEqual(skipped["status"], "skipped_no_credentials")
+
+
+if __name__ == "__main__":
+    unittest.main()

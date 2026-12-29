@@ -87,7 +87,7 @@ def normalize_imported_feed(payload: dict[str, Any]) -> dict[str, Any]:
         })
 
     return {
-        "schema_version": str(payload.get("schema_version") or "2.0"),
+        "schema_version": str(payload.get("schema_version") or "2.4"),
         "mode": str(payload.get("mode") or "real_data_only"),
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "sync_mode": str(payload.get("sync_mode") or "api_import"),
@@ -95,9 +95,65 @@ def normalize_imported_feed(payload: dict[str, Any]) -> dict[str, Any]:
         "sources": list(payload.get("sources") or []),
         "yuratech_record": payload.get("yuratech_record"),
         "live_tenders": cleaned_tenders,
+        "verified_l1_l2_spreads": list(payload.get("verified_l1_l2_spreads") or []),
+        "oem_profiles": list(payload.get("oem_profiles") or []),
+        "rival_moves": list(payload.get("rival_moves") or []),
         "new_gem_results": list(payload.get("new_gem_results") or []),
         "new_actual_bidders": list(payload.get("new_actual_bidders") or []),
     }
+
+
+def _dedupe_by_key(existing: list[dict[str, Any]], incoming: list[dict[str, Any]], key: str) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for row in [*incoming, *existing]:
+        if not isinstance(row, dict):
+            continue
+        ident = str(row.get(key) or "").strip().lower()
+        if ident and ident in seen:
+            continue
+        if ident:
+            seen.add(ident)
+        out.append(row)
+    return out
+
+
+def merge_live_feeds(existing: dict[str, Any], incoming: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Merge incoming live tenders/moves into existing feed without dropping historical real data."""
+    norm_in = normalize_imported_feed(incoming)
+    base = existing if isinstance(existing, dict) else {}
+
+    existing_tenders = list(base.get("live_tenders") or [])
+    existing_ids = {str(t.get("bidNo") or "").strip().lower() for t in existing_tenders if isinstance(t, dict)}
+    added_tenders: list[dict[str, Any]] = []
+    for t in norm_in["live_tenders"]:
+        bid_key = t["bidNo"].strip().lower()
+        if bid_key and bid_key not in existing_ids:
+            added_tenders.append(t)
+            existing_ids.add(bid_key)
+
+    merged_tenders = [*added_tenders, *existing_tenders]
+    merged_sources = list(base.get("sources") or [])
+    for src in norm_in["sources"]:
+        if src not in merged_sources:
+            merged_sources.append(src)
+
+    merged = {
+        "schema_version": norm_in["schema_version"] or base.get("schema_version") or "2.4",
+        "mode": base.get("mode") or norm_in["mode"] or "real_data_only",
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "sync_mode": norm_in["sync_mode"],
+        "note": base.get("note") or norm_in["note"],
+        "sources": merged_sources,
+        "yuratech_record": base.get("yuratech_record") or norm_in["yuratech_record"],
+        "live_tenders": merged_tenders,
+        "verified_l1_l2_spreads": _dedupe_by_key(list(base.get("verified_l1_l2_spreads") or []), norm_in["verified_l1_l2_spreads"], "bidNo"),
+        "oem_profiles": _dedupe_by_key(list(base.get("oem_profiles") or []), norm_in["oem_profiles"], "id"),
+        "rival_moves": _dedupe_by_key(list(base.get("rival_moves") or []), norm_in["rival_moves"], "id"),
+        "new_gem_results": _dedupe_by_key(list(base.get("new_gem_results") or []), norm_in["new_gem_results"], "bidNo"),
+        "new_actual_bidders": _dedupe_by_key(list(base.get("new_actual_bidders") or []), norm_in["new_actual_bidders"], "name"),
+    }
+    return merged, added_tenders
 
 
 def save_live_feed(payload: dict[str, Any], feed_path: Path | None = None) -> dict[str, Any]:
@@ -108,8 +164,18 @@ def save_live_feed(payload: dict[str, Any], feed_path: Path | None = None) -> di
     return normalized
 
 
+def merge_and_save_live_feed(incoming: dict[str, Any], feed_path: Path | None = None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Safely merge incoming live payload into live_feed.json and persist only when valid."""
+    path = feed_path or DEFAULT_FEED_PATH
+    existing = load_live_feed(path)
+    merged, added = merge_live_feeds(existing, incoming)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(merged, indent=2, ensure_ascii=False), encoding="utf-8")
+    return merged, added
+
+
 def sync_from_webhook_env(feed_path: Path | None = None) -> dict[str, Any]:
-    """Pull live tenders from a user-configured API/aggregator URL (SSRF-validated).
+    """Pull live tenders from a user-configured API/aggregator URL (SSRF-validated, merge-safe).
 
     Set TENDER_FEED_API_URL (and optional TENDER_FEED_API_TOKEN) in environment or GitHub Secrets.
     Never bypasses CAPTCHAs or access controls.
@@ -118,7 +184,7 @@ def sync_from_webhook_env(feed_path: Path | None = None) -> dict[str, Any]:
     if not api_url:
         raise ValueError("TENDER_FEED_API_URL is not configured")
     validate_public_url(api_url)
-    headers = {"User-Agent": "TenderOS-YURAPC/1.8", "Accept": "application/json"}
+    headers = {"User-Agent": "TenderOS-YURAPC/3.1", "Accept": "application/json"}
     token = os.getenv("TENDER_FEED_API_TOKEN", "").strip()
     if token:
         headers["Authorization"] = f"Bearer {token}"
@@ -126,7 +192,9 @@ def sync_from_webhook_env(feed_path: Path | None = None) -> dict[str, Any]:
     with urllib.request.urlopen(req, timeout=20) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     data["sync_mode"] = "scheduled_api_sync"
-    return save_live_feed(data, feed_path)
+    merged, added = merge_and_save_live_feed(data, feed_path)
+    print(f"Merge-safe sync complete: +{len(added)} new tender(s), {len(merged['live_tenders'])} total.")
+    return merged
 
 
 if __name__ == "__main__":
