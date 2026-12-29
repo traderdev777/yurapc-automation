@@ -61,6 +61,17 @@ class TestRivalTracking(unittest.TestCase):
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/rivals", timeout=5) as resp:
                     radar = json.loads(resp.read().decode("utf-8"))
                     self.assertEqual(radar["moves"][0]["rival_name"], "HP India")
+
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/rivals/daily-report?days=7", timeout=5) as resp:
+                    daily = json.loads(resp.read().decode("utf-8"))
+                    self.assertEqual(daily["rivals_count"], 5)
+                    self.assertEqual(daily["days_count"], 7)
+                    self.assertEqual(daily["total_rows"], 35)
+
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/rivals/daily-report?days=7&rival=Acer", timeout=5) as resp:
+                    acer_daily = json.loads(resp.read().decode("utf-8"))
+                    self.assertEqual(acer_daily["rivals_count"], 1)
+                    self.assertEqual(acer_daily["total_rows"], 7)
             finally:
                 server.shutdown()
                 server.server_close()

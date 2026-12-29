@@ -7,7 +7,12 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from app.analytics import get_market_intelligence, get_rival_radar, solve_optimal_bid_price
+from app.analytics import (
+    get_market_intelligence,
+    get_rival_daily_reports,
+    get_rival_radar,
+    solve_optimal_bid_price,
+)
 from app.company_profiler import (
     analyze_business_html,
     apply_patch_to_profile,
@@ -92,6 +97,10 @@ class TenderOSService:
     def get_rivals(self) -> dict[str, Any]:
         tenders = ingest_all_portals(self.get_profile())
         return get_rival_radar(tenders, self.store.list_rival_moves())
+
+    def get_daily_rival_reports(self, days: int = 7, rival: str | None = None) -> dict[str, Any]:
+        tenders = ingest_all_portals(self.get_profile())
+        return get_rival_daily_reports(tenders, self.store.list_rival_moves(), days=days, rival_filter=rival)
 
     def log_rival_move(
         self,
@@ -215,6 +224,10 @@ def create_fastapi_app(db_path: str | Path = "tenderos.db"):
     @app.get("/api/rivals")
     def rivals() -> dict[str, Any]:
         return svc.get_rivals()
+
+    @app.get("/api/rivals/daily-report")
+    def rivals_daily_report(days: int = 7, rival: str | None = None) -> dict[str, Any]:
+        return svc.get_daily_rival_reports(days=days, rival=rival)
 
     @app.post("/api/rivals/moves")
     def log_move(payload: dict[str, Any]) -> dict[str, Any]:

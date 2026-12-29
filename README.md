@@ -49,6 +49,7 @@ flowchart LR
 | `GET` | `/api/certificates/recommendations` | Rank certification gaps by unlocked value & ROI |
 | `GET` | `/api/analytics/market` | Historical win rate, margin & competitor profiles |
 | `GET` | `/api/rivals` | Rival Watch overlap matrix & move timeline |
+| `GET` | `/api/rivals/daily-report` | Complete 7-day day-to-day report (`?days=7&rival=Acer`) |
 | `POST` | `/api/rivals/moves` | Log new competitor pricing/award/cert move |
 
 ## Quickstart

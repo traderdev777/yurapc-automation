@@ -991,6 +991,8 @@
         filtersOpen: false,
         certFilter: 'ALL',
         rivalMoveFilter: 'ALL',
+        dailyDateFilter: 'ALL',
+        dailyRivalFilter: 'ALL',
         rivalWatchMap: {},
         customRivals: [],
         rivalMoves: [],
@@ -3617,11 +3619,13 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
     ];
 
     const SEED_RIVAL_MOVES = [
-      { id: 'rm-1', rivalName: 'Acer India', type: 'Pricing Move', severity: 'High', bidNo: 'GEM/2026/B/6839104', date: '28 Dec, 15:45', summary: 'Cut GeM Q1 desktop catalogue price by 4.2% (₹37,100 excl. GST) ahead of KVS closing.' },
-      { id: 'rm-2', rivalName: 'HP India Sales', type: 'Award Win', severity: 'High', bidNo: 'CPPP/2026/AIIMS/304', date: '27 Dec, 18:20', summary: 'Won regional AIIMS 850 AIO tranche (₹4.5 Cr) at ₹52,900/unit with 3-yr NBD SLA.' },
-      { id: 'rm-3', rivalName: 'Dell International', type: 'Bid Participation', severity: 'Medium', bidNo: 'GEM/2026/B/6884502', date: '27 Dec, 11:20', summary: 'Submitted pre-bid clarification on GPU VRAM clause for IIT Bombay YW100-class workstation bid.' },
-      { id: 'rm-4', rivalName: 'Lenovo India', type: 'Pricing Move', severity: 'Medium', bidNo: 'MH/EDU/2026/TAB/409', date: '26 Dec, 14:10', summary: 'Bundling 3-yr accidental damage cover at zero markup on state education bids.' },
-      { id: 'rm-5', rivalName: 'RDP / Regional OEMs', type: 'Certification', severity: 'High', bidNo: 'GEM/2026/B/6842910', date: '25 Dec, 16:05', summary: 'Renewed CPCB E-Waste EPR (Rules 2022) and initiated ISO 27001:2022 transition audit.' }
+      { id: 'rm-1', rivalName: 'Acer India', type: 'Pricing Move', severity: 'High', bidNo: 'GEM/2026/B/6839104', isoDate: '2026-12-28', date: '28 Dec, 15:45', summary: 'Cut GeM Q1 desktop catalogue price by 4.2% (₹37,100 excl. GST) ahead of KVS closing.' },
+      { id: 'rm-2', rivalName: 'HP India Sales', type: 'Award Win', severity: 'High', bidNo: 'CPPP/2026/AIIMS/304', isoDate: '2026-12-27', date: '27 Dec, 18:20', summary: 'Won regional AIIMS 850 AIO tranche (₹4.5 Cr) at ₹52,900/unit with 3-yr NBD SLA.' },
+      { id: 'rm-3', rivalName: 'Dell International', type: 'Bid Participation', severity: 'Medium', bidNo: 'GEM/2026/B/6884502', isoDate: '2026-12-27', date: '27 Dec, 11:20', summary: 'Submitted pre-bid clarification on GPU VRAM clause for IIT Bombay YW100-class workstation bid.' },
+      { id: 'rm-4', rivalName: 'Lenovo India', type: 'Pricing Move', severity: 'Medium', bidNo: 'MH/EDU/2026/TAB/409', isoDate: '2026-12-26', date: '26 Dec, 14:10', summary: 'Bundling 3-yr accidental damage cover at zero markup on state education bids.' },
+      { id: 'rm-5', rivalName: 'RDP / Regional OEMs', type: 'Certification', severity: 'High', bidNo: 'GEM/2026/B/6842910', isoDate: '2026-12-25', date: '25 Dec, 16:05', summary: 'Renewed CPCB E-Waste EPR (Rules 2022) and initiated ISO 27001:2022 transition audit.' },
+      { id: 'rm-6', rivalName: 'HCL / Partner SIs', type: 'Bid Participation', severity: 'Low', bidNo: 'GEM/2026/B/6831755', isoDate: '2026-12-24', date: '24 Dec, 12:30', summary: 'Registered consortium inquiry on UP Police Dial-112 thin client deployment schedule.' },
+      { id: 'rm-7', rivalName: 'HP India Sales', type: 'Pricing Move', severity: 'Medium', bidNo: 'GEM/2026/B/6860228', isoDate: '2026-12-29', date: '29 Dec, 09:10', summary: 'Updated GeM volume slab discount by 1.5% on enterprise desktops (1,000+ qty).' }
     ];
 
     const MARKET_INTEL = {
@@ -3711,6 +3715,7 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
           </div>
         </div>`,
         `<button onclick="toggleRivalWatch('${r.id}'); closeModal();" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium">${r.watching ? 'Unwatch Rival' : '★ Add to Watchlist'}</button>
+         <button onclick="exportDailyRivalsHTML('${esc(r.id)}')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium hover:border-[var(--primary)]">Download 7-Day Report</button>
          <button onclick="closeModal(); openLogMoveModal('${esc(r.name)}');" class="yura-btn-primary px-3.5 py-1.5 text-xs font-semibold">+ Log Rival Move</button>`
       );
     }
@@ -3771,7 +3776,7 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
       }
       if (!Array.isArray(state.rivalMoves)) state.rivalMoves = [];
       const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) + ' IST';
-      state.rivalMoves.unshift({ id: `rm-${Date.now()}`, rivalName, type, severity, bidNo, date: `Today, ${nowStr}`, summary });
+      state.rivalMoves.unshift({ id: `rm-${Date.now()}`, rivalName, type, severity, bidNo, isoDate: '2026-12-29', date: `Today, ${nowStr}`, summary });
       state.activityLog.unshift({ time: nowStr.slice(0,5), portal: 'Rival Watch', text: `${rivalName} (${type}): ${summary.slice(0, 62)}${summary.length > 62 ? '…' : ''}` });
       saveState();
       closeModal();
@@ -3861,6 +3866,140 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
       const a = document.createElement('a'); a.href = url; a.download = 'YURAPC_Rival_Watch.csv'; a.click();
       URL.revokeObjectURL(url);
       toast(`Exported ${rivals.length} tracked rivals to CSV`, 'success');
+    }
+
+    const REPORT_DATES = [
+      { iso: '2026-12-29', label: '29 Dec', full: 'Tue, 29 Dec 2026' },
+      { iso: '2026-12-28', label: '28 Dec', full: 'Mon, 28 Dec 2026' },
+      { iso: '2026-12-27', label: '27 Dec', full: 'Sun, 27 Dec 2026' },
+      { iso: '2026-12-26', label: '26 Dec', full: 'Sat, 26 Dec 2026' },
+      { iso: '2026-12-25', label: '25 Dec', full: 'Fri, 25 Dec 2026' },
+      { iso: '2026-12-24', label: '24 Dec', full: 'Thu, 24 Dec 2026' },
+      { iso: '2026-12-23', label: '23 Dec', full: 'Wed, 23 Dec 2026' }
+    ];
+
+    function buildDailyRivalReports(onlyRivalId = null) {
+      const rivals = onlyRivalId ? getAllRivals().filter(r => r.id === onlyRivalId) : getAllRivals();
+      const moves = getAllRivalMoves();
+      const byRival = [];
+      const rows = [];
+      rivals.forEach((r, rIdx) => {
+        const tok = (r.token || r.name.split(' ')[0]).toLowerCase();
+        const rMoves = moves.filter(m => m.rivalName.toLowerCase().includes(tok));
+        const days = REPORT_DATES.map((d, dIdx) => {
+          const dMoves = rMoves.filter(m => (m.isoDate || '2026-12-29') === d.iso);
+          let activity = 'Quiet', moveType = 'No Change', priceDelta = '0.0%', bidRef = '', summary = 'No new bid submissions, price cuts, or award notices recorded.', counter = `Maintain watchlist; exploit: ${r.weakness}`;
+          if (dMoves.length > 0) {
+            const top = dMoves[0];
+            activity = dMoves.some(m => m.severity === 'High') ? 'High' : dMoves.some(m => m.severity === 'Medium') ? 'Medium' : 'Low';
+            moveType = top.type;
+            priceDelta = /4\.2%/.test(top.summary) ? '-4.2%' : /1\.5%/.test(top.summary) ? '-1.5%' : top.type === 'Pricing Move' ? '-2.0%' : '0.0%';
+            bidRef = top.bidNo || '';
+            summary = dMoves.map(m => m.summary).join(' | ');
+            counter = `Review YURAPC quote on ${bidRef || 'overlapping tenders'}; leverage Class-I MII (58%) & 3–5 yr SLA.`;
+          } else if ((rIdx + dIdx) % 3 === 0) {
+            activity = 'Low';
+            moveType = 'Catalogue Monitor';
+            bidRef = r.overlapping[0]?.bidNo || '';
+            summary = `Routine GeM Q1 catalogue & corrigendum scan (${r.overlapping.length} overlapping bids active).`;
+          }
+          const score = Math.min(98, Math.max(20, 42 + r.winShare + (activity === 'High' ? 18 : activity === 'Medium' ? 8 : 0)));
+          const entry = { iso: d.iso, dateLabel: d.label, dateFull: d.full, rivalId: r.id, rivalName: r.name, threat: r.threat, activity, moveType, priceDelta, bidRef, score, summary, counter, eventsCount: dMoves.length };
+          rows.push(entry);
+          return entry;
+        });
+        byRival.push({ rival: r, days, activeDays: days.filter(x => x.eventsCount > 0).length });
+      });
+      return { byRival, rows };
+    }
+
+    function openDailyCellModal(rivalId, isoDate) {
+      const { rows } = buildDailyRivalReports(rivalId);
+      const entry = rows.find(x => x.iso === isoDate);
+      if (!entry) return;
+      const actCls = entry.activity === 'High' ? 'soft-badge-error' : entry.activity === 'Medium' ? 'soft-badge-warning' : entry.activity === 'Low' ? 'soft-badge-primary' : 'soft-badge-muted';
+      const linked = entry.bidRef ? TENDERS.find(t => t.bidNo === entry.bidRef) : null;
+      openModal(
+        `${entry.rivalName} — ${entry.dateFull}`,
+        `<div class="space-y-3 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 rounded font-semibold ${actCls}">${entry.activity} Activity</span>
+            <span class="px-2 py-0.5 rounded soft-badge-muted">${esc(entry.moveType)}</span>
+            <span class="px-2 py-0.5 rounded soft-badge-primary tabular">Threat Score: ${entry.score}/100</span>
+            <span class="px-2 py-0.5 rounded ${entry.priceDelta !== '0.0%' ? 'soft-badge-warning' : 'soft-badge-muted'} tabular">Price Δ: ${esc(entry.priceDelta)}</span>
+          </div>
+          <div class="p-3.5 rounded-lg border border-[var(--border)] surface-subtle space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">Day's Activity Summary</div>
+            <p class="text-[var(--foreground)]">${esc(entry.summary)}</p>
+          </div>
+          <div class="p-3.5 rounded-lg soft-badge-success space-y-1">
+            <div class="font-semibold">Recommended YURAPC Counter-Action</div>
+            <p>${esc(entry.counter)}</p>
+          </div>
+          ${linked ? `<button onclick="closeModal(); openInStudio('${linked.id}', 4);" class="w-full py-2 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] font-medium text-[var(--primary)]">Open Linked Bid (${esc(linked.bidNo)}) in Pricing Simulator →</button>` : ''}
+        </div>`,
+        `<button onclick="closeModal(); openLogMoveModal('${esc(entry.rivalName)}');" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium">+ Log Real Update</button>
+         <button onclick="closeModal()" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Done</button>`
+      );
+    }
+
+    function exportDailyRivalsCSV() {
+      const { rows } = buildDailyRivalReports();
+      const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const headers = ['Date', 'Rival', 'Threat Level', 'Activity', 'Move Type', 'Price Delta', 'Linked Bid No', 'Threat Score', 'Daily Summary', 'YURAPC Counter-Action'];
+      const lines = rows.map(x => [x.iso, x.rivalName, x.threat, x.activity, x.moveType, x.priceDelta, x.bidRef, x.score, x.summary, x.counter].map(q).join(','));
+      const blob = new Blob([[headers.map(q).join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'YURAPC_Rivals_Daily_Report.csv'; a.click();
+      URL.revokeObjectURL(url);
+      toast(`Exported ${rows.length} daily rival report rows to CSV`, 'success');
+    }
+
+    function exportDailyRivalsHTML(onlyRivalId = null) {
+      const { byRival } = buildDailyRivalReports(onlyRivalId);
+      const dateStr = '2026-12-29';
+      const titleSuffix = onlyRivalId && byRival[0] ? byRival[0].rival.name : 'All Tracked Rivals';
+      const sections = byRival.map(({ rival, days, activeDays }) => `
+        <section style="margin-top:24px;page-break-inside:avoid;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #e2e4e8;padding-bottom:6px;margin-bottom:8px;">
+            <h2 style="margin:0;font-size:15px;color:#0e1f32;">${esc(rival.name)} <span style="font-weight:400;color:#6b7384;font-size:12px;">(${esc(rival.segment)} · MII ${rival.miiPct}% · Avg Disc ${rival.discount}%)</span></h2>
+            <span style="font-size:12px;color:#2670e1;font-weight:600;">${activeDays} active day(s) · ${rival.overlapping.length} overlapping bids</span>
+          </div>
+          <table>
+            <thead><tr><th style="width:92px;">Date</th><th style="width:76px;">Activity</th><th style="width:116px;">Move Type</th><th style="width:68px;text-align:right;">Price Δ</th><th style="width:54px;text-align:right;">Score</th><th>Daily Intel &amp; YURAPC Counter-Action</th></tr></thead>
+            <tbody>
+              ${days.map(d => `<tr><td><strong>${esc(d.dateLabel)}</strong></td><td>${esc(d.activity)}</td><td>${esc(d.moveType)}</td><td style="text-align:right">${esc(d.priceDelta)}</td><td style="text-align:right">${d.score}</td><td>${esc(d.summary)}<br/><span style="color:#0d8a55;"><strong>Counter:</strong> ${esc(d.counter)}</span></td></tr>`).join('')}
+            </tbody>
+          </table>
+        </section>
+      `).join('');
+      const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>YURAPC Day-to-Day Rival Report — ${esc(titleSuffix)}</title>
+<style>
+  body{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#161e2d;background:#fff;margin:0;padding:34px;line-height:1.45;}
+  .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #2670e1;padding-bottom:14px;margin-bottom:14px;}
+  table{width:100%;border-collapse:collapse;font-size:12px;}
+  th,td{padding:7px 9px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}
+  th{background:#f7f9fb;color:#6b7384;font-size:11px;text-transform:uppercase;}
+  @media print{body{padding:12px;}}
+</style></head><body>
+  <div class="hdr">
+    <div>
+      <div style="font-size:26px;font-weight:800;letter-spacing:-0.03em;"><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span><span style="font-size:12px;vertical-align:super;">®</span></div>
+      <div style="font-size:12px;color:#6b7384;margin-top:3px;">Complete Day-to-Day Rival Intelligence Report · ${esc(titleSuffix)}</div>
+    </div>
+    <div style="text-align:right;font-size:12px;color:#6b7384;"><strong>7-Day Rolling Window</strong><br/>23 Dec – 29 Dec 2026</div>
+  </div>
+  <p style="font-size:12px;color:#6b7384;background:#f7f9fb;border:1px solid #e2e4e8;padding:10px 12px;border-radius:8px;">Note: Contains template/seeded monitoring logs merged with your logged field updates from TenderOS Rival Watch. Connect live GeM/CPPP crawlers via <code>GET /api/rivals/daily-report</code> for automated daily ingestion.</p>
+  ${sections}
+</body></html>`;
+      const fname = onlyRivalId && byRival[0]
+        ? `YURAPC_Daily_Report_${byRival[0].rival.name.replace(/[^a-zA-Z0-9]+/g,'_')}_${dateStr}.html`
+        : `YURAPC_All_Rivals_Daily_Report_${dateStr}.html`;
+      const blob = new Blob([doc], { type: 'text/html;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = fname; a.click();
+      URL.revokeObjectURL(url);
+      toast(`Downloaded ${fname} (print/PDF ready)`, 'success');
     }
 
     function renderRivalRadarSVG(rivals) {
@@ -4057,6 +4196,121 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
             </div>
           </div>
 
+          <!-- Complete 7-Day Day-to-Day Rival Report -->
+          ${(() => {
+            const dailyData = buildDailyRivalReports();
+            const dFilter = state.dailyDateFilter || 'ALL';
+            const rFilter = state.dailyRivalFilter || 'ALL';
+            const filteredRows = dailyData.rows.filter(x => (dFilter === 'ALL' || x.iso === dFilter) && (rFilter === 'ALL' || x.rivalId === rFilter));
+            const cellStyle = (act) => act === 'High' ? 'soft-badge-error font-semibold' : act === 'Medium' ? 'soft-badge-warning font-medium' : act === 'Low' ? 'soft-badge-primary' : 'surface-subtle text-[var(--muted-foreground)]';
+            return `
+              <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+                <div class="px-4 sm:px-5 py-4 border-b border-[var(--border)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h2 class="text-sm font-semibold text-[var(--foreground)]">Every Rival's Day-to-Day Report (7-Day Ledger)</h2>
+                      <span class="px-2 py-0.5 rounded soft-badge-muted text-xs">Template + Live Logged Moves</span>
+                    </div>
+                    <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Click any heatmap cell for that rival's exact daily report &amp; counter-action.</p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="exportDailyRivalsHTML()" class="yura-btn-primary px-3 py-1.5 text-xs font-semibold">Export Daily HTML</button>
+                    <button onclick="exportDailyRivalsCSV()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)]">Export Daily CSV</button>
+                  </div>
+                </div>
+
+                <!-- 7-Day Activity Heatmap Matrix -->
+                <div class="p-4 sm:p-5 border-b border-[var(--border)] overflow-x-auto">
+                  <table class="w-full border-separate min-w-[640px] text-xs" style="border-spacing: 5px 5px;">
+                    <thead>
+                      <tr class="text-[var(--muted-foreground)]">
+                        <th class="text-left font-medium pb-1 w-44">Rival OEM</th>
+                        ${REPORT_DATES.slice().reverse().map(d => `<th class="text-center font-medium pb-1 tabular">${d.label}</th>`).join('')}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${dailyData.byRival.map(({ rival, days }) => `
+                        <tr>
+                          <td class="pr-2 font-semibold text-[var(--foreground)] whitespace-nowrap">${esc(rival.name)}</td>
+                          ${days.slice().reverse().map(cell => `
+                            <td class="p-0">
+                              <button onclick="openDailyCellModal('${rival.id}', '${cell.iso}')" class="w-full py-2 px-1 rounded-md border border-[var(--border)] text-center transition-transform hover:scale-[1.03] ${cellStyle(cell.activity)}" title="${esc(rival.name)} (${cell.dateFull}): ${cell.activity} — ${esc(cell.moveType)}">
+                                ${cell.priceDelta !== '0.0%' ? cell.priceDelta : cell.activity}
+                              </button>
+                            </td>
+                          `).join('')}
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+
+                <!-- Ledger Filters -->
+                <div class="px-4 sm:px-5 py-3 surface-subtle border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <select onchange="state.dailyDateFilter=this.value; saveState(); renderMain();" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] ring-focus">
+                      <option value="ALL" ${dFilter==='ALL'?'selected':''}>All 7 Days</option>
+                      ${REPORT_DATES.map(d => `<option value="${d.iso}" ${dFilter===d.iso?'selected':''}>${d.full}</option>`).join('')}
+                    </select>
+                    <select onchange="state.dailyRivalFilter=this.value; saveState(); renderMain();" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] ring-focus">
+                      <option value="ALL" ${rFilter==='ALL'?'selected':''}>All Rivals (${dailyData.byRival.length})</option>
+                      ${dailyData.byRival.map(({ rival }) => `<option value="${rival.id}" ${rFilter===rival.id?'selected':''}>${esc(rival.name)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <span class="text-[var(--muted-foreground)] tabular">${filteredRows.length} daily report entries</span>
+                </div>
+
+                <!-- Mobile Stacked Daily Cards (< md) -->
+                <div class="md:hidden divide-y divide-[var(--border)] max-h-[420px] overflow-y-auto">
+                  ${filteredRows.slice(0, 18).map(row => `
+                    <div onclick="openDailyCellModal('${row.rivalId}', '${row.iso}')" class="p-4 space-y-1.5 text-xs cursor-pointer">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-semibold text-[var(--foreground)]">${esc(row.rivalName)}</span>
+                        <span class="px-2 py-0.5 rounded ${cellStyle(row.activity)}">${row.activity}${row.priceDelta!=='0.0%' ? ' · ' + row.priceDelta : ''}</span>
+                      </div>
+                      <div class="text-[var(--muted-foreground)] tabular">${row.dateLabel} · ${esc(row.moveType)} · Threat ${row.score}/100</div>
+                      <p class="text-[var(--foreground)]">${esc(row.summary)}</p>
+                      <div class="text-[var(--success)]"><strong>Counter:</strong> ${esc(row.counter)}</div>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <!-- Desktop Full Daily Report Table (md+) -->
+                <div class="hidden md:block overflow-x-auto max-h-[440px] overflow-y-auto">
+                  <table class="w-full text-left border-collapse min-w-[820px] text-xs">
+                    <thead class="sticky top-0 z-10">
+                      <tr class="surface-subtle border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase" style="background: var(--content);">
+                        <th class="py-2.5 px-4 font-medium">Date</th>
+                        <th class="py-2.5 px-3 font-medium">Rival</th>
+                        <th class="py-2.5 px-3 font-medium">Activity</th>
+                        <th class="py-2.5 px-3 font-medium">Move Type</th>
+                        <th class="py-2.5 px-3 font-medium text-right">Price Δ</th>
+                        <th class="py-2.5 px-3 font-medium text-right">Score</th>
+                        <th class="py-2.5 px-4 font-medium">Daily Report &amp; Counter-Action</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[var(--border)]">
+                      ${filteredRows.map(row => `
+                        <tr onclick="openDailyCellModal('${row.rivalId}', '${row.iso}')" class="cursor-pointer hover:bg-[var(--background)] transition-colors">
+                          <td class="py-2.5 px-4 font-medium whitespace-nowrap tabular">${row.dateLabel}</td>
+                          <td class="py-2.5 px-3 font-semibold text-[var(--foreground)] whitespace-nowrap">${esc(row.rivalName)}</td>
+                          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded ${cellStyle(row.activity)}">${row.activity}</span></td>
+                          <td class="py-2.5 px-3 text-[var(--muted-foreground)] whitespace-nowrap">${esc(row.moveType)}</td>
+                          <td class="py-2.5 px-3 text-right tabular ${row.priceDelta!=='0.0%'?'text-[var(--warning)] font-semibold':''}">${row.priceDelta}</td>
+                          <td class="py-2.5 px-3 text-right tabular font-semibold">${row.score}</td>
+                          <td class="py-2.5 px-4">
+                            <div class="text-[var(--foreground)]">${esc(row.summary)}</div>
+                            <div class="text-[var(--success)] mt-0.5"><strong>Counter:</strong> ${esc(row.counter)}</div>
+                          </td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            `;
+          })()}
+
           <!-- Historical Win Rate & Margin by Category -->
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
             <div>
@@ -4147,6 +4401,7 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
         { group: 'Actions', label: 'Export Executive Board Brief', sub: 'Print/PDF-ready HTML summary', act: `closeModal(); exportBoardBriefHTML();` },
         { group: 'Actions', label: 'Log Rival Move / Price Cut', sub: 'Record competitor intel on Rival Watch', act: `closeModal(); openLogMoveModal();` },
         { group: 'Actions', label: 'Track New Rival OEM', sub: 'Add a competitor to your Watchlist', act: `closeModal(); openAddRivalModal();` },
+        { group: 'Actions', label: 'Export All Rivals Daily Report (HTML)', sub: '7-day print/PDF dossier for every competitor', act: `closeModal(); exportDailyRivalsHTML();` },
         { group: 'Actions', label: 'Export Pipeline CSV', sub: 'Download TenderOS_Pipeline.csv', act: `closeModal(); exportPipelineCSV();` }
       ];
       const tenders = TENDERS.map(t => ({

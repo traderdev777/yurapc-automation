@@ -59,6 +59,12 @@ def build_handler(service: TenderOSService):
                 self._send_json(200, service.get_analytics())
             elif path == "/api/rivals":
                 self._send_json(200, service.get_rivals())
+            elif path == "/api/rivals/daily-report":
+                from urllib.parse import parse_qs
+                qs = parse_qs(urlparse(self.path).query)
+                days = int(qs.get("days", ["7"])[0])
+                rival = qs.get("rival", [None])[0]
+                self._send_json(200, service.get_daily_rival_reports(days=days, rival=rival))
             elif path == "/api/submissions":
                 self._send_json(200, service.store.list_submissions())
             else:
