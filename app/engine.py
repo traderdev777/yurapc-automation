@@ -479,3 +479,72 @@ def run_pre_submission_audit(
         "checked_at": checked_at,
     }
 
+
+def get_portfolio_dq_health(
+    tenders: list[Tender],
+    company: CompanyProfile,
+    simulated_certs: Iterable[str] = (),
+) -> dict:
+    """Scan the entire tender pipeline for potential technical disqualifications."""
+    held_list = list(simulated_certs)
+    items: list[dict] = []
+    cause_counts: dict[str, int] = {}
+
+    for t in tenders:
+        ev = evaluate_tender(t, company, simulated_certs=held_list)
+        emd_mode = "MSME Exemption" if (company.msme_status != "Non-MSME" and t.msme_emd_exempt) else "Bank Guarantee (ePBG)"
+        default_model = f"YURAPC {t.category.rstrip('s')} Standard"
+        if t.category == "Tablets":
+            default_model = "YURAPC Tablet YT100"
+        elif t.category == "Monitors":
+            default_model = "YURAPC Monitor YM100 IPS"
+        elif t.category == "All-in-One PCs":
+            default_model = "YURAPC AIO Desktop YA100"
+        elif t.category == "Workstations":
+            default_model = "YURAPC Workstation YW100"
+        elif t.category == "Desktops":
+            default_model = "YURAPC Desktop YD100"
+
+        audit = run_pre_submission_audit(
+            t,
+            company,
+            ev.recommended_unit_price,
+            default_model,
+            emd_mode,
+            held_list,
+            {"maf_verified": True, "datasheet_parity": True, "dossier_complete": True, "gfr_and_dsc": True},
+        )
+        blocking_ids = [c["id"] for c in audit["checks"] if c["status"] == "FAIL"]
+        for cid in blocking_ids:
+            cause_counts[cid] = cause_counts.get(cid, 0) + 1
+        items.append({
+            "tender_id": t.id,
+            "bid_no": t.bid_no,
+            "buyer": t.buyer,
+            "category": t.category,
+            "value_cr": t.value_cr,
+            "days_left": t.days_left,
+            "status": audit["status"],
+            "passed_count": audit["passed_count"],
+            "failed_count": audit["failed_count"],
+            "blocking_issues": audit["blocking_issues"],
+            "audit_token": audit["audit_token"],
+        })
+
+    safe_items = [x for x in items if x["status"] == "PASS"]
+    blocked_items = [x for x in items if x["status"] == "BLOCKED"]
+    top_causes = sorted(
+        [{"check_id": k, "count": v} for k, v in cause_counts.items()],
+        key=lambda r: -r["count"],
+    )
+    return {
+        "total_tenders": len(items),
+        "safe_count": len(safe_items),
+        "blocked_count": len(blocked_items),
+        "safe_value_cr": round(sum(x["value_cr"] for x in safe_items), 2),
+        "at_risk_value_cr": round(sum(x["value_cr"] for x in blocked_items), 2),
+        "top_dq_causes": top_causes,
+        "tenders": items,
+    }
+
+

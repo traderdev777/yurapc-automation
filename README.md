@@ -31,7 +31,7 @@ flowchart LR
 - `app/analytics.py` — Historical win-loss stats, EV-optimal bid pricing solver, and Rival Watch overlap radar.
 - `app/dossier.py` — Automated 5-document statutory bid packet generator.
 - `app/storage.py` — SQLite persistence for OEM profile, bid submissions, and logged rival moves.
-- `app/api.py` — Framework-agnostic `TenderOSService` + FastAPI factory (`v1.5.0`, honors `TENDEROS_DB_PATH`).
+- `app/api.py` — Framework-agnostic `TenderOSService` + FastAPI factory (`v1.6.0`, honors `TENDEROS_DB_PATH`).
 - `app/server.py` — Zero-dependency Python stdlib HTTP server serving both `/` (`web/index.html`) and `/api/*`.
 
 ## REST API Endpoints
@@ -44,6 +44,7 @@ flowchart LR
 | `POST` | `/api/rfp/parse` | Parse raw RFP notice text & compute EV-optimal price |
 | `GET` / `POST` | `/api/tenders/{id}/optimal-price` | Compute EV-maximizing unit quote |
 | `POST` | `/api/tenders/{id}/pre-submit-check` | 12-point Zero-DQ audit gate (certs, MII, SKU, MAF, price, EMD) |
+| `GET` | `/api/portfolio/dq-health` | Full 12-tender Zero-DQ risk & root-cause scan (`?simulated_certs=epr_ewaste`) |
 | `POST` | `/api/tenders/{id}/dossier` | Generate 5-document statutory bid packet |
 | `POST` | `/api/tenders/{id}/submit` | Submit bid (HTTP `422` if Zero-DQ audit fails) |
 | `GET` | `/api/submissions` | List all submitted bids & acknowledgement refs |

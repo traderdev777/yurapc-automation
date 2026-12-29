@@ -65,6 +65,12 @@ class TestHTTPServerIntegration(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertTrue(any(c["cert_id"] == "iso27001" and not c["is_held"] for c in certs))
 
+        code, dq = self._req("GET", "/api/portfolio/dq-health")
+        self.assertEqual(code, 200)
+        self.assertEqual(dq["total_tenders"], 12)
+        self.assertGreaterEqual(dq["safe_count"], 4)
+        self.assertGreaterEqual(dq["blocked_count"], 4)
+
         code, intel = self._req("GET", "/api/analytics/market")
         self.assertEqual(code, 200)
         self.assertGreater(intel["overall_win_rate_pct"], 0)

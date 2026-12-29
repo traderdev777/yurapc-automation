@@ -55,6 +55,11 @@ def build_handler(service: TenderOSService):
                 self._send_json(200, service.get_profile().to_dict())
             elif path == "/api/certificates/recommendations":
                 self._send_json(200, service.get_cert_recommendations())
+            elif path == "/api/portfolio/dq-health":
+                from urllib.parse import parse_qs
+                qs = parse_qs(urlparse(self.path).query)
+                sim = [s.strip() for s in qs.get("simulated_certs", [""])[0].split(",") if s.strip()]
+                self._send_json(200, service.get_portfolio_dq_health(sim))
             elif path == "/api/analytics/market":
                 self._send_json(200, service.get_analytics())
             elif path == "/api/rivals":

@@ -24,6 +24,7 @@ from app.data import CERTIFICATES, DEFAULT_COMPANY
 from app.dossier import generate_bid_dossier
 from app.engine import (
     evaluate_tender,
+    get_portfolio_dq_health,
     rank_tenders,
     recommend_certificates,
     run_pre_submission_audit,
@@ -193,6 +194,11 @@ class TenderOSService:
             doc_acks,
         )
 
+    def get_portfolio_dq_health(self, simulated_certs: list[str] | None = None) -> dict[str, Any]:
+        profile = self.get_profile()
+        tenders = ingest_all_portals(profile)
+        return get_portfolio_dq_health(tenders, profile, simulated_certs or [])
+
     def submit_bid(
         self,
         tender_id: str,
@@ -234,7 +240,7 @@ def create_fastapi_app(db_path: str | Path = "tenderos.db"):
     import os
     from fastapi import FastAPI, HTTPException
 
-    app = FastAPI(title="TenderOS API", version="1.5.0")
+    app = FastAPI(title="TenderOS API", version="1.6.0")
     svc = TenderOSService(os.getenv("TENDEROS_DB_PATH", str(db_path)))
 
     @app.get("/api/health")
@@ -264,6 +270,11 @@ def create_fastapi_app(db_path: str | Path = "tenderos.db"):
     def scan(payload: dict[str, Any] | None = None) -> dict[str, Any]:
         body = payload or {}
         return svc.scan_and_rank(body.get("weights"), body.get("simulated_certs"))
+
+    @app.get("/api/portfolio/dq-health")
+    def portfolio_dq_health(simulated_certs: str = "") -> dict[str, Any]:
+        sim = [s.strip() for s in simulated_certs.split(",") if s.strip()]
+        return svc.get_portfolio_dq_health(sim)
 
     @app.post("/api/rfp/parse")
     def parse_rfp(payload: dict[str, Any]) -> dict[str, Any]:
