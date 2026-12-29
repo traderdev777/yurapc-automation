@@ -973,6 +973,7 @@
             if (typeof parsed.bidderSearch !== 'string') parsed.bidderSearch = '';
             if (!Array.isArray(parsed.customBidders)) parsed.customBidders = [];
             if (!Array.isArray(parsed.parsedGemResults)) parsed.parsedGemResults = [];
+            if (!parsed.certVault || typeof parsed.certVault !== 'object') parsed.certVault = {};
             return parsed;
           }
         }
@@ -985,6 +986,7 @@
         company: JSON.parse(JSON.stringify(COMPANY_PRESETS.yurapc)),
         weights: { ...DEFAULT_WEIGHTS },
         simulatedCerts: [],
+        certVault: {},
         customTenders: [],
         filters: {
           search: '',
@@ -2456,8 +2458,27 @@
 
     let auditScanningTenderId = null;
 
+    function getVaultEntry(certId) {
+      return (state.certVault && state.certVault[certId]) || {};
+    }
+
+    function getCertExpiryStatus(certId, isHeld) {
+      const entry = getVaultEntry(certId);
+      if (certId === 'iso27001' && !isHeld) return { status: 'LEGACY_UPGRADE', label: 'Legacy 2013', cls: 'soft-badge-error', daysLeft: null };
+      if (!isHeld) return { status: 'MISSING', label: 'Not Held', cls: 'soft-badge-muted', daysLeft: null };
+      if (!entry.expiresOn) return { status: 'UNSET', label: 'Set Expiry Date', cls: 'soft-badge-warning', daysLeft: null };
+      const exp = new Date(entry.expiresOn + 'T00:00:00');
+      if (Number.isNaN(exp.getTime())) return { status: 'UNSET', label: 'Invalid Date', cls: 'soft-badge-warning', daysLeft: null };
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const daysLeft = Math.round((exp - today) / 86400000);
+      if (daysLeft < 0) return { status: 'EXPIRED', label: `Expired ${Math.abs(daysLeft)}d ago`, cls: 'soft-badge-error font-semibold', daysLeft };
+      if (daysLeft <= 60) return { status: 'EXPIRING_SOON', label: `${daysLeft}d left`, cls: 'soft-badge-warning font-semibold', daysLeft };
+      return { status: 'VALID', label: `Valid (${daysLeft}d)`, cls: 'soft-badge-success', daysLeft };
+    }
+
     function computeBidFingerprint(t, wf) {
       const certs = Array.from(effectiveCertSet()).sort().join(',');
+      const vaultSig = (t.requiredCerts || []).map(c => `${c}:${getVaultEntry(c).expiresOn || ''}`).join(',');
       const docs = Object.keys(wf.docs).sort().map(k => `${k}:${wf.docs[k].approved ? 1 : 0}`).join(',');
       const acks = wf.antiDqAcks || {};
       const ackStr = ['mafVerified', 'datasheetParity', 'miiOriginProof', 'gfrNonBlacklist', 'cleanPdfSigned'].map(k => `${k}:${acks[k] ? 1 : 0}`).join(',');
@@ -2465,7 +2486,7 @@
         t.id, wf.skuId, wf.unitPrice, wf.emdMode,
         wf.checkerApproved ? 1 : 0, wf.dscSigned ? 1 : 0,
         state.company.annualTurnoverCr, state.company.localContentPct, state.company.msmeStatus,
-        certs, docs, ackStr
+        certs, vaultSig, docs, ackStr
       ].join('|');
     }
 
@@ -2487,19 +2508,52 @@
         checks.push({ id, category, label, status, detail, remediation, fixAction, fixLabel });
       };
 
-      // 1. Certificates & Validity
+      // 1. Certificates & Validity (with live Expiry Vault checks)
       const missingReq = (t.requiredCerts || []).filter(cid => !held.has(cid));
       const missingNames = missingReq.map(cid => (getCertById(cid)?.code || cid)).join(', ');
-      add(
-        'cert_mandatory',
-        'Certificates & Validity',
-        'Mandatory Tender Certificates',
-        missingReq.length ? 'FAIL' : 'PASS',
-        missingReq.length ? `Missing required cert(s): ${missingNames}.` : `All ${(t.requiredCerts || []).length} mandatory certificate(s) verified active/simulated.`,
-        missingReq.length ? 'Acquire or attach missing certificate(s) in Cover-1 — submitting now guarantees technical DQ.' : 'Verify PDF expiry covers bid validity + 180 days.',
-        missingReq.length ? "switchTab('certs')" : null,
-        missingReq.length ? 'Open Cert Advisor →' : null
-      );
+      const expiredReq = [];
+      const expiringReq = [];
+      (t.requiredCerts || []).forEach(cid => {
+        if (!held.has(cid)) return;
+        const expInfo = getCertExpiryStatus(cid, true);
+        if (expInfo.status === 'EXPIRED') expiredReq.push(`${getCertById(cid)?.code || cid} (${expInfo.label})`);
+        else if (expInfo.status === 'EXPIRING_SOON') expiringReq.push(`${getCertById(cid)?.code || cid} (${expInfo.label})`);
+      });
+      if (missingReq.length || expiredReq.length) {
+        const parts = [];
+        if (missingReq.length) parts.push(`Missing required cert(s): ${missingNames}`);
+        if (expiredReq.length) parts.push(`EXPIRED in Vault: ${expiredReq.join(', ')}`);
+        add(
+          'cert_mandatory',
+          'Certificates & Validity',
+          'Mandatory Tender Certificates',
+          'FAIL',
+          parts.join('; ') + '.',
+          'Renew/upload active certificates and update expiry dates in Cert Vault before submitting.',
+          "switchTab('certs')",
+          'Open Cert Vault →'
+        );
+      } else if (expiringReq.length) {
+        add(
+          'cert_mandatory',
+          'Certificates & Validity',
+          'Mandatory Tender Certificates',
+          'WARN',
+          `All ${(t.requiredCerts || []).length} certs held, expiring ≤60d: ${expiringReq.join(', ')}.`,
+          'Initiate renewal so validity covers bid evaluation + contract award.',
+          "switchTab('certs')",
+          'Update in Vault →'
+        );
+      } else {
+        add(
+          'cert_mandatory',
+          'Certificates & Validity',
+          'Mandatory Tender Certificates',
+          'PASS',
+          `All ${(t.requiredCerts || []).length} mandatory certificate(s) verified active/simulated.`,
+          'Verify PDF expiry covers bid validity + 180 days.'
+        );
+      }
 
       const reqIso27 = (t.requiredCerts || []).includes('iso27001');
       const prefIso27 = (t.preferredCerts || []).includes('iso27001');
@@ -3436,6 +3490,70 @@
       `;
     }
 
+    function openVaultEditModal(certId) {
+      const cert = getCertById(certId);
+      if (!cert) return;
+      const entry = getVaultEntry(certId);
+      openModal(
+        `Update Certificate Vault — ${cert.code}`,
+        `<div class="space-y-3 text-xs">
+          <p class="text-[var(--muted-foreground)]">Enter actual certificate details from your PDF. <strong>Expired certificates automatically block bid submission in Stage 6.</strong> Expiring ≤ 60 days triggers a renewal warning.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block">
+              <span class="text-[var(--muted-foreground)] font-medium">Certificate / R-Number</span>
+              <input id="cv-no" type="text" value="${esc(entry.certNo || '')}" placeholder="e.g. R-84001234 / ISO-2026-01" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus" />
+            </label>
+            <label class="block">
+              <span class="text-[var(--muted-foreground)] font-medium">Expiry Date (YYYY-MM-DD)</span>
+              <input id="cv-exp" type="date" value="${esc(entry.expiresOn || '')}" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] tabular ring-focus" />
+            </label>
+            <label class="block sm:col-span-2">
+              <span class="text-[var(--muted-foreground)] font-medium">PDF Filename / Vault Reference</span>
+              <input id="cv-file" type="text" value="${esc(entry.fileRef || '')}" placeholder="e.g. YURAPC_BIS_CRS_YD100_2026.pdf" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-mono ring-focus" />
+            </label>
+            <label class="block sm:col-span-2">
+              <span class="text-[var(--muted-foreground)] font-medium">Notes / Audit Reminder</span>
+              <input id="cv-notes" type="text" value="${esc(entry.notes || '')}" placeholder="e.g. Surveillance audit due next quarter" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus" />
+            </label>
+          </div>
+        </div>`,
+        `<button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium">Cancel</button>
+         <button onclick="saveVaultDoc('${esc(certId)}')" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Save to Expiry Vault</button>`
+      );
+    }
+
+    function saveVaultDoc(certId) {
+      if (!state.certVault || typeof state.certVault !== 'object') state.certVault = {};
+      state.certVault[certId] = {
+        certNo: (document.getElementById('cv-no').value || '').trim(),
+        expiresOn: (document.getElementById('cv-exp').value || '').trim(),
+        fileRef: (document.getElementById('cv-file').value || '').trim(),
+        notes: (document.getElementById('cv-notes').value || '').trim()
+      };
+      // Invalidate cached Stage 6 audit tokens whenever certificate validity changes
+      Object.values(state.bidWorkflows || {}).forEach(wf => { wf.preSubmitAudit = null; });
+      saveState();
+      closeModal();
+      renderAll();
+      toast(`Updated expiry vault for ${getCertById(certId)?.code || certId} (Stage 6 re-check required)`, 'success');
+    }
+
+    function exportVaultCSV() {
+      const heldSet = new Set(state.company.heldCerts);
+      const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const headers = ['Cert Code', 'Name', 'Status', 'Cert / R-Number', 'Expiry Date', 'Days Left', 'File Ref', 'Notes'];
+      const rows = CERTIFICATES.map(c => {
+        const e = getVaultEntry(c.id);
+        const st = getCertExpiryStatus(c.id, heldSet.has(c.id));
+        return [c.code, c.name, st.label, e.certNo || '', e.expiresOn || '', st.daysLeft ?? '', e.fileRef || '', e.notes || ''].map(q).join(',');
+      });
+      const blob = new Blob([[headers.map(q).join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'YURAPC_Certificate_Expiry_Vault.csv'; a.click();
+      URL.revokeObjectURL(url);
+      toast(`Exported ${CERTIFICATES.length} certificate vault rows to CSV`, 'success');
+    }
+
     function renderCerts() {
       const recs = computeCertRecommendations();
       const missing = recs.filter(r => !r.isHeld).sort((a, b) => b.roiMultiple - a.roiMultiple);
@@ -3445,6 +3563,9 @@
       const readinessPct = Math.round((held.length / recs.length) * 100);
       const totalUnlockable = getAllEvaluated().filter(e => e.eligibility === 'Blocked').reduce((s, e) => s + e.tender.valueCr, 0);
       const avgUplift = missing.reduce((s, r) => s + r.cert.winUpliftPct, 0);
+      const heldSet = new Set(state.company.heldCerts);
+      const expiredCount = CERTIFICATES.filter(c => getCertExpiryStatus(c.id, heldSet.has(c.id)).status === 'EXPIRED').length;
+      const soonCount = CERTIFICATES.filter(c => getCertExpiryStatus(c.id, heldSet.has(c.id)).status === 'EXPIRING_SOON').length;
 
       return `
         <div class="space-y-5 fade-in">
@@ -3466,6 +3587,52 @@
               <div class="text-xs text-[var(--muted-foreground)] mt-1">Estimated via QCBS & MII bonus tiers</div>
             </div>
           </div>
+
+          <!-- Persistent Certificate & Expiry Vault (Anti-DQ Guard) -->
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+            <div class="px-4 sm:px-5 py-3.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 class="text-sm font-semibold text-[var(--foreground)]">Certificate &amp; Expiry Vault (Anti-DQ Guard)</h2>
+                  <span class="px-2 py-0.5 rounded soft-badge-muted text-xs">Editable Register</span>
+                  ${expiredCount ? `<span class="px-2 py-0.5 rounded soft-badge-error text-xs font-semibold">${expiredCount} Expired — Blocking!</span>` : ''}
+                  ${soonCount ? `<span class="px-2 py-0.5 rounded soft-badge-warning text-xs font-semibold">${soonCount} Expiring ≤60d</span>` : ''}
+                </div>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Record live cert numbers &amp; PDF expiry dates. Expired certificates automatically block submission in Bid Studio Stage 6.</p>
+              </div>
+              <button onclick="exportVaultCSV()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)]">Export Vault CSV</button>
+            </div>
+            <div class="overflow-x-auto max-h-[340px] overflow-y-auto">
+              <table class="w-full text-left border-collapse min-w-[680px] text-xs">
+                <thead class="sticky top-0 z-10">
+                  <tr class="surface-subtle border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase" style="background: var(--content);">
+                    <th class="py-2.5 px-4 font-medium">Certificate</th>
+                    <th class="py-2.5 px-3 font-medium">Ref / R-Number</th>
+                    <th class="py-2.5 px-3 font-medium">Expiry Date</th>
+                    <th class="py-2.5 px-3 font-medium">Validity</th>
+                    <th class="py-2.5 px-3 font-medium">Document Ref</th>
+                    <th class="py-2.5 px-4 font-medium text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${CERTIFICATES.map(c => {
+                    const entry = getVaultEntry(c.id);
+                    const st = getCertExpiryStatus(c.id, heldSet.has(c.id));
+                    return `
+                      <tr class="hover:bg-[var(--background)] transition-colors">
+                        <td class="py-2.5 px-4"><div class="font-semibold text-[var(--foreground)]">${esc(c.code)}</div><div class="text-[var(--muted-foreground)]">${esc(c.name)}</div></td>
+                        <td class="py-2.5 px-3 font-mono text-[var(--foreground)]">${esc(entry.certNo || '—')}</td>
+                        <td class="py-2.5 px-3 tabular">${esc(entry.expiresOn || '—')}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded ${st.cls}">${esc(st.label)}</span></td>
+                        <td class="py-2.5 px-3 font-mono text-[var(--muted-foreground)] max-w-[170px] truncate">${esc(entry.fileRef || '—')}</td>
+                        <td class="py-2.5 px-4 text-right whitespace-nowrap"><button onclick="openVaultEditModal('${c.id}')" class="text-[var(--link)] font-medium hover:underline">Update →</button></td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
 
           <!-- ROI Quadrant -->
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5">

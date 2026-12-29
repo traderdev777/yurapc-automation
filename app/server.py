@@ -55,6 +55,8 @@ def build_handler(service: TenderOSService):
                 self._send_json(200, service.get_profile().to_dict())
             elif path == "/api/certificates/recommendations":
                 self._send_json(200, service.get_cert_recommendations())
+            elif path == "/api/vault":
+                self._send_json(200, service.get_cert_vault())
             elif path == "/api/portfolio/dq-health":
                 from urllib.parse import parse_qs
                 qs = parse_qs(urlparse(self.path).query)
@@ -85,6 +87,21 @@ def build_handler(service: TenderOSService):
             path = urlparse(self.path).path
             if path == "/api/profile":
                 self._send_json(200, service.update_profile(self._read_json()).to_dict())
+            elif path.startswith("/api/vault/"):
+                cid = path.split("/", 3)[3]
+                body = self._read_json()
+                self._send_json(
+                    200,
+                    service.update_vault_doc(
+                        cid,
+                        str(body.get("cert_no", "")),
+                        str(body.get("issuer", "")),
+                        str(body.get("issued_on", "")),
+                        str(body.get("expires_on", "")),
+                        str(body.get("file_ref", "")),
+                        str(body.get("notes", "")),
+                    ),
+                )
             else:
                 self._send_json(404, {"error": f"Unknown endpoint: {path}"})
 

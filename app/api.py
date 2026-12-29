@@ -171,6 +171,66 @@ class TenderOSService:
         docs = generate_bid_dossier(tender, profile, unit_price_excl_gst, offered_model, emd_mode)
         return {"tender_id": tender.id, "bid_no": tender.bid_no, "documents": docs}
 
+    def get_cert_vault(self) -> dict[str, Any]:
+        from datetime import date
+
+        profile = self.get_profile()
+        held = set(profile.held_certs)
+        stored = self.store.list_vault_docs()
+        today = date.today()
+        rows: list[dict[str, Any]] = []
+        for cert in CERTIFICATES:
+            rec = stored.get(cert.id, {})
+            exp_str = str(rec.get("expires_on", "")).strip()
+            days_left: int | None = None
+            if cert.id == "iso27001" and cert.id not in held:
+                v_status = "LEGACY_UPGRADE"
+            elif cert.id not in held:
+                v_status = "MISSING"
+            elif exp_str:
+                try:
+                    days_left = (date.fromisoformat(exp_str) - today).days
+                    v_status = "EXPIRED" if days_left < 0 else ("EXPIRING_SOON" if days_left <= 60 else "VALID")
+                except ValueError:
+                    v_status = "UNSET"
+            else:
+                v_status = "UNSET"
+            rows.append({
+                "cert_id": cert.id,
+                "code": cert.code,
+                "name": cert.name,
+                "is_held": cert.id in held,
+                "cert_no": rec.get("cert_no", ""),
+                "issuer": rec.get("issuer") or cert.issuer,
+                "issued_on": rec.get("issued_on", ""),
+                "expires_on": exp_str,
+                "file_ref": rec.get("file_ref", ""),
+                "notes": rec.get("notes", ""),
+                "days_to_expiry": days_left,
+                "validity_status": v_status,
+            })
+        return {
+            "total_certs": len(rows),
+            "expired_count": sum(1 for r in rows if r["validity_status"] == "EXPIRED"),
+            "expiring_soon_count": sum(1 for r in rows if r["validity_status"] == "EXPIRING_SOON"),
+            "legacy_upgrade_count": sum(1 for r in rows if r["validity_status"] == "LEGACY_UPGRADE"),
+            "certificates": rows,
+        }
+
+    def update_vault_doc(
+        self,
+        cert_id: str,
+        cert_no: str = "",
+        issuer: str = "",
+        issued_on: str = "",
+        expires_on: str = "",
+        file_ref: str = "",
+        notes: str = "",
+    ) -> dict[str, Any]:
+        if not any(c.id == cert_id for c in CERTIFICATES):
+            raise KeyError(f"Unknown certificate id: {cert_id}")
+        return self.store.upsert_vault_doc(cert_id, cert_no, issuer, issued_on, expires_on, file_ref, notes)
+
     def pre_submit_check(
         self,
         tender_id: str,
@@ -192,6 +252,7 @@ class TenderOSService:
             emd_mode,
             simulated_certs or [],
             doc_acks,
+            cert_vault=self.store.list_vault_docs(),
         )
 
     def get_portfolio_dq_health(self, simulated_certs: list[str] | None = None) -> dict[str, Any]:
@@ -220,6 +281,7 @@ class TenderOSService:
             emd_mode,
             simulated_certs or [],
             doc_acks,
+            cert_vault=self.store.list_vault_docs(),
         )
         if not audit["can_submit"]:
             raise PreSubmissionBlockedError(audit)
@@ -240,7 +302,7 @@ def create_fastapi_app(db_path: str | Path = "tenderos.db"):
     import os
     from fastapi import FastAPI, HTTPException
 
-    app = FastAPI(title="TenderOS API", version="1.6.0")
+    app = FastAPI(title="TenderOS API", version="1.7.0")
     svc = TenderOSService(os.getenv("TENDEROS_DB_PATH", str(db_path)))
 
     @app.get("/api/health")
@@ -270,6 +332,25 @@ def create_fastapi_app(db_path: str | Path = "tenderos.db"):
     def scan(payload: dict[str, Any] | None = None) -> dict[str, Any]:
         body = payload or {}
         return svc.scan_and_rank(body.get("weights"), body.get("simulated_certs"))
+
+    @app.get("/api/vault")
+    def get_vault() -> dict[str, Any]:
+        return svc.get_cert_vault()
+
+    @app.put("/api/vault/{cert_id}")
+    def update_vault(cert_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        try:
+            return svc.update_vault_doc(
+                cert_id,
+                str(payload.get("cert_no", "")),
+                str(payload.get("issuer", "")),
+                str(payload.get("issued_on", "")),
+                str(payload.get("expires_on", "")),
+                str(payload.get("file_ref", "")),
+                str(payload.get("notes", "")),
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     @app.get("/api/portfolio/dq-health")
     def portfolio_dq_health(simulated_certs: str = "") -> dict[str, Any]:

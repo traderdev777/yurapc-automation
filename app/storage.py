@@ -49,6 +49,16 @@ class TenderStore:
                     tender_bid_no TEXT DEFAULT '',
                     created_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS cert_vault (
+                    cert_id TEXT PRIMARY KEY,
+                    cert_no TEXT DEFAULT '',
+                    issuer TEXT DEFAULT '',
+                    issued_on TEXT DEFAULT '',
+                    expires_on TEXT DEFAULT '',
+                    file_ref TEXT DEFAULT '',
+                    notes TEXT DEFAULT '',
+                    updated_at TEXT NOT NULL
+                );
                 """
             )
 
@@ -129,3 +139,51 @@ class TenderStore:
                 "SELECT id, rival_name, move_type, severity, summary, tender_bid_no, created_at FROM rival_moves ORDER BY id DESC"
             ).fetchall()
             return [dict(r) for r in rows]
+
+    def upsert_vault_doc(
+        self,
+        cert_id: str,
+        cert_no: str = "",
+        issuer: str = "",
+        issued_on: str = "",
+        expires_on: str = "",
+        file_ref: str = "",
+        notes: str = "",
+    ) -> dict[str, Any]:
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO cert_vault
+                (cert_id, cert_no, issuer, issued_on, expires_on, file_ref, notes, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    cert_id.strip(),
+                    cert_no.strip(),
+                    issuer.strip(),
+                    issued_on.strip(),
+                    expires_on.strip(),
+                    file_ref.strip(),
+                    notes.strip(),
+                    now,
+                ),
+            )
+        return {
+            "cert_id": cert_id.strip(),
+            "cert_no": cert_no.strip(),
+            "issuer": issuer.strip(),
+            "issued_on": issued_on.strip(),
+            "expires_on": expires_on.strip(),
+            "file_ref": file_ref.strip(),
+            "notes": notes.strip(),
+            "updated_at": now,
+        }
+
+    def list_vault_docs(self) -> dict[str, dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT cert_id, cert_no, issuer, issued_on, expires_on, file_ref, notes, updated_at FROM cert_vault"
+            ).fetchall()
+            return {r["cert_id"]: dict(r) for r in rows}
+

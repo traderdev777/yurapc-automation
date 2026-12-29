@@ -247,17 +247,20 @@ def run_pre_submission_audit(
     emd_mode: str = "Bank Guarantee (ePBG)",
     simulated_certs: Iterable[str] = (),
     doc_acks: dict[str, bool] | None = None,
+    cert_vault: dict[str, dict] | None = None,
 ) -> dict:
     """Run a 12-point anti-DQ pre-submission audit before allowing bid submission.
 
-    Catches certificate gaps, ISO 27001:2013->2022 issues, YT100 MII origin gaps,
-    invalid MSME EMD exemptions, mismatched SKU categories, suicidal pricing,
-    and missing MAF / statutory declarations (preventing repeats of 8384339 / 9982927).
+    Catches certificate gaps, expired/expiring vault certs, ISO 27001:2013->2022 issues,
+    YT100 MII origin gaps, invalid MSME EMD exemptions, mismatched SKU categories,
+    suicidal pricing, and missing MAF / statutory declarations.
     """
-    from datetime import datetime, timezone
+    from datetime import date, datetime, timezone
     import hashlib
 
     acks = doc_acks or {}
+    vault = cert_vault or {}
+    today = date.today()
     held = set(company.held_certs) | set(simulated_certs)
     checks: list[dict] = []
 
@@ -271,16 +274,55 @@ def run_pre_submission_audit(
             "remediation": remediation,
         })
 
-    # 1. Certificates & Validity
+    # 1. Certificates & Validity (including live Expiry Vault checks)
     missing_req = [c for c in tender.required_certs if c not in held]
-    add(
-        "cert_mandatory",
-        "Certificates & Validity",
-        "Mandatory Tender Certificates",
-        "FAIL" if missing_req else "PASS",
-        f"Missing required cert(s): {', '.join(missing_req)}" if missing_req else f"All {len(tender.required_certs)} mandatory certificate(s) verified.",
-        "Acquire/upload missing certs in Cert Advisor (or simulate for readiness dry-run)." if missing_req else "Attach valid PDF copies in Cover-1.",
-    )
+    expired_req: list[str] = []
+    expiring_req: list[str] = []
+    for cid in tender.required_certs:
+        entry = vault.get(cid)
+        exp_str = str((entry or {}).get("expires_on", "")).strip()
+        if cid in held and exp_str:
+            try:
+                days_left = (date.fromisoformat(exp_str) - today).days
+                if days_left < 0:
+                    expired_req.append(f"{cid} (expired {abs(days_left)}d ago)")
+                elif days_left <= 60:
+                    expiring_req.append(f"{cid} ({days_left}d left)")
+            except ValueError:
+                pass
+
+    if missing_req or expired_req:
+        parts = []
+        if missing_req:
+            parts.append(f"Missing required cert(s): {', '.join(missing_req)}")
+        if expired_req:
+            parts.append(f"EXPIRED in Vault: {', '.join(expired_req)}")
+        add(
+            "cert_mandatory",
+            "Certificates & Validity",
+            "Mandatory Tender Certificates",
+            "FAIL",
+            "; ".join(parts) + ".",
+            "Upload active renewed certificates and update expiry dates in Cert Vault.",
+        )
+    elif expiring_req:
+        add(
+            "cert_mandatory",
+            "Certificates & Validity",
+            "Mandatory Tender Certificates",
+            "WARN",
+            f"All {len(tender.required_certs)} certs held, but expiring within 60 days: {', '.join(expiring_req)}.",
+            "Initiate renewal before tender validity window closes.",
+        )
+    else:
+        add(
+            "cert_mandatory",
+            "Certificates & Validity",
+            "Mandatory Tender Certificates",
+            "PASS",
+            f"All {len(tender.required_certs)} mandatory certificate(s) verified.",
+            "Attach valid PDF copies in Cover-1.",
+        )
 
     needs_iso27 = "iso27001" in tender.required_certs
     prefers_iso27 = "iso27001" in tender.preferred_certs
