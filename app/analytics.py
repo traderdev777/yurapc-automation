@@ -55,6 +55,15 @@ def solve_optimal_bid_price(tender: Tender, evaluation: EvaluationResult, freigh
     return best
 
 
+SEED_RIVAL_MOVES: list[dict[str, Any]] = [
+    {"id": "mv-1", "rival_name": "Acer India", "move_type": "Pricing Move", "severity": "High", "tender_bid_no": "GEM/2026/B/6839104", "summary": "Cut GeM Q1 desktop catalogue price by 4.2% (Rs 37,100 excl. GST) ahead of KVS closing.", "created_at": "2026-12-28T10:15:00Z"},
+    {"id": "mv-2", "rival_name": "HP India", "move_type": "Award Win", "severity": "High", "tender_bid_no": "CPPP/2026/AIIMS/304", "summary": "Won regional AIIMS 850 AIO tranche (Rs 4.5 Cr) at Rs 52,900/unit with 3-yr NBD SLA.", "created_at": "2026-12-27T16:40:00Z"},
+    {"id": "mv-3", "rival_name": "Dell India", "move_type": "Bid Participation", "severity": "Medium", "tender_bid_no": "GEM/2026/B/6884502", "summary": "Submitted pre-bid clarification on GPU VRAM clause for IIT Bombay workstation tender.", "created_at": "2026-12-27T11:20:00Z"},
+    {"id": "mv-4", "rival_name": "Lenovo India", "move_type": "Pricing Move", "severity": "Medium", "tender_bid_no": "MH/EDU/2026/TAB/409", "summary": "Bundling 3-yr accidental damage cover at zero markup on education bids.", "created_at": "2026-12-26T09:50:00Z"},
+    {"id": "mv-5", "rival_name": "RDP / Regional OEMs", "move_type": "Certification", "severity": "High", "tender_bid_no": "GEM/2026/B/6842910", "summary": "Renewed CPCB E-Waste EPR (Rules 2022) and initiated ISO 27001:2022 audit.", "created_at": "2026-12-25T14:05:00Z"},
+]
+
+
 def get_market_intelligence() -> dict[str, Any]:
     total_bids = sum(r["bids"] for r in HISTORICAL_WINS_BY_CATEGORY)
     total_wins = sum(r["wins"] for r in HISTORICAL_WINS_BY_CATEGORY)
@@ -66,4 +75,27 @@ def get_market_intelligence() -> dict[str, Any]:
         "historical_revenue_cr": total_rev,
         "categories": HISTORICAL_WINS_BY_CATEGORY,
         "competitors": COMPETITOR_PROFILES,
+    }
+
+
+def get_rival_radar(tenders: list[Tender], logged_moves: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """Build rival overlap matrix and combined move timeline."""
+    rivals = []
+    for comp in COMPETITOR_PROFILES:
+        token = comp["name"].split()[0].lower()
+        overlapping = [
+            t.bid_no for t in tenders if any(token in c.lower() for c in t.competitors)
+        ]
+        rivals.append({
+            **comp,
+            "overlapping_bids": len(overlapping),
+            "overlapping_bid_nos": overlapping,
+            "threat_level": "High" if comp["win_rate_pct"] >= 20 else "Medium",
+        })
+    combined_moves = list(logged_moves or []) + SEED_RIVAL_MOVES
+    return {
+        "tracked_count": len(rivals),
+        "high_threat_count": sum(1 for r in rivals if r["threat_level"] == "High"),
+        "rivals": rivals,
+        "moves": combined_moves,
     }

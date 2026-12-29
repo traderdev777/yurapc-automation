@@ -40,6 +40,15 @@ class TenderStore:
                     dossier_json TEXT NOT NULL,
                     submitted_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS rival_moves (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    rival_name TEXT NOT NULL,
+                    move_type TEXT NOT NULL,
+                    severity TEXT NOT NULL,
+                    summary TEXT NOT NULL,
+                    tender_bid_no TEXT DEFAULT '',
+                    created_at TEXT NOT NULL
+                );
                 """
             )
 
@@ -84,5 +93,39 @@ class TenderStore:
         with self._connect() as conn:
             rows = conn.execute(
                 "SELECT ack_ref, tender_id, bid_no, unit_price, total_incl_gst, emd_mode, submitted_at FROM submissions ORDER BY submitted_at DESC"
+            ).fetchall()
+            return [dict(r) for r in rows]
+
+    def record_rival_move(
+        self,
+        rival_name: str,
+        move_type: str,
+        severity: str,
+        summary: str,
+        tender_bid_no: str = "",
+    ) -> dict[str, Any]:
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO rival_moves (rival_name, move_type, severity, summary, tender_bid_no, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (rival_name.strip(), move_type.strip(), severity.strip(), summary.strip(), tender_bid_no.strip(), now),
+            )
+            return {
+                "id": cur.lastrowid,
+                "rival_name": rival_name.strip(),
+                "move_type": move_type.strip(),
+                "severity": severity.strip(),
+                "summary": summary.strip(),
+                "tender_bid_no": tender_bid_no.strip(),
+                "created_at": now,
+            }
+
+    def list_rival_moves(self) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT id, rival_name, move_type, severity, summary, tender_bid_no, created_at FROM rival_moves ORDER BY id DESC"
             ).fetchall()
             return [dict(r) for r in rows]

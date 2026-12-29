@@ -952,7 +952,7 @@
       { id: 'priority', label: 'Priority Engine', short: 'Priority', icon: `<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>` },
       { id: 'studio', label: 'Bid Studio', short: 'Bid Studio', icon: `<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/>` },
       { id: 'certs', label: 'Cert Advisor', short: 'Certificates', icon: `<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>` },
-      { id: 'intel', label: 'Market Intel', short: 'Intel', icon: `<path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/>` }
+      { id: 'intel', label: 'Rival Watch', short: 'Rivals', icon: `<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>` }
     ];
 
     // =========================================================================
@@ -990,6 +990,10 @@
         },
         filtersOpen: false,
         certFilter: 'ALL',
+        rivalMoveFilter: 'ALL',
+        rivalWatchMap: {},
+        customRivals: [],
+        rivalMoves: [],
         lastScanTime: 'Today, 09:42 IST',
         activityLog: [
           { time: '09:42', portal: 'GeM', text: 'Synced YD100, YA100, YW100, YM100 & YT100 matched bids' },
@@ -1310,6 +1314,7 @@
         if (item.id === 'discover') countBadge = `<span class="text-xs tabular px-1.5 py-0.5 rounded bg-[var(--background)] text-[var(--muted-foreground)]">${evals.length}</span>`;
         if (item.id === 'priority' && p1Count > 0) countBadge = `<span class="text-xs tabular px-1.5 py-0.5 rounded soft-badge-success">${p1Count} P1</span>`;
         if (item.id === 'certs' && blockedCount > 0) countBadge = `<span class="text-xs tabular px-1.5 py-0.5 rounded soft-badge-warning">${blockedCount} gap</span>`;
+        if (item.id === 'intel') { const hiCnt = getAllRivalMoves().filter(m => m.severity === 'High').length; countBadge = `<span class="text-xs tabular px-1.5 py-0.5 rounded soft-badge-error">${hiCnt} alert${hiCnt===1?'':'s'}</span>`; }
         return `
           <button onclick="switchTab('${item.id}')" class="nav-item w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs ${active ? 'nav-active' : 'text-[var(--muted-foreground)]'}">
             <span class="flex items-center gap-2.5 min-w-0">
@@ -1337,7 +1342,7 @@
         priority: ['Priority & Bid Intelligence', 'Tune decision weights to rank bids by fit, margin, win rate, and urgency'],
         studio: ['Automated Bid Studio', '6-stage guided workflow from PQ audit to portal acknowledgement'],
         certs: ['Certificate & Quality Advisor', 'ROI-ranked standards to unlock blocked tenders and lift win rates'],
-        intel: ['Market & Competitor Intel', 'Historical win-loss performance, L1 discount bands, and OEM rivalry']
+        intel: ['Rival Watch & Market Intel', 'Track competitor moves, L1 aggression, bid overlap & counter-plays']
       };
       document.getElementById('page-title').textContent = titles[state.activeTab][0];
       document.getElementById('page-subtitle').textContent = titles[state.activeTab][1];
@@ -3470,6 +3475,23 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
       toast(`Downloaded YURAPC_Board_Brief_${dateStr}.html (print/PDF ready)`, 'success');
     }
 
+    const SEED_RIVALS = [
+      { id: 'rv-hp', name: 'HP India Sales', segment: 'Tier-1 Global', token: 'hp', miiPct: 32, discount: 8.4, winShare: 31, threat: 'High', watching: true, lastMove: 'Won AIIMS 850 AIO tranche', strength: 'Pan-India service hubs & TCO/EPEAT catalog', weakness: 'Lower MII Class-II domestic value-add' },
+      { id: 'rv-dell', name: 'Dell International', segment: 'Tier-1 Global', token: 'dell', miiPct: 28, discount: 7.1, winShare: 24, threat: 'High', watching: true, lastMove: 'Pre-bid query on IIT-B GPU', strength: 'Enterprise workstations & PSU banking PQ', weakness: 'Higher landed cost vs Class-I OEMs' },
+      { id: 'rv-lenovo', name: 'Lenovo India', segment: 'Tier-1 Global', token: 'lenovo', miiPct: 36, discount: 9.8, winShare: 22, threat: 'High', watching: true, lastMove: 'Zero-markup 3-yr ADP bundle', strength: 'Aggressive education & tablet pricing', weakness: 'Tight 5-yr on-site SLA margin cushion' },
+      { id: 'rv-acer', name: 'Acer India', segment: 'Tier-1 Global', token: 'acer', miiPct: 46, discount: 11.2, winShare: 18, threat: 'High', watching: true, lastMove: 'Cut GeM Q1 desktop price 4.2%', strength: 'High-volume KVS & State desktop wins', weakness: 'Limited custom workstation & ISO 20000 edge' },
+      { id: 'rv-rdp', name: 'RDP / Regional OEMs', segment: 'Indian OEM', token: 'rdp', miiPct: 58, discount: 12.6, winShare: 11, threat: 'Medium', watching: true, lastMove: 'Started ISO 27001:2022 audit', strength: 'Lowest L1 pricing in thin clients & municipal', weakness: 'Smaller turnover & STQC/service gaps' },
+      { id: 'rv-hcl', name: 'HCL / Partner SIs', segment: 'Indian SI', token: 'hcl', miiPct: 52, discount: 9.1, winShare: 9, threat: 'Medium', watching: false, lastMove: 'Partnered for UP Police bids', strength: 'Legacy PSU relationships & field manpower', weakness: 'Slower custom SKU turnaround vs direct OEM' }
+    ];
+
+    const SEED_RIVAL_MOVES = [
+      { id: 'rm-1', rivalName: 'Acer India', type: 'Pricing Move', severity: 'High', bidNo: 'GEM/2026/B/6839104', date: '28 Dec, 15:45', summary: 'Cut GeM Q1 desktop catalogue price by 4.2% (₹37,100 excl. GST) ahead of KVS closing.' },
+      { id: 'rm-2', rivalName: 'HP India Sales', type: 'Award Win', severity: 'High', bidNo: 'CPPP/2026/AIIMS/304', date: '27 Dec, 18:20', summary: 'Won regional AIIMS 850 AIO tranche (₹4.5 Cr) at ₹52,900/unit with 3-yr NBD SLA.' },
+      { id: 'rm-3', rivalName: 'Dell International', type: 'Bid Participation', severity: 'Medium', bidNo: 'GEM/2026/B/6884502', date: '27 Dec, 11:20', summary: 'Submitted pre-bid clarification on GPU VRAM clause for IIT Bombay YW100-class workstation bid.' },
+      { id: 'rm-4', rivalName: 'Lenovo India', type: 'Pricing Move', severity: 'Medium', bidNo: 'MH/EDU/2026/TAB/409', date: '26 Dec, 14:10', summary: 'Bundling 3-yr accidental damage cover at zero markup on state education bids.' },
+      { id: 'rm-5', rivalName: 'RDP / Regional OEMs', type: 'Certification', severity: 'High', bidNo: 'GEM/2026/B/6842910', date: '25 Dec, 16:05', summary: 'Renewed CPCB E-Waste EPR (Rules 2022) and initiated ISO 27001:2022 transition audit.' }
+    ];
+
     const MARKET_INTEL = {
       categories: [
         { category: 'Desktops', bids: 18, wins: 6, margin: 13.8, rev: 46.2 },
@@ -3478,17 +3500,280 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
         { category: 'Thin Clients', bids: 7, wins: 4, margin: 18.6, rev: 11.9 },
         { category: 'Servers', bids: 6, wins: 1, margin: 20.4, rev: 14.5 },
         { category: 'Workstations', bids: 4, wins: 1, margin: 19.2, rev: 7.6 }
-      ],
-      competitors: [
-        { name: 'HP India', discount: 8.4, winShare: 31, strength: 'Pan-India hubs & TCO/EPEAT catalog', weakness: 'Lower MII domestic value-add' },
-        { name: 'Dell India', discount: 7.1, winShare: 24, strength: 'Enterprise servers & banking PQ', weakness: 'Higher landed cost vs Class-I OEMs' },
-        { name: 'Lenovo India', discount: 9.8, winShare: 22, strength: 'Aggressive education & laptop bids', weakness: 'Tight 5-yr SLA margin cushion' },
-        { name: 'Acer India', discount: 11.2, winShare: 18, strength: 'High-volume KVS & State desktops', weakness: 'Limited rugged/server footprint' },
-        { name: 'RDP / Regional OEMs', discount: 12.6, winShare: 11, strength: 'Lowest L1 in thin clients & municipal', weakness: 'ISO 27001 / STQC blockers' }
       ]
     };
 
+    function getAllRivals() {
+      const watchMap = state.rivalWatchMap || {};
+      const all = [...(state.customRivals || []), ...SEED_RIVALS];
+      return all.map(r => {
+        const tok = (r.token || r.name.split(' ')[0]).toLowerCase();
+        const overlapping = TENDERS.filter(t => (t.competitors || []).some(c => c.toLowerCase().includes(tok)));
+        const watching = Object.prototype.hasOwnProperty.call(watchMap, r.id) ? watchMap[r.id] : !!r.watching;
+        return { ...r, watching, overlapping };
+      });
+    }
+
+    function getAllRivalMoves() {
+      return [...(state.rivalMoves || []), ...SEED_RIVAL_MOVES];
+    }
+
+    function toggleRivalWatch(rivalId) {
+      const rival = getAllRivals().find(r => r.id === rivalId);
+      if (!rival) return;
+      if (!state.rivalWatchMap) state.rivalWatchMap = {};
+      state.rivalWatchMap[rivalId] = !rival.watching;
+      saveState();
+      renderAll();
+      toast(`${rival.name} ${state.rivalWatchMap[rivalId] ? 'added to' : 'removed from'} active Watchlist`, 'info');
+    }
+
+    function openRivalDossierModal(rivalId) {
+      const r = getAllRivals().find(x => x.id === rivalId);
+      if (!r) return;
+      const moves = getAllRivalMoves().filter(m => m.rivalName.toLowerCase().includes((r.token || r.name.split(' ')[0]).toLowerCase()));
+      const threatCls = r.threat === 'High' ? 'soft-badge-error' : r.threat === 'Medium' ? 'soft-badge-warning' : 'soft-badge-primary';
+      openModal(
+        `Rival Dossier — ${r.name}`,
+        `<div class="space-y-4 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 rounded font-semibold ${threatCls}">${esc(r.threat)} Threat</span>
+            <span class="px-2 py-0.5 rounded soft-badge-muted">${esc(r.segment)}</span>
+            <span class="px-2 py-0.5 rounded ${r.miiPct >= 50 ? 'soft-badge-success' : 'soft-badge-warning'}">Est. MII: ${r.miiPct}%</span>
+            <span class="px-2 py-0.5 rounded soft-badge-primary">${r.watching ? '★ Watching' : 'Not Watched'}</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5 tabular">
+            <div class="p-3 rounded-lg surface-subtle border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">Avg. Discount</div><div class="text-base font-semibold mt-0.5">${r.discount}%</div></div>
+            <div class="p-3 rounded-lg surface-subtle border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">Est. Win Share</div><div class="text-base font-semibold mt-0.5">${r.winShare}%</div></div>
+            <div class="p-3 rounded-lg surface-subtle border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">Overlapping Bids</div><div class="text-base font-semibold text-[var(--primary)] mt-0.5">${r.overlapping.length}</div></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3 rounded-lg border border-[var(--border)]"><div class="font-semibold text-[var(--foreground)] mb-1">Rival Advantage</div><div class="text-[var(--muted-foreground)]">${esc(r.strength)}</div></div>
+            <div class="p-3 rounded-lg border border-[var(--border)]"><div class="font-semibold text-[var(--success)] mb-1">YURAPC Counter-Play</div><div class="text-[var(--foreground)]">${esc(r.weakness)}</div></div>
+          </div>
+          <div>
+            <div class="font-semibold text-[var(--foreground)] mb-2">Overlapping Active Tenders (${r.overlapping.length})</div>
+            ${r.overlapping.length === 0 ? `<div class="text-[var(--muted-foreground)]">No direct overlap in current pipeline.</div>` : `
+              <div class="space-y-1.5">
+                ${r.overlapping.map(t => `
+                  <button onclick="closeModal(); openInStudio('${t.id}', 1);" class="w-full text-left p-2.5 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] flex items-center justify-between gap-2 transition-colors">
+                    <span class="min-w-0"><strong class="font-mono text-[var(--foreground)]">${esc(t.bidNo)}</strong> <span class="text-[var(--muted-foreground)]">— ${esc(t.buyer)}</span></span>
+                    <span class="tabular font-semibold shrink-0">${fmtCr(t.valueCr)} →</span>
+                  </button>
+                `).join('')}
+              </div>
+            `}
+          </div>
+          <div>
+            <div class="font-semibold text-[var(--foreground)] mb-2">Tracked Moves (${moves.length})</div>
+            ${moves.length === 0 ? `<div class="text-[var(--muted-foreground)]">No moves logged yet for this rival.</div>` : `
+              <div class="space-y-2">
+                ${moves.map(m => `
+                  <div class="p-2.5 rounded-lg surface-subtle border border-[var(--border)]">
+                    <div class="flex justify-between gap-2"><span class="font-semibold">${esc(m.type)}</span><span class="text-[var(--muted-foreground)] tabular">${esc(m.date)}</span></div>
+                    <div class="text-[var(--muted-foreground)] mt-0.5">${esc(m.summary)}</div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        </div>`,
+        `<button onclick="toggleRivalWatch('${r.id}'); closeModal();" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium">${r.watching ? 'Unwatch Rival' : '★ Add to Watchlist'}</button>
+         <button onclick="closeModal(); openLogMoveModal('${esc(r.name)}');" class="yura-btn-primary px-3.5 py-1.5 text-xs font-semibold">+ Log Rival Move</button>`
+      );
+    }
+
+    function openLogMoveModal(presetRival = '') {
+      const rivals = getAllRivals();
+      openModal(
+        'Log Rival Move / Market Alert',
+        `<div class="space-y-3 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block">
+              <span class="text-[var(--muted-foreground)] font-medium">Competing Rival</span>
+              <select id="rm-rival" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus">
+                ${rivals.map(r => `<option value="${esc(r.name)}" ${r.name===presetRival?'selected':''}>${esc(r.name)}</option>`).join('')}
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-[var(--muted-foreground)] font-medium">Move Type</span>
+              <select id="rm-type" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus">
+                ${['Pricing Move', 'Award Win', 'Bid Participation', 'Certification'].map(tp => `<option value="${tp}">${tp}</option>`).join('')}
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-[var(--muted-foreground)] font-medium">Alert Severity</span>
+              <select id="rm-sev" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus">
+                <option value="High">High (Immediate Action)</option>
+                <option value="Medium" selected>Medium (Monitor)</option>
+                <option value="Low">Low (FYI)</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-[var(--muted-foreground)] font-medium">Linked Tender (Optional)</span>
+              <select id="rm-bid" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus">
+                <option value="">General / Unlinked</option>
+                ${TENDERS.map(t => `<option value="${esc(t.bidNo)}">${esc(t.bidNo)} (${esc(t.buyer.split(' ')[0])})</option>`).join('')}
+              </select>
+            </label>
+          </div>
+          <label class="block">
+            <span class="text-[var(--muted-foreground)] font-medium">Observed Move / Pricing Intelligence</span>
+            <textarea id="rm-summary" placeholder="e.g. Competitor dropped GeM Q1 price by 3.5% or submitted ISO 27001:2022 addendum..." class="mt-1 w-full h-24 p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus"></textarea>
+          </label>
+        </div>`,
+        `<button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium">Cancel</button>
+         <button onclick="saveRivalMove()" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Log Move & Alert Team</button>`
+      );
+    }
+
+    function saveRivalMove() {
+      const rivalName = document.getElementById('rm-rival').value;
+      const type = document.getElementById('rm-type').value;
+      const severity = document.getElementById('rm-sev').value;
+      const bidNo = document.getElementById('rm-bid').value;
+      const summary = (document.getElementById('rm-summary').value || '').trim();
+      if (summary.length < 8) {
+        toast('Add a brief description of the rival move', 'warning');
+        return;
+      }
+      if (!Array.isArray(state.rivalMoves)) state.rivalMoves = [];
+      const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) + ' IST';
+      state.rivalMoves.unshift({ id: `rm-${Date.now()}`, rivalName, type, severity, bidNo, date: `Today, ${nowStr}`, summary });
+      state.activityLog.unshift({ time: nowStr.slice(0,5), portal: 'Rival Watch', text: `${rivalName} (${type}): ${summary.slice(0, 62)}${summary.length > 62 ? '…' : ''}` });
+      saveState();
+      closeModal();
+      renderAll();
+      toast(`Logged ${severity} alert on ${rivalName}`, severity === 'High' ? 'warning' : 'success');
+    }
+
+    function openAddRivalModal() {
+      openModal(
+        'Track New Rival / Competitor',
+        `<div class="space-y-3 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block sm:col-span-2">
+              <span class="text-[var(--muted-foreground)] font-medium">Competitor Name</span>
+              <input id="ar-name" type="text" placeholder="e.g. LG India / VXL Instruments / Tyrone" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus" />
+            </label>
+            <label class="block">
+              <span class="text-[var(--muted-foreground)] font-medium">Segment</span>
+              <select id="ar-seg" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus">
+                <option value="Indian OEM">Indian OEM</option>
+                <option value="Tier-1 Global">Tier-1 Global</option>
+                <option value="Indian SI">Indian System Integrator</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-[var(--muted-foreground)] font-medium">Threat Level</span>
+              <select id="ar-threat" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus">
+                <option value="High">High</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-[var(--muted-foreground)] font-medium">Avg. Discount vs Est. (%)</span>
+              <input id="ar-disc" type="number" step="0.5" min="1" max="35" value="9.5" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] tabular ring-focus" />
+            </label>
+            <label class="block">
+              <span class="text-[var(--muted-foreground)] font-medium">Est. MII Local Content (%)</span>
+              <input id="ar-mii" type="number" min="0" max="100" value="48" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] tabular ring-focus" />
+            </label>
+          </div>
+          <label class="block">
+            <span class="text-[var(--muted-foreground)] font-medium">Rival Strength / Edge</span>
+            <input id="ar-str" type="text" placeholder="e.g. Strong Maharashtra school distribution" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus" />
+          </label>
+          <label class="block">
+            <span class="text-[var(--muted-foreground)] font-medium">YURAPC Counter-Strategy</span>
+            <input id="ar-weak" type="text" placeholder="e.g. Beat on Class-I MII + 5-yr on-site SLA" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] ring-focus" />
+          </label>
+        </div>`,
+        `<button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium">Cancel</button>
+         <button onclick="saveNewRival()" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Add to Watchlist</button>`
+      );
+    }
+
+    function saveNewRival() {
+      const name = (document.getElementById('ar-name').value || '').trim();
+      if (name.length < 2) { toast('Enter a rival company name', 'warning'); return; }
+      if (!Array.isArray(state.customRivals)) state.customRivals = [];
+      state.customRivals.unshift({
+        id: `rv-${Date.now()}`,
+        name,
+        token: name.split(' ')[0].toLowerCase(),
+        segment: document.getElementById('ar-seg').value,
+        threat: document.getElementById('ar-threat').value,
+        discount: Number(document.getElementById('ar-disc').value) || 9.5,
+        miiPct: Number(document.getElementById('ar-mii').value) || 48,
+        winShare: 10,
+        watching: true,
+        lastMove: 'Added to watchlist today',
+        strength: document.getElementById('ar-str').value.trim() || 'Active competitor in govt hardware bids',
+        weakness: document.getElementById('ar-weak').value.trim() || 'Counter with YURAPC Class-I MII & direct OEM support'
+      });
+      saveState();
+      closeModal();
+      renderAll();
+      toast(`Now tracking ${name} on Rival Watch!`, 'success');
+    }
+
+    function exportRivalsCSV() {
+      const rivals = getAllRivals();
+      const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const headers = ['Rival Name', 'Segment', 'Threat', 'Watching', 'Est MII (%)', 'Avg Discount (%)', 'Est Win Share (%)', 'Overlapping Bids', 'Strength', 'Counter Strategy'];
+      const rows = rivals.map(r => [r.name, r.segment, r.threat, r.watching ? 'Yes' : 'No', r.miiPct, r.discount, r.winShare, r.overlapping.length, r.strength, r.weakness].map(q).join(','));
+      const blob = new Blob([[headers.map(q).join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'YURAPC_Rival_Watch.csv'; a.click();
+      URL.revokeObjectURL(url);
+      toast(`Exported ${rivals.length} tracked rivals to CSV`, 'success');
+    }
+
+    function renderRivalRadarSVG(rivals) {
+      const svgW = 560, svgH = 264, padL = 50, padR = 24, padT = 20, padB = 50;
+      const plotW = svgW - padL - padR, plotH = svgH - padT - padB;
+      const minD = 5, maxD = 15, maxW = 36;
+      const nodes = rivals.map((r, idx) => {
+        const cx = padL + ((Math.max(minD, Math.min(maxD, r.discount)) - minD) / (maxD - minD)) * plotW;
+        const cy = padT + plotH - (Math.min(maxW, r.winShare) / maxW) * plotH;
+        const rad = Math.max(8, Math.min(20, 7 + r.overlapping.length * 1.9));
+        const fill = r.threat === 'High' ? 'var(--error)' : r.threat === 'Medium' ? 'var(--warning)' : 'var(--primary)';
+        return `<g class="cursor-pointer" onclick="openRivalDossierModal('${r.id}')">
+          <circle class="bubble-pop" style="--d:${idx*55}ms" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rad.toFixed(1)}" fill="${fill}" fill-opacity="0.78" stroke="var(--card)" stroke-width="1.6">
+            <title>${esc(r.name)} · Discount: ${r.discount}% | Win Share: ${r.winShare}% | Overlap: ${r.overlapping.length} bids</title>
+          </circle>
+          <text x="${cx.toFixed(1)}" y="${(cy - rad - 5).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="500" fill="var(--foreground)">${esc(r.name.split(' ')[0])}</text>
+        </g>`;
+      }).join('');
+      return `
+        <svg viewBox="0 0 ${svgW} ${svgH}" class="w-full min-w-[340px] sm:min-w-[420px] h-auto" role="img" aria-label="Rival discount aggression versus win share radar">
+          <rect x="${padL}" y="${padT + plotH * 0.52}" width="${plotW * 0.42}" height="${plotH * 0.48}" fill="var(--success)" fill-opacity="0.06" rx="4"/>
+          <text x="${padL + 8}" y="${padT + plotH - 10}" font-size="12" fill="var(--success)">Lower Threat Zone</text>
+          ${[0, 12, 24, 36].map(v => {
+            const y = padT + plotH - (v / maxW) * plotH;
+            return `<line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3 3"/>
+                    <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${v}%</text>`;
+          }).join('')}
+          ${[6, 8, 10, 12, 14].map(d => {
+            const x = padL + ((d - minD) / (maxD - minD)) * plotW;
+            return `<text x="${x}" y="${svgH - 28}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${d}%</text>`;
+          }).join('')}
+          ${nodes}
+          <text x="${padL + plotW / 2}" y="${svgH - 8}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Avg. Discount Aggression vs Estimate</text>
+        </svg>
+      `;
+    }
+
     function renderIntel() {
+      const rivals = getAllRivals();
+      const allMoves = getAllRivalMoves();
+      const moveFilter = state.rivalMoveFilter || 'ALL';
+      const filteredMoves = moveFilter === 'ALL' ? allMoves : allMoves.filter(m => m.type === moveFilter);
+      const watchedCount = rivals.filter(r => r.watching).length;
+      const highThreatCount = rivals.filter(r => r.threat === 'High').length;
+      const highAlerts = allMoves.filter(m => m.severity === 'High').length;
       const totalBids = MARKET_INTEL.categories.reduce((s, r) => s + r.bids, 0);
       const totalWins = MARKET_INTEL.categories.reduce((s, r) => s + r.wins, 0);
       const totalRev = MARKET_INTEL.categories.reduce((s, r) => s + r.rev, 0);
@@ -3496,27 +3781,154 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
 
       return `
         <div class="space-y-5 fade-in">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
-              <div class="text-xs text-[var(--muted-foreground)]">Historical Win Rate (FY25–26)</div>
+          <!-- KPI Strip -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+            <div class="kpi-card reveal-up bg-[var(--card)] border border-[var(--border)] rounded-xl p-4" style="--d:0ms">
+              <div class="text-xs text-[var(--muted-foreground)]">Rivals on Watchlist</div>
+              <div class="text-2xl font-semibold tabular text-[var(--foreground)] mt-1" data-count="${watchedCount}" data-decimals="0">${watchedCount}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1 tabular">${rivals.length} total competitors tracked</div>
+            </div>
+            <div class="kpi-card reveal-up bg-[var(--card)] border border-[var(--border)] rounded-xl p-4" style="--d:50ms">
+              <div class="text-xs text-[var(--muted-foreground)]">High-Threat Rivals</div>
+              <div class="text-2xl font-semibold tabular text-[var(--error)] mt-1" data-count="${highThreatCount}" data-decimals="0">${highThreatCount}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">Click any rival for counter-play</div>
+            </div>
+            <div class="kpi-card reveal-up bg-[var(--card)] border border-[var(--border)] rounded-xl p-4" style="--d:100ms">
+              <div class="text-xs text-[var(--muted-foreground)]">Tracked Rival Moves</div>
+              <div class="text-2xl font-semibold tabular text-[var(--foreground)] mt-1" data-count="${allMoves.length}" data-decimals="0">${allMoves.length}</div>
+              <div class="text-xs text-[var(--warning)] mt-1 tabular">${highAlerts} high-severity alerts</div>
+            </div>
+            <div class="kpi-card reveal-up bg-[var(--card)] border border-[var(--border)] rounded-xl p-4" style="--d:150ms">
+              <div class="text-xs text-[var(--muted-foreground)]">YURAPC Historical Win Rate</div>
               <div class="text-2xl font-semibold tabular text-[var(--success)] mt-1" data-count="${overallWR}" data-suffix="%" data-decimals="1">${overallWR}%</div>
-              <div class="text-xs text-[var(--muted-foreground)] mt-1 tabular">${totalWins} won of ${totalBids} participated bids</div>
-            </div>
-            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
-              <div class="text-xs text-[var(--muted-foreground)]">Realized Govt. Revenue</div>
-              <div class="text-2xl font-semibold tabular text-[var(--foreground)] mt-1" data-count="${totalRev.toFixed(1)}" data-prefix="₹" data-suffix=" Cr" data-decimals="1">${fmtCr(totalRev)}</div>
-              <div class="text-xs text-[var(--muted-foreground)] mt-1">Across 6 hardware categories</div>
-            </div>
-            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
-              <div class="text-xs text-[var(--muted-foreground)]">Top-Margin Segment</div>
-              <div class="text-2xl font-semibold tabular text-[var(--primary)] mt-1">20.4%</div>
-              <div class="text-xs text-[var(--muted-foreground)] mt-1">Enterprise Servers (19.2% Workstations)</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1 tabular" data-count="${totalRev.toFixed(1)}" data-prefix="₹" data-suffix=" Cr" data-decimals="1">${fmtCr(totalRev)}</div>
             </div>
           </div>
 
+          <!-- Action Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+            <div class="text-xs text-[var(--muted-foreground)]">Monitor pricing cuts, pre-bid queries, award wins &amp; certification updates from competing OEMs.</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="openLogMoveModal()" class="yura-btn-primary px-3 py-1.5 text-xs font-semibold">+ Log Rival Move</button>
+              <button onclick="openAddRivalModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)]">+ Track Rival</button>
+              <button onclick="exportRivalsCSV()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)]">Export CSV</button>
+            </div>
+          </div>
+
+          <!-- Radar Chart + Live Moves Feed -->
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+            <div class="xl:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 flex flex-col">
+              <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+                <div>
+                  <h2 class="text-sm font-semibold text-[var(--foreground)]">Rival Threat Radar (Discount vs. Win Share)</h2>
+                  <p class="text-xs text-[var(--muted-foreground)]">Bubble size = overlapping active tenders · Click for dossier</p>
+                </div>
+                <div class="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full" style="background:var(--error)"></span>High</span>
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full" style="background:var(--warning)"></span>Med</span>
+                </div>
+              </div>
+              <div class="overflow-x-auto">${renderRivalRadarSVG(rivals)}</div>
+            </div>
+
+            <div class="xl:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 flex flex-col gap-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-sm font-semibold text-[var(--foreground)]">Live Rival Moves Feed</h2>
+                <div class="flex flex-wrap gap-1">
+                  ${['ALL', 'Pricing Move', 'Award Win', 'Bid Participation', 'Certification'].map(tp => `
+                    <button onclick="state.rivalMoveFilter='${tp}'; saveState(); renderMain();" class="px-2 py-0.5 rounded border text-xs transition-colors ${moveFilter===tp ? 'nav-active border-[var(--primary)]' : 'border-[var(--border)] text-[var(--muted-foreground)]'}">${tp==='ALL'?'All':tp.split(' ')[0]}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="space-y-2.5 max-h-[310px] overflow-y-auto pr-1">
+                ${filteredMoves.length === 0 ? `<div class="text-xs text-[var(--muted-foreground)] py-4 text-center">No rival moves in this filter yet.</div>` : filteredMoves.map(m => {
+                  const sCls = m.severity === 'High' ? 'soft-badge-error' : m.severity === 'Medium' ? 'soft-badge-warning' : 'soft-badge-primary';
+                  const linked = m.bidNo ? TENDERS.find(t => t.bidNo === m.bidNo) : null;
+                  return `
+                    <div class="p-3 rounded-lg border border-[var(--border)] surface-subtle space-y-1 text-xs">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span class="px-1.5 py-0.5 rounded font-semibold ${sCls}">${esc(m.severity)}</span>
+                          <span class="font-semibold text-[var(--foreground)]">${esc(m.rivalName)}</span>
+                          <span class="text-[var(--muted-foreground)]">· ${esc(m.type)}</span>
+                        </div>
+                        <span class="text-[var(--muted-foreground)] tabular">${esc(m.date)}</span>
+                      </div>
+                      <p class="text-[var(--foreground)]">${esc(m.summary)}</p>
+                      ${linked ? `<button onclick="openInStudio('${linked.id}', 1)" class="text-[var(--link)] hover:underline font-mono">${esc(linked.bidNo)} — Open Bid Studio →</button>` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Tracked Rivals Watchlist Table / Mobile Cards -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+            <div class="px-4 sm:px-5 py-3.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-semibold text-[var(--foreground)]">Tracked Rivals &amp; Counter-Playbook</h2>
+              <span class="text-xs text-[var(--muted-foreground)]">Tap any rival to inspect overlapping bids &amp; moves</span>
+            </div>
+            <div class="md:hidden divide-y divide-[var(--border)]">
+              ${rivals.map(r => `
+                <div class="p-4 space-y-2.5 text-xs">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-sm font-semibold text-[var(--foreground)]">${esc(r.name)}</span>
+                        <span class="px-1.5 py-0.5 rounded font-semibold ${r.threat==='High'?'soft-badge-error':r.threat==='Medium'?'soft-badge-warning':'soft-badge-primary'}">${esc(r.threat)}</span>
+                      </div>
+                      <div class="text-[var(--muted-foreground)]">${esc(r.segment)} · MII ${r.miiPct}% · ${r.overlapping.length} overlapping bids</div>
+                    </div>
+                    <button onclick="toggleRivalWatch('${r.id}')" class="px-2.5 py-1 rounded border text-xs font-medium shrink-0 ${r.watching ? 'soft-badge-primary' : 'border-[var(--border)] text-[var(--muted-foreground)]'}">${r.watching ? '★ Watching' : 'Track'}</button>
+                  </div>
+                  <div class="text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">Avg. Disc:</strong> ${r.discount}% · <strong class="text-[var(--foreground)]">Win Share:</strong> ${r.winShare}%</div>
+                  <div class="text-[var(--success)]"><strong>Counter:</strong> ${esc(r.weakness)}</div>
+                  <button onclick="openRivalDossierModal('${r.id}')" class="w-full py-1.5 rounded-lg border border-[var(--border)] font-medium hover:border-[var(--primary)]">Open Rival Dossier →</button>
+                </div>
+              `).join('')}
+            </div>
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-left border-collapse min-w-[780px] text-xs">
+                <thead>
+                  <tr class="surface-subtle border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase">
+                    <th class="py-2.5 px-4 font-medium">Rival OEM</th>
+                    <th class="py-2.5 px-3 font-medium">Threat</th>
+                    <th class="py-2.5 px-3 font-medium text-right">MII %</th>
+                    <th class="py-2.5 px-3 font-medium text-right">Avg. Disc.</th>
+                    <th class="py-2.5 px-3 font-medium text-right">Win Share</th>
+                    <th class="py-2.5 px-3 font-medium text-right">Overlap</th>
+                    <th class="py-2.5 px-3 font-medium">YURAPC Counter-Strategy</th>
+                    <th class="py-2.5 px-4 font-medium text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${rivals.map(r => `
+                    <tr onclick="openRivalDossierModal('${r.id}')" class="cursor-pointer hover:bg-[var(--background)] transition-colors">
+                      <td class="py-3 px-4">
+                        <div class="font-semibold text-[var(--foreground)]">${esc(r.name)}</div>
+                        <div class="text-[var(--muted-foreground)]">${esc(r.segment)}</div>
+                      </td>
+                      <td class="py-3 px-3"><span class="px-2 py-0.5 rounded font-semibold ${r.threat==='High'?'soft-badge-error':r.threat==='Medium'?'soft-badge-warning':'soft-badge-primary'}">${esc(r.threat)}</span></td>
+                      <td class="py-3 px-3 text-right tabular ${r.miiPct>=50?'text-[var(--success)]':'text-[var(--warning)]'}">${r.miiPct}%</td>
+                      <td class="py-3 px-3 text-right tabular font-medium">${r.discount}%</td>
+                      <td class="py-3 px-3 text-right tabular">${r.winShare}%</td>
+                      <td class="py-3 px-3 text-right tabular font-semibold text-[var(--primary)]">${r.overlapping.length} bids</td>
+                      <td class="py-3 px-3 text-[var(--success)] max-w-[230px]">${esc(r.weakness)}</td>
+                      <td class="py-3 px-4 text-right whitespace-nowrap">
+                        <button onclick="event.stopPropagation(); toggleRivalWatch('${r.id}')" class="px-2.5 py-1 rounded border text-xs font-medium ${r.watching ? 'soft-badge-primary' : 'border-[var(--border)] text-[var(--muted-foreground)]'}">${r.watching ? '★ Watching' : 'Track'}</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Historical Win Rate & Margin by Category -->
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
             <div>
-              <h2 class="text-sm font-semibold text-[var(--foreground)]">Win Rate & Margin by Hardware Category</h2>
+              <h2 class="text-sm font-semibold text-[var(--foreground)]">Win Rate &amp; Margin by Hardware Category</h2>
               <p class="text-xs text-[var(--muted-foreground)]">Compare historical hit rate against realized gross margin to focus bid capacity</p>
             </div>
             <div class="space-y-3">
@@ -3536,49 +3948,6 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
               }).join('')}
             </div>
           </div>
-
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
-            <div class="px-4 sm:px-5 py-3.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-sm font-semibold text-[var(--foreground)]">Competitor Pricing Aggression & Playbook</h2>
-              <span class="text-xs text-[var(--muted-foreground)]">Derived from FY25 GeM/CPPP L1 bid opening logs</span>
-            </div>
-            <div class="md:hidden divide-y divide-[var(--border)]">
-              ${MARKET_INTEL.competitors.map(cp => `
-                <div class="p-4 space-y-2 text-xs">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-sm font-semibold text-[var(--foreground)]">${esc(cp.name)}</span>
-                    <span class="tabular px-2 py-0.5 rounded soft-badge-primary font-medium">${cp.discount}% disc · ${cp.winShare}% share</span>
-                  </div>
-                  <div class="text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">Edge:</strong> ${esc(cp.strength)}</div>
-                  <div class="text-[var(--success)]"><strong>Counter:</strong> ${esc(cp.weakness)}</div>
-                </div>
-              `).join('')}
-            </div>
-            <div class="hidden md:block overflow-x-auto">
-              <table class="w-full text-left border-collapse min-w-[700px] text-xs">
-                <thead>
-                  <tr class="surface-subtle border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase">
-                    <th class="py-2.5 px-4 font-medium">Competing OEM</th>
-                    <th class="py-2.5 px-3 font-medium text-right">Avg. Discount vs Est.</th>
-                    <th class="py-2.5 px-3 font-medium text-right">Est. Win Share</th>
-                    <th class="py-2.5 px-3 font-medium">Primary Advantage</th>
-                    <th class="py-2.5 px-4 font-medium">Counter-Strategy / Vulnerability</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-[var(--border)]">
-                  ${MARKET_INTEL.competitors.map(cp => `
-                    <tr>
-                      <td class="py-3 px-4 font-semibold text-[var(--foreground)]">${esc(cp.name)}</td>
-                      <td class="py-3 px-3 text-right tabular font-medium">${cp.discount}%</td>
-                      <td class="py-3 px-3 text-right tabular">${cp.winShare}%</td>
-                      <td class="py-3 px-3 text-[var(--muted-foreground)]">${esc(cp.strength)}</td>
-                      <td class="py-3 px-4 text-[var(--success)]">${esc(cp.weakness)}</td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>
         </div>
       `;
     }
@@ -3595,7 +3964,7 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
         `Live scoring across 5 portals: GeM, CPPP, IREPS, State & Defence`,
         `Top ranked match: ${top ? top.tender.bidNo + ' (' + top.priorityScore + ' pts, ' + top.winProb + '% win)' : 'Synced'}`,
         blockedValue > 0 ? `₹${blockedValue.toFixed(1)} Cr locked by cert gaps — upgrade ISO 27001:2022 & EPR` : `All matched tenders unblocked for participation`,
-        `${urgentCount} tender${urgentCount === 1 ? '' : 's'} closing in ≤7 days — prioritize DSC & BOQ checks`
+        `${getAllRivalMoves()[0] ? 'Rival move: ' + getAllRivalMoves()[0].rivalName + ' — ' + getAllRivalMoves()[0].summary.slice(0, 64) + '…' : urgentCount + ' urgent tender(s)'}`
       ];
     }
 
@@ -3644,6 +4013,8 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
         { group: 'Actions', label: 'Edit OEM Business Profile', sub: 'YURATECH GLOBAL · CIN U72100MH2019PTC331014', act: `closeModal(); openProfileDrawer();` },
         { group: 'Actions', label: 'Fetch / Re-Scan All Portals', sub: 'Re-score tenders against live profile', act: `closeModal(); triggerPortalScan();` },
         { group: 'Actions', label: 'Export Executive Board Brief', sub: 'Print/PDF-ready HTML summary', act: `closeModal(); exportBoardBriefHTML();` },
+        { group: 'Actions', label: 'Log Rival Move / Price Cut', sub: 'Record competitor intel on Rival Watch', act: `closeModal(); openLogMoveModal();` },
+        { group: 'Actions', label: 'Track New Rival OEM', sub: 'Add a competitor to your Watchlist', act: `closeModal(); openAddRivalModal();` },
         { group: 'Actions', label: 'Export Pipeline CSV', sub: 'Download TenderOS_Pipeline.csv', act: `closeModal(); exportPipelineCSV();` }
       ];
       const tenders = TENDERS.map(t => ({

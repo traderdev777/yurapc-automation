@@ -7,7 +7,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from app.analytics import get_market_intelligence, solve_optimal_bid_price
+from app.analytics import get_market_intelligence, get_rival_radar, solve_optimal_bid_price
 from app.company_profiler import (
     analyze_business_html,
     apply_patch_to_profile,
@@ -89,6 +89,22 @@ class TenderOSService:
     def get_analytics(self) -> dict[str, Any]:
         return get_market_intelligence()
 
+    def get_rivals(self) -> dict[str, Any]:
+        tenders = ingest_all_portals(self.get_profile())
+        return get_rival_radar(tenders, self.store.list_rival_moves())
+
+    def log_rival_move(
+        self,
+        rival_name: str,
+        move_type: str,
+        severity: str,
+        summary: str,
+        tender_bid_no: str = "",
+    ) -> dict[str, Any]:
+        if not rival_name.strip() or not summary.strip():
+            raise ValueError("rival_name and summary are required")
+        return self.store.record_rival_move(rival_name, move_type, severity, summary, tender_bid_no)
+
     def analyze_business_source(
         self,
         url: str | None = None,
@@ -147,7 +163,7 @@ def create_fastapi_app(db_path: str | Path = "tenderos.db"):
     import os
     from fastapi import FastAPI, HTTPException
 
-    app = FastAPI(title="TenderOS API", version="1.2.0")
+    app = FastAPI(title="TenderOS API", version="1.3.0")
     svc = TenderOSService(os.getenv("TENDEROS_DB_PATH", str(db_path)))
 
     @app.get("/api/health")
@@ -195,6 +211,23 @@ def create_fastapi_app(db_path: str | Path = "tenderos.db"):
     @app.get("/api/analytics/market")
     def market_analytics() -> dict[str, Any]:
         return svc.get_analytics()
+
+    @app.get("/api/rivals")
+    def rivals() -> dict[str, Any]:
+        return svc.get_rivals()
+
+    @app.post("/api/rivals/moves")
+    def log_move(payload: dict[str, Any]) -> dict[str, Any]:
+        try:
+            return svc.log_rival_move(
+                str(payload.get("rival_name", "")),
+                str(payload.get("move_type", "Pricing Move")),
+                str(payload.get("severity", "Medium")),
+                str(payload.get("summary", "")),
+                str(payload.get("tender_bid_no", "")),
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.get("/api/certificates/recommendations")
     def cert_recs() -> list[dict[str, Any]]:

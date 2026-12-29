@@ -57,6 +57,8 @@ def build_handler(service: TenderOSService):
                 self._send_json(200, service.get_cert_recommendations())
             elif path == "/api/analytics/market":
                 self._send_json(200, service.get_analytics())
+            elif path == "/api/rivals":
+                self._send_json(200, service.get_rivals())
             elif path == "/api/submissions":
                 self._send_json(200, service.store.list_submissions())
             else:
@@ -77,6 +79,17 @@ def build_handler(service: TenderOSService):
                     self._send_json(200, service.scan_and_rank(body.get("weights"), body.get("simulated_certs")))
                 elif path == "/api/rfp/parse":
                     self._send_json(200, service.parse_and_evaluate_rfp(body.get("raw_text", "")))
+                elif path == "/api/rivals/moves":
+                    self._send_json(
+                        200,
+                        service.log_rival_move(
+                            body["rival_name"],
+                            body.get("move_type", "Pricing Move"),
+                            body.get("severity", "Medium"),
+                            body["summary"],
+                            body.get("tender_bid_no", ""),
+                        ),
+                    )
                 elif path == "/api/profile/analyze-website":
                     self._send_json(
                         200,
