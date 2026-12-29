@@ -16,14 +16,14 @@ from app.server import build_handler
 class TestLiveSync(unittest.TestCase):
     def test_verified_live_feed_loads_cleanly(self):
         feed = load_live_feed()
-        self.assertGreaterEqual(len(feed["live_tenders"]), 8)
-        self.assertGreaterEqual(len(feed["new_gem_results"]), 3)
-        self.assertGreaterEqual(len(feed["new_actual_bidders"]), 6)
+        self.assertEqual(feed["mode"], "real_data_only")
+        self.assertGreaterEqual(len(feed["live_tenders"]), 14)
+        self.assertEqual(feed["yuratech_record"]["total_bids"], 13102)
         bid_nos = {t["bidNo"] for t in feed["live_tenders"]}
         self.assertIn("GEM/2026/B/8393669", bid_nos)
-        self.assertIn("GEM/2026/B/8422201", bid_nos)
-        self.assertIn("GEM/2026/B/8274030", bid_nos)
-        self.assertIn("GEM/2026/B/8415834", bid_nos)
+        self.assertIn("GEM/2026/B/8438129", bid_nos)
+        self.assertIn("GEM/2026/B/8444216", bid_nos)
+        self.assertIn("GEM/2026/B/8436140", bid_nos)
 
     def test_normalize_deduplicates_and_saves(self):
         with tempfile.TemporaryDirectory() as tmp:

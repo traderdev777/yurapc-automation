@@ -24,21 +24,24 @@ flowchart LR
 ```
 
 ## Key Modules
-- `web/index.html` — Single-file, responsive (`375px`–`1440px+`) YURAPC®-branded web platform with animations, `⌘K` Command Palette, **Rival Watch**, **6-Stage Bid Studio**, **Pre-Bid Query Generator**, **EMD Cash-Flow Planner**, **Board Brief HTML**, and **CSV** exports.
+- `web/index.html` — Single-file, responsive (`360px`–`1440px+`) **v2.0.0 Real Public Data Only** YURAPC®-branded web platform with 6 modules: **Command Center** (`13,102` bids, `1,550` wins / `₹95 Cr`, `2,539` buyers, top ministry buyers, Indian Railways awards), **Open GeM Bids** (`14` real open Jan 2027 GeM bids, zero demo tenders), **Priority Ranking**, **Zero-DQ Studio** (12-point pre-submission verification gate), **Certs & Vault** (real `yurapc.com` certs + expiry blocker), and **Actual Rivals** (`28` real participating bidders + `16` verified public GeM head-to-head results).
+- `web/data/live_feed.json` — Verified `v2.0` live public data feed (`mode: "real_data_only"`) with clickable source URLs and `null` / `Verify PDF` for unpublished numeric fields.
+- `.github/workflows/sync-live-tenders.yml` — Scheduled daily sync (`07:00 IST` / `01:30 UTC`) running `python3 -m app.live_sync` when `TENDER_FEED_API_URL` (and optional `TENDER_FEED_API_TOKEN`) GitHub Secrets are configured.
+- `app/live_sync.py` — Validates, normalizes (preserving `null` for undisclosed fields), deduplicates, and writes imported live tender feeds.
 - `app/company_profiler.py` — Extracts OEM products, certifications, turnover, capacity & keywords from website HTML/text with SSRF validation.
 - `app/rfp_parser.py` — Extracts bid ID, portal, buyer, category, qty, value, EMD, turnover, MII %, closing days & certifications from raw RFP text.
 - `app/engine.py` — Semantic cosine-similarity fit, weighted Go/No-Go priority scoring, MSME EMD exemptions, and certificate ROI recommender.
 - `app/analytics.py` — Historical win-loss stats, EV-optimal bid pricing solver, and Rival Watch overlap radar.
 - `app/dossier.py` — Automated 5-document statutory bid packet generator.
-- `app/storage.py` — SQLite persistence for OEM profile, bid submissions, and logged rival moves.
+- `app/storage.py` — SQLite persistence for OEM profile, bid submissions, cert vault, and logged rival moves.
 - `app/api.py` — Framework-agnostic `TenderOSService` + FastAPI factory (`v1.8.0`, honors `TENDEROS_DB_PATH`).
-- `app/server.py` — Zero-dependency Python stdlib HTTP server serving both `/` (`web/index.html`) and `/api/*`.
+- `app/server.py` — Zero-dependency Python stdlib HTTP server serving `/` (`web/index.html`), `/data/live_feed.json`, and `/api/*`.
 
 ## REST API Endpoints
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/health` | Service health check |
-| `GET` | `/api/live-feed` | Verified live open GeM bids (`Jan 2027`) & public GeM result feed |
+| `GET` | `/api/live-feed` | Verified `v2.0` live open GeM bids (`Jan 2027`) & public GeM result feed |
 | `POST` | `/api/tenders/import-live` | Validate, deduplicate & save imported live tender JSON feed |
 | `GET` / `PUT` | `/api/profile` | Read or update OEM Business DNA profile |
 | `POST` | `/api/profile/analyze-website` | SSRF-safe website/HTML Business DNA extraction |
@@ -46,7 +49,7 @@ flowchart LR
 | `POST` | `/api/rfp/parse` | Parse raw RFP notice text & compute EV-optimal price |
 | `GET` / `POST` | `/api/tenders/{id}/optimal-price` | Compute EV-maximizing unit quote |
 | `POST` | `/api/tenders/{id}/pre-submit-check` | 12-point Zero-DQ audit gate (certs, expiry, MII, SKU, MAF, price, EMD) |
-| `GET` | `/api/portfolio/dq-health` | Full 12-tender Zero-DQ risk & root-cause scan (`?simulated_certs=epr_ewaste`) |
+| `GET` | `/api/portfolio/dq-health` | Full portfolio Zero-DQ risk & root-cause scan (`?simulated_certs=epr_ewaste`) |
 | `GET` / `PUT` | `/api/vault` & `/api/vault/{cert_id}` | Persistent Certificate & Expiry Vault (expired certs block submit!) |
 | `POST` | `/api/tenders/{id}/dossier` | Generate 5-document statutory bid packet |
 | `POST` | `/api/tenders/{id}/submit` | Submit bid (HTTP `422` if Zero-DQ audit fails) |
@@ -55,7 +58,7 @@ flowchart LR
 | `GET` | `/api/analytics/market` | Historical win rate, margin & competitor profiles |
 | `GET` | `/api/rivals` | Rival Watch OEM overlap matrix & move timeline |
 | `GET` | `/api/rivals/bidders` | Verified actual participating GeM bidders (`?brand=hp&status=L1`) |
-| `GET` | `/api/rivals/daily-report` | Complete 7-day day-to-day report (`?days=7&rival=Acer`) |
+| `GET` | `/api/rivals/daily-report` | Day-to-day rival report (`?days=7&rival=Acer`) |
 | `POST` | `/api/rivals/moves` | Log new competitor pricing/award/cert move |
 
 ## Quickstart
@@ -73,6 +76,9 @@ uvicorn --factory app.api:create_fastapi_app --reload
 docker compose up --build
 ```
 
-## Notes
-- Corporate metadata integrated from public `yurapc.com`, `yuratechglobal.com`, and MCA/GST records (`CIN U72100MH2019PTC331014`, `FY25 revenue ₹55.52 Cr`, DPIIT-recognised Startup).
-- Tender feeds, L1 price bands, rival moves, and portal submission receipts use realistic demo/planning data — swap `_SeedFilteredConnector` in `app/connectors.py` for live GeM/CPPP/Playwright workers when moving to production.
+## Data Authenticity (`v2.0.0`)
+- **`web/index.html` & `web/data/live_feed.json` show 100% real verified public data only:** zero demo tenders, zero fake OEM discount percentages, zero fabricated L1 price bands, zero invented win probabilities, and zero placeholder values.
+- Unpublished GeM fields (e.g., undisclosed tender estimate, quantity, or turnover gate) are explicitly marked `null` / `Verify PDF` with clickable `Source ↗` links to public tender/result listings.
+- Corporate & historical record verified from `yurapc.com`, `yuratechglobal.com`, MCA/GST (`CIN U72100MH2019PTC331014`, `FY25 revenue ₹55.52 Cr`, DPIIT-recognised Startup), and public GeM tracking records (`13,102` bids, `1,550` wins / `₹95 Cr`, `2,539` buyers).
+- **Automated daily refresh:** Set GitHub Secrets `TENDER_FEED_API_URL` (and optional `TENDER_FEED_API_TOKEN`) to enable automated daily `07:00 IST` pulls via `.github/workflows/sync-live-tenders.yml`. (Direct datacenter scraping of GeM / CPPP / 403-gated aggregators is intentionally never performed or bypassed.)
+- Note: Backend Python unit tests retain `app/data.py` solely as deterministic test fixtures for `test_engine.py`, `test_http_server.py`, `test_rivals.py`, and `test_vault.py`; none of those fixtures appear in `web/index.html` or `web/data/live_feed.json`.
