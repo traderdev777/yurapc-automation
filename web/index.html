@@ -1983,7 +1983,6 @@
       const disclosed = tenders.filter(t => t.valueCr != null);
       const disclosedCr = disclosed.reduce((s, t) => s + t.valueCr, 0);
       const closingSoon = [...tenders].sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 6);
-      const maxBuyerVal = Math.max(...YURATECH_RECORD.topBuyers.map(b => b.valueCr));
 
       const warCounts = Object.fromEntries(WAR_STAGES.map(s => [s.id, tenders.filter(t => getWarEntry(t).stage === s.id).length]));
       const sortedPctsOv = REAL_SPREADS.map(s => s.pct).sort((a, b) => a - b);
@@ -2056,51 +2055,6 @@
               <div class="text-xs text-[var(--muted-foreground)]">Real Open GeM Bids (Jan 2027)</div>
               <div class="text-2xl font-semibold tabular text-[var(--primary)] mt-1">${tenders.length} Live</div>
               <div class="text-xs text-[var(--muted-foreground)] tabular mt-1">₹${disclosedCr.toFixed(2)} Cr disclosed (${disclosed.length}/${tenders.length})</div>
-            </div>
-          </div>
-
-          <!-- Real Ministry Buyers + YURAPC Brand Record -->
-          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
-            <div class="xl:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <div>
-                  <h2 class="text-sm font-semibold text-[var(--foreground)]">Top GeM Ministry Buyers (Verified Won Value)</h2>
-                  <p class="text-xs text-[var(--muted-foreground)]">Source: tenders.infralens.in · YURATECH GLOBAL bidder record since 2019</p>
-                </div>
-                <a href="https://tenders.infralens.in/bidder/yuratech-global-pvt-ltd-598c7f3b" target="_blank" rel="noopener noreferrer" class="text-xs text-[var(--link)] hover:underline shrink-0">Source ↗</a>
-              </div>
-              <div class="space-y-2.5 text-xs">
-                ${YURATECH_RECORD.topBuyers.map(b => `
-                  <div class="space-y-1">
-                    <div class="flex justify-between gap-2">
-                      <span class="font-medium text-[var(--foreground)]">${esc(b.buyer)}</span>
-                      <span class="tabular text-[var(--muted-foreground)]">${b.bids.toLocaleString('en-IN')} bids · <strong class="text-[var(--foreground)]">₹${b.valueCr} Cr won</strong></span>
-                    </div>
-                    <div class="h-2.5 rounded-full overflow-hidden surface-subtle">
-                      <div class="h-full rounded-full" style="width:${Math.max(4, (b.valueCr / maxBuyerVal) * 100)}%; background:var(--primary);"></div>
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-
-            <div class="xl:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <div>
-                  <h2 class="text-sm font-semibold text-[var(--foreground)]">YURAPC Brand Record (Since 2024)</h2>
-                  <p class="text-xs text-[var(--muted-foreground)]">Latest contract order: <strong>${YURATECH_RECORD.latestOrderDate}</strong></p>
-                </div>
-                <a href="https://tenders.infralens.in/gem/brand/yurapc-yuratech-global-private-limited" target="_blank" rel="noopener noreferrer" class="text-xs text-[var(--link)] hover:underline shrink-0">Source ↗</a>
-              </div>
-              <div class="grid grid-cols-2 gap-2.5 text-xs tabular">
-                <div class="p-3 rounded-lg surface-subtle border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">Bids Offered</div><div class="text-lg font-semibold mt-0.5">${YURATECH_RECORD.brandBids.toLocaleString('en-IN')}</div></div>
-                <div class="p-3 rounded-lg surface-subtle border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">Won (L1)</div><div class="text-lg font-semibold text-[var(--success)] mt-0.5">${YURATECH_RECORD.brandWins} (9% · ₹34 Cr)</div></div>
-                <div class="p-3 rounded-lg surface-subtle border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">Orders / Buyers</div><div class="text-lg font-semibold mt-0.5">${YURATECH_RECORD.orders} / ${YURATECH_RECORD.buyerOffices}</div></div>
-                <div class="p-3 rounded-lg surface-subtle border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">Sellers Quoting</div><div class="text-lg font-semibold text-[var(--primary)] mt-0.5">${YURATECH_RECORD.activeSellers} (${YURATECH_RECORD.supplyingSellers} supplied)</div></div>
-              </div>
-              <div class="p-2.5 rounded-lg soft-badge-warning text-xs">
-                <strong>Most-met rival OEM brand:</strong> <strong>${YURATECH_RECORD.mostMetRivalBrand}</strong> (4,744 bids won by another brand).
-              </div>
             </div>
           </div>
 
