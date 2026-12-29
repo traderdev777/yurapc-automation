@@ -90,14 +90,32 @@
       letter-spacing: -0.022em;
     }
     .yura-btn-primary {
+      position: relative;
+      overflow: hidden;
       background: var(--primary);
       color: var(--primary-foreground);
       border-radius: 6px;
-      transition: background 140ms ease, box-shadow 140ms ease, opacity 140ms ease;
+      transition: background 160ms ease, box-shadow 180ms ease, transform 120ms ease, opacity 140ms ease;
+    }
+    .yura-btn-primary::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: translateX(-120%) skewX(-20deg);
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+      pointer-events: none;
     }
     .yura-btn-primary:hover {
       background: var(--primary-hover);
-      box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 28%, transparent);
+      box-shadow: 0 6px 18px -4px color-mix(in srgb, var(--primary) 38%, transparent);
+    }
+    .yura-btn-primary:hover::after {
+      animation: btnSheen 650ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .yura-btn-primary:active { transform: scale(0.98); }
+    @keyframes btnSheen {
+      from { transform: translateX(-120%) skewX(-20deg); }
+      to { transform: translateX(140%) skewX(-20deg); }
     }
     .yura-wordmark {
       display: inline-flex;
@@ -147,17 +165,147 @@
       color: var(--foreground);
     }
     .card-interactive {
-      transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+      transition: border-color 180ms ease, background 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
     }
     .card-interactive:hover {
-      border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
+      border-color: color-mix(in srgb, var(--primary) 46%, var(--border));
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px -16px rgba(14, 31, 50, 0.2);
     }
-    .fade-in {
-      animation: fadeIn 190ms ease-out;
+    .kpi-card {
+      position: relative;
+      overflow: hidden;
+      transition: border-color 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
     }
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--primary), var(--yura-gold));
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in srgb, var(--primary) 34%, var(--border));
+      box-shadow: 0 10px 24px -16px rgba(14, 31, 50, 0.18);
+    }
+    .kpi-card:hover::before { transform: scaleX(1); }
+
+    /* Entrance & Stagger System */
+    .fade-in { animation: fadeIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .reveal-up { animation: revealUp 460ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--d, 0ms); }
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
+      from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes revealUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes drawerSlideIn {
+      from { opacity: 0; transform: translateX(32px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes modalPopIn {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes barGrow {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+    @keyframes bubblePop {
+      from { opacity: 0; transform: scale(0.45); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes radarGrow {
+      from { opacity: 0; transform: scale(0.76); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes donutDraw {
+      from { opacity: 0; stroke-width: 0; }
+      to { opacity: 1; stroke-width: 18; }
+    }
+    @keyframes underlineDraw {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+    @keyframes tickerFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .drawer-panel { animation: drawerSlideIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .modal-panel { animation: modalPopIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .bar-grow { transform-origin: left center; animation: barGrow 620ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--d, 80ms); }
+    .bubble-pop { transform-box: fill-box; transform-origin: center; animation: bubblePop 440ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--d, 60ms); transition: transform 180ms ease, filter 180ms ease; }
+    .bubble-pop:hover { transform: scale(1.16); filter: drop-shadow(0 4px 8px rgba(14,31,50,0.22)); }
+    .radar-grow { transform-box: fill-box; transform-origin: center; animation: radarGrow 500ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .donut-seg { animation: donutDraw 600ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--d, 0ms); transition: opacity 150ms ease; }
+    .donut-seg:hover { opacity: 0.82; }
+
+    /* Hero Executive Banner & Kinetic Text Effects */
+    .yura-hero {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(520px 180px at 96% 0%, color-mix(in srgb, var(--primary) 11%, transparent), transparent 70%),
+        radial-gradient(360px 160px at 0% 100%, color-mix(in srgb, var(--yura-gold) 12%, transparent), transparent 72%),
+        var(--card);
+    }
+    .hero-accent-line {
+      position: relative;
+      display: inline-block;
+    }
+    .hero-accent-line::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -2px;
+      height: 3px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--primary), var(--yura-gold));
+      transform-origin: left;
+      animation: underlineDraw 700ms 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .ticker-text { animation: tickerFade 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .logo-mark { transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .logo-mark:hover { transform: scale(1.03); }
+    .nav-item .nav-icon { transition: transform 180ms ease; }
+    .nav-item:hover .nav-icon { transform: translateX(1px) scale(1.06); }
+    .scroll-progress {
+      position: absolute;
+      left: 0;
+      bottom: -1px;
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--yura-gold));
+      transition: width 80ms linear;
+      pointer-events: none;
+    }
+    .toast-enter { animation: modalPopIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .kbd-chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--content);
+      color: var(--muted-foreground);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
     }
     @keyframes scanBar {
       0% { transform: translateX(-100%); }
@@ -203,7 +351,7 @@
     <!-- Desktop Sidebar -->
     <aside class="hidden lg:flex lg:flex-col lg:w-64 shrink-0 bg-[var(--sidebar)] border-r border-[var(--border)] sticky top-0 h-screen select-none">
       <div class="px-5 py-4 border-b border-[var(--border)] bg-[var(--card)] flex flex-col gap-1">
-        <svg viewBox="0 0 182 36" width="144" height="28" role="img" aria-label="YURAPC® logo" class="shrink-0">
+        <svg viewBox="0 0 182 36" width="144" height="28" role="img" aria-label="YURAPC® logo" class="shrink-0 logo-mark cursor-pointer" onclick="switchTab('overview')">
           <text x="0" y="28" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="30" font-weight="800" letter-spacing="-0.03em"><tspan fill="var(--yura-blue-mark)">YURA</tspan><tspan fill="var(--yura-gold)">PC</tspan><tspan font-size="12" font-weight="700" dy="-14" dx="1" fill="var(--foreground)">®</tspan></text>
         </svg>
         <div class="flex items-center justify-between gap-2 pt-0.5">
@@ -263,7 +411,8 @@
       </div>
 
       <!-- Top Header -->
-      <header class="sticky top-0 z-20 border-b border-[var(--border)] px-4 sm:px-6 py-3 flex items-center justify-between gap-3" style="background: color-mix(in srgb, var(--background) 95%, transparent); backdrop-filter: blur(8px);">
+      <header class="sticky top-0 z-20 relative border-b border-[var(--border)] px-4 sm:px-6 py-3 flex items-center justify-between gap-3" style="background: color-mix(in srgb, var(--background) 95%, transparent); backdrop-filter: blur(8px);">
+        <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
         <div class="flex items-center gap-3 min-w-0">
           <svg viewBox="0 0 182 36" width="110" height="22" role="img" aria-label="YURAPC® logo" class="lg:hidden shrink-0">
             <text x="0" y="28" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="30" font-weight="800" letter-spacing="-0.03em"><tspan fill="var(--yura-blue-mark)">YURA</tspan><tspan fill="var(--yura-gold)">PC</tspan><tspan font-size="12" font-weight="700" dy="-14" dx="1" fill="var(--foreground)">®</tspan></text>
@@ -274,6 +423,11 @@
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
+          <button onclick="openCommandPalette()" class="hidden sm:inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--foreground)] transition-colors" title="Quick Command Palette (Ctrl+K / Cmd+K)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span class="hidden 2xl:inline">Search</span>
+            <kbd class="kbd-chip hidden xl:inline">⌘K</kbd>
+          </button>
           <button onclick="openRfpParserModal()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium text-[var(--foreground)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors flex items-center gap-1">
             <span>+</span><span class="hidden sm:inline">Parse RFP</span><span class="sm:hidden">RFP</span>
           </button>
@@ -330,7 +484,7 @@
   <!-- Slide-Over Drawer for Business Profile / DNA Analyzer -->
   <div id="profile-drawer" class="fixed inset-0 z-40 hidden">
     <div class="drawer-backdrop absolute inset-0" onclick="closeProfileDrawer()"></div>
-    <div class="absolute right-0 top-0 bottom-0 w-full max-w-full sm:max-w-lg bg-[var(--card)] sm:border-l border-[var(--border)] flex flex-col shadow-xl fade-in">
+    <div class="drawer-panel absolute right-0 top-0 bottom-0 w-full max-w-full sm:max-w-lg bg-[var(--card)] sm:border-l border-[var(--border)] flex flex-col shadow-xl">
       <div class="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
         <div>
           <h2 class="text-base font-semibold text-[var(--foreground)]">Business DNA & OEM Profile</h2>
@@ -354,7 +508,7 @@
   <div id="modal-root" class="fixed inset-0 z-50 hidden">
     <div class="drawer-backdrop absolute inset-0" onclick="closeModal()"></div>
     <div class="absolute inset-0 flex items-center justify-center p-3 sm:p-6 pointer-events-none">
-      <div class="pointer-events-auto w-full max-w-2xl max-h-[90vh] bg-[var(--card)] border border-[var(--border)] rounded-xl flex flex-col shadow-2xl overflow-hidden fade-in">
+      <div class="modal-panel pointer-events-auto w-full max-w-2xl max-h-[90vh] bg-[var(--card)] border border-[var(--border)] rounded-xl flex flex-col shadow-2xl overflow-hidden">
         <div class="px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between gap-3">
           <h3 id="modal-title" class="text-sm sm:text-base font-semibold text-[var(--foreground)] truncate">Details</h3>
           <button onclick="closeModal()" class="p-1.5 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]" aria-label="Close modal">
@@ -1100,7 +1254,7 @@
       const root = document.getElementById('toast-root');
       const el = document.createElement('div');
       const cls = type === 'success' ? 'soft-badge-success' : type === 'warning' ? 'soft-badge-warning' : 'soft-badge-primary';
-      el.className = `pointer-events-auto px-3.5 py-2.5 rounded-lg text-xs font-medium shadow-lg bg-[var(--card)] border border-[var(--border)] flex items-center gap-2 fade-in`;
+      el.className = `toast-enter pointer-events-auto px-3.5 py-2.5 rounded-lg text-xs font-medium shadow-lg bg-[var(--card)] border border-[var(--border)] flex items-center gap-2`;
       el.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0 ${cls}" style="background: currentColor;"></span><span>${esc(msg)}</span>`;
       root.appendChild(el);
       setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 200ms'; setTimeout(() => el.remove(), 220); }, 3200);
@@ -1159,7 +1313,7 @@
         return `
           <button onclick="switchTab('${item.id}')" class="nav-item w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs ${active ? 'nav-active' : 'text-[var(--muted-foreground)]'}">
             <span class="flex items-center gap-2.5 min-w-0">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true">${item.icon}</svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 nav-icon" aria-hidden="true">${item.icon}</svg>
               <span class="truncate">${item.label}</span>
             </span>
             ${countBadge}
@@ -1258,7 +1412,7 @@
         const showLbl = labelIds.has(e.tender.id) || e.tender.valueCr >= 20;
         const labelOffset = e.tender.id === 'tnd-10' ? (cy + r + 14) : (cy - r - 6);
         return `<g class="cursor-pointer" onclick="openInStudio('${e.tender.id}', 1)">
-          <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${fill}" fill-opacity="0.78" stroke="var(--card)" stroke-width="1.5">
+          <circle class="bubble-pop" style="--d:${(evals.indexOf(e)*38)}ms" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${fill}" fill-opacity="0.8" stroke="var(--card)" stroke-width="1.5">
             <title>${esc(e.tender.bidNo)} · ${esc(e.tender.buyer)}&#10;Value: ${fmtCr(e.tender.valueCr)} | Win Prob: ${e.winProb}% | ${e.tier}</title>
           </circle>
           ${showLbl ? `<text x="${cx.toFixed(1)}" y="${labelOffset.toFixed(1)}" text-anchor="middle" font-size="12" font-weight="500" fill="var(--muted-foreground)">${esc(shortBuyer(e.tender.buyer))}</text>` : ''}
@@ -1275,44 +1429,71 @@
         const dash = `${segLen.toFixed(2)} ${(circ - segLen).toFixed(2)}`;
         const offset = (-cumDash).toFixed(2);
         cumDash += segLen;
-        return `<circle cx="70" cy="70" r="${radius}" fill="none" stroke="${colors[idx % colors.length]}" stroke-width="18" stroke-dasharray="${dash}" stroke-dashoffset="${offset}" />`;
+        return `<circle class="donut-seg" style="--d:${idx*75}ms" cx="70" cy="70" r="${radius}" fill="none" stroke="${colors[idx % colors.length]}" stroke-width="18" stroke-dasharray="${dash}" stroke-dashoffset="${offset}" />`;
       }).join('');
 
+      const insightText = getInsightMessages(evals, blockedValue, urgentCount)[insightIdx % 4];
       return `
-        <div class="space-y-5 fade-in">
-          <!-- KPI Strip -->
+        <div class="space-y-4 sm:space-y-5 fade-in">
+          <!-- Executive Hero Context Strip -->
+          <section class="yura-hero border border-[var(--border)] rounded-xl px-4 sm:px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 reveal-up" style="--d:0ms">
+            <div class="min-w-0 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
+                <span>Make in India · Bid Command</span>
+              </div>
+              <h2 class="text-lg sm:text-xl font-bold text-[var(--foreground)] leading-snug">
+                Winning Government Bids with <span class="hero-accent-line">YURAPC Intelligence</span>
+              </h2>
+              <div class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] min-h-[20px]">
+                <span class="font-semibold text-[var(--primary)] shrink-0">AI Signal:</span>
+                <span id="hero-ticker-slot" class="ticker-text truncate">${esc(insightText)}</span>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button onclick="openCommandPalette()" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium text-[var(--foreground)] hover:border-[var(--primary)] transition-colors flex items-center gap-1.5">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span>Quick Jump</span>
+                <kbd class="kbd-chip hidden sm:inline">⌘K</kbd>
+              </button>
+              <button onclick="switchTab('studio')" class="yura-btn-primary px-3.5 py-2 text-xs font-semibold whitespace-nowrap">
+                Open Bid Studio →
+              </button>
+            </div>
+          </section>
+
+          <!-- KPI Strip (Animated Roll-Up Counters) -->
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+            <div class="kpi-card reveal-up bg-[var(--card)] border border-[var(--border)] rounded-xl p-4" style="--d:40ms">
               <div class="text-xs font-medium text-[var(--muted-foreground)]">Matched Tender Pipeline</div>
               <div class="mt-1.5 flex items-baseline justify-between gap-2">
-                <span class="text-xl 2xl:text-2xl font-semibold tracking-tight tabular text-[var(--foreground)] whitespace-nowrap">${fmtCr(totalPipeline)}</span>
+                <span class="text-xl 2xl:text-2xl font-semibold tracking-tight tabular text-[var(--foreground)] whitespace-nowrap" data-count="${totalPipeline.toFixed(1)}" data-prefix="₹" data-suffix=" Cr" data-decimals="1">${fmtCr(totalPipeline)}</span>
                 <span class="text-xs font-medium px-2 py-0.5 rounded-full soft-badge-primary tabular whitespace-nowrap shrink-0">${evals.length} bids</span>
               </div>
               <div class="mt-2 text-xs text-[var(--muted-foreground)] tabular">${fmtCr(eligiblePipeline)} currently bid-eligible</div>
             </div>
 
-            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+            <div class="kpi-card reveal-up bg-[var(--card)] border border-[var(--border)] rounded-xl p-4" style="--d:95ms">
               <div class="text-xs font-medium text-[var(--muted-foreground)]">Expected Win Value (EV)</div>
               <div class="mt-1.5 flex items-baseline justify-between gap-2">
-                <span class="text-xl 2xl:text-2xl font-semibold tracking-tight tabular text-[var(--foreground)] whitespace-nowrap">${fmtCr(weightedEV)}</span>
+                <span class="text-xl 2xl:text-2xl font-semibold tracking-tight tabular text-[var(--foreground)] whitespace-nowrap" data-count="${weightedEV.toFixed(1)}" data-prefix="₹" data-suffix=" Cr" data-decimals="1">${fmtCr(weightedEV)}</span>
                 <span class="text-xs font-medium px-2 py-0.5 rounded-full soft-badge-success tabular whitespace-nowrap shrink-0">${avgWin}% avg</span>
               </div>
               <div class="mt-2 text-xs text-[var(--muted-foreground)] tabular">${submittedCount} bid${submittedCount === 1 ? '' : 's'} submitted via studio</div>
             </div>
 
-            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+            <div class="kpi-card reveal-up bg-[var(--card)] border border-[var(--border)] rounded-xl p-4" style="--d:150ms">
               <div class="text-xs font-medium text-[var(--muted-foreground)]">Priority P1 Opportunities</div>
               <div class="mt-1.5 flex items-baseline justify-between gap-2">
-                <span class="text-xl 2xl:text-2xl font-semibold tracking-tight tabular text-[var(--foreground)] whitespace-nowrap">${tierCounts.P1}</span>
+                <span class="text-xl 2xl:text-2xl font-semibold tracking-tight tabular text-[var(--foreground)] whitespace-nowrap" data-count="${tierCounts.P1}" data-decimals="0">${tierCounts.P1}</span>
                 <span class="text-xs font-medium px-2 py-0.5 rounded-full ${urgentCount > 0 ? 'soft-badge-warning' : 'soft-badge-muted'} tabular whitespace-nowrap shrink-0">${urgentCount} due ≤7d</span>
               </div>
               <div class="mt-2 text-xs text-[var(--muted-foreground)] tabular">${fmtCr(tierVals.P1)} ready for immediate bid</div>
             </div>
 
-            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 card-interactive cursor-pointer" onclick="switchTab('certs')">
+            <div class="kpi-card reveal-up bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 card-interactive cursor-pointer" style="--d:205ms" onclick="switchTab('certs')">
               <div class="text-xs font-medium text-[var(--muted-foreground)]">Locked by Missing Certs</div>
               <div class="mt-1.5 flex items-baseline justify-between gap-2">
-                <span class="text-xl 2xl:text-2xl font-semibold tracking-tight tabular text-[var(--foreground)] whitespace-nowrap">${fmtCr(blockedValue)}</span>
+                <span class="text-xl 2xl:text-2xl font-semibold tracking-tight tabular text-[var(--foreground)] whitespace-nowrap" data-count="${blockedValue.toFixed(1)}" data-prefix="₹" data-suffix=" Cr" data-decimals="1">${fmtCr(blockedValue)}</span>
                 <span class="text-xs font-medium px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${blockedValue > 0 ? 'soft-badge-error' : 'soft-badge-success'}">ROI →</span>
               </div>
               <div class="mt-2 text-xs text-[var(--muted-foreground)]">${blockedValue > 0 ? 'Simulate certificates to unlock' : 'All matched tenders unblocked'}</div>
@@ -1691,7 +1872,7 @@
             <span class="font-semibold tabular text-[var(--foreground)]">${value}%</span>
           </div>
           <div class="h-1.5 rounded-full overflow-hidden surface-subtle">
-            <div class="h-full rounded-full transition-all duration-200" style="width:${value}%; background:${colorVar};"></div>
+            <div class="bar-grow h-full rounded-full" style="width:${value}%; background:${colorVar};"></div>
           </div>
         </div>
       `;
@@ -1764,7 +1945,7 @@
           ${rings}
           ${spokes}
           <polygon points="${benchPts}" fill="none" stroke="var(--success)" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.65"/>
-          <polygon points="${dataPts}" fill="var(--primary)" fill-opacity="0.2" stroke="var(--primary)" stroke-width="2"/>
+          <polygon class="radar-grow" points="${dataPts}" fill="var(--primary)" fill-opacity="0.2" stroke="var(--primary)" stroke-width="2"/>
           ${dots}
           ${labels}
         </svg>
@@ -3318,12 +3499,12 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
               <div class="text-xs text-[var(--muted-foreground)]">Historical Win Rate (FY25–26)</div>
-              <div class="text-2xl font-semibold tabular text-[var(--success)] mt-1">${overallWR}%</div>
+              <div class="text-2xl font-semibold tabular text-[var(--success)] mt-1" data-count="${overallWR}" data-suffix="%" data-decimals="1">${overallWR}%</div>
               <div class="text-xs text-[var(--muted-foreground)] mt-1 tabular">${totalWins} won of ${totalBids} participated bids</div>
             </div>
             <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
               <div class="text-xs text-[var(--muted-foreground)]">Realized Govt. Revenue</div>
-              <div class="text-2xl font-semibold tabular text-[var(--foreground)] mt-1">${fmtCr(totalRev)}</div>
+              <div class="text-2xl font-semibold tabular text-[var(--foreground)] mt-1" data-count="${totalRev.toFixed(1)}" data-prefix="₹" data-suffix=" Cr" data-decimals="1">${fmtCr(totalRev)}</div>
               <div class="text-xs text-[var(--muted-foreground)] mt-1">Across 6 hardware categories</div>
             </div>
             <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
@@ -3348,7 +3529,7 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
                       <span class="tabular text-[var(--muted-foreground)]">${r.wins}/${r.bids} won (<strong class="text-[var(--foreground)]">${wr}%</strong>) · ${r.margin}% margin · ${fmtCr(r.rev)}</span>
                     </div>
                     <div class="h-2.5 rounded-full overflow-hidden surface-subtle">
-                      <div class="h-full rounded-full" style="width:${wr}%; background:${wr >= 40 ? 'var(--success)' : wr >= 25 ? 'var(--primary)' : 'var(--warning)'};"></div>
+                      <div class="bar-grow h-full rounded-full" style="--d:100ms; width:${wr}%; background:${wr >= 40 ? 'var(--success)' : wr >= 25 ? 'var(--primary)' : 'var(--warning)'};"></div>
                     </div>
                   </div>
                 `;
@@ -3403,7 +3584,128 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
     }
 
     // =========================================================================
-    // 14. MAIN RENDER DISPATCH
+    // 14. KINETIC TICKER, COUNT-UP COUNTERS, SCROLL PROGRESS & CMD+K PALETTE
+    // =========================================================================
+    let insightIdx = 0;
+    let tickerTimer = null;
+
+    function getInsightMessages(evals, blockedValue, urgentCount) {
+      const top = [...evals].sort((a, b) => b.priorityScore - a.priorityScore)[0];
+      return [
+        `Live scoring across 5 portals: GeM, CPPP, IREPS, State & Defence`,
+        `Top ranked match: ${top ? top.tender.bidNo + ' (' + top.priorityScore + ' pts, ' + top.winProb + '% win)' : 'Synced'}`,
+        blockedValue > 0 ? `₹${blockedValue.toFixed(1)} Cr locked by cert gaps — upgrade ISO 27001:2022 & EPR` : `All matched tenders unblocked for participation`,
+        `${urgentCount} tender${urgentCount === 1 ? '' : 's'} closing in ≤7 days — prioritize DSC & BOQ checks`
+      ];
+    }
+
+    function startHeroTicker() {
+      if (tickerTimer) clearInterval(tickerTimer);
+      tickerTimer = setInterval(() => {
+        const slot = document.getElementById('hero-ticker-slot');
+        if (!slot || state.activeTab !== 'overview') return;
+        insightIdx++;
+        const evals = getAllEvaluated();
+        const blocked = evals.filter(e => e.eligibility === 'Blocked').reduce((s, e) => s + e.tender.valueCr, 0);
+        const urgent = evals.filter(e => e.tender.daysLeft <= 7).length;
+        const msgs = getInsightMessages(evals, blocked, urgent);
+        slot.classList.remove('ticker-text');
+        void slot.offsetWidth;
+        slot.textContent = msgs[insightIdx % msgs.length];
+        slot.classList.add('ticker-text');
+      }, 3800);
+    }
+
+    function animateCounters() {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      document.querySelectorAll('[data-count]').forEach(el => {
+        const target = parseFloat(el.dataset.count);
+        if (Number.isNaN(target)) return;
+        const dec = Number(el.dataset.decimals || 0);
+        const prefix = el.dataset.prefix || '';
+        const suffix = el.dataset.suffix || '';
+        const dur = 520;
+        const start = performance.now();
+        const tick = (now) => {
+          const p = Math.min(1, (now - start) / dur);
+          const eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = prefix + (target * eased).toFixed(dec) + suffix;
+          if (p < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+    }
+
+    function buildCommandItems(query = '') {
+      const q = query.trim().toLowerCase();
+      const views = NAV_ITEMS.map(n => ({ group: 'Navigate', label: n.label, sub: `Switch to ${n.label}`, act: `closeModal(); switchTab('${n.id}');` }));
+      const actions = [
+        { group: 'Actions', label: 'Parse Raw RFP Notice', sub: 'Extract bid specs & certs from text', act: `closeModal(); openRfpParserModal();` },
+        { group: 'Actions', label: 'Edit OEM Business Profile', sub: 'YURATECH GLOBAL · CIN U72100MH2019PTC331014', act: `closeModal(); openProfileDrawer();` },
+        { group: 'Actions', label: 'Fetch / Re-Scan All Portals', sub: 'Re-score tenders against live profile', act: `closeModal(); triggerPortalScan();` },
+        { group: 'Actions', label: 'Export Executive Board Brief', sub: 'Print/PDF-ready HTML summary', act: `closeModal(); exportBoardBriefHTML();` },
+        { group: 'Actions', label: 'Export Pipeline CSV', sub: 'Download TenderOS_Pipeline.csv', act: `closeModal(); exportPipelineCSV();` }
+      ];
+      const tenders = TENDERS.map(t => ({
+        group: 'Tenders',
+        label: `${t.bidNo} — ${t.buyer}`,
+        sub: `${t.title} · ₹${t.valueCr} Cr`,
+        act: `closeModal(); openInStudio('${t.id}', 1);`
+      }));
+      return [...views, ...actions, ...tenders].filter(item => !q || `${item.label} ${item.sub} ${item.group}`.toLowerCase().includes(q)).slice(0, 14);
+    }
+
+    function renderCommandResults(q = '') {
+      const box = document.getElementById('cmdk-results');
+      if (!box) return;
+      const items = buildCommandItems(q);
+      if (!items.length) {
+        box.innerHTML = `<div class="p-6 text-center text-xs text-[var(--muted-foreground)]">No matching commands or tenders.</div>`;
+        return;
+      }
+      box.innerHTML = items.map(it => `
+        <button type="button" onclick="${it.act}" class="w-full text-left px-3.5 py-2.5 rounded-lg hover:bg-[var(--primary-soft)] transition-colors flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-xs font-semibold text-[var(--foreground)] truncate">${esc(it.label)}</div>
+            <div class="text-xs text-[var(--muted-foreground)] truncate">${esc(it.sub)}</div>
+          </div>
+          <span class="text-xs px-2 py-0.5 rounded soft-badge-muted shrink-0">${esc(it.group)}</span>
+        </button>
+      `).join('');
+    }
+
+    function openCommandPalette() {
+      openModal(
+        'Quick Command Palette',
+        `<div class="space-y-3">
+          <input id="cmdk-input" type="text" placeholder="Jump to any tender, SKU (YD100, YA100, YW100, YM100), view, or action..." oninput="renderCommandResults(this.value)" class="w-full px-3.5 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--foreground)] ring-focus" autofocus />
+          <div id="cmdk-results" class="max-h-72 overflow-y-auto space-y-1"></div>
+        </div>`,
+        `<span class="text-xs text-[var(--muted-foreground)]">Press <kbd class="kbd-chip">Esc</kbd> to close</span>`
+      );
+      renderCommandResults('');
+      setTimeout(() => document.getElementById('cmdk-input')?.focus(), 20);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openCommandPalette();
+      } else if (e.key === 'Escape') {
+        closeModal();
+        closeProfileDrawer();
+      }
+    });
+
+    window.addEventListener('scroll', () => {
+      const bar = document.getElementById('scroll-progress');
+      if (!bar) return;
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.width = h > 0 ? Math.min(100, (window.scrollY / h) * 100).toFixed(1) + '%' : '0%';
+    }, { passive: true });
+
+    // =========================================================================
+    // 15. MAIN RENDER DISPATCH
     // =========================================================================
     function renderMain() {
       const root = document.getElementById('main-content');
@@ -3413,6 +3715,8 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
       else if (state.activeTab === 'studio') root.innerHTML = renderStudio();
       else if (state.activeTab === 'certs') root.innerHTML = renderCerts();
       else if (state.activeTab === 'intel') root.innerHTML = renderIntel();
+      animateCounters();
+      if (state.activeTab === 'overview') startHeroTicker();
     }
 
     function renderAll() {
