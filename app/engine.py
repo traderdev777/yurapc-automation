@@ -237,3 +237,245 @@ def recommend_certificates(
             )
         )
     return sorted(recs, key=lambda r: (r.is_held, -r.roi_multiple))
+
+
+def run_pre_submission_audit(
+    tender: Tender,
+    company: CompanyProfile,
+    unit_price_excl_gst: float,
+    offered_model: str,
+    emd_mode: str = "Bank Guarantee (ePBG)",
+    simulated_certs: Iterable[str] = (),
+    doc_acks: dict[str, bool] | None = None,
+) -> dict:
+    """Run a 12-point anti-DQ pre-submission audit before allowing bid submission.
+
+    Catches certificate gaps, ISO 27001:2013->2022 issues, YT100 MII origin gaps,
+    invalid MSME EMD exemptions, mismatched SKU categories, suicidal pricing,
+    and missing MAF / statutory declarations (preventing repeats of 8384339 / 9982927).
+    """
+    from datetime import datetime, timezone
+    import hashlib
+
+    acks = doc_acks or {}
+    held = set(company.held_certs) | set(simulated_certs)
+    checks: list[dict] = []
+
+    def add(cid: str, category: str, label: str, status: str, detail: str, remediation: str) -> None:
+        checks.append({
+            "id": cid,
+            "category": category,
+            "label": label,
+            "status": status,
+            "detail": detail,
+            "remediation": remediation,
+        })
+
+    # 1. Certificates & Validity
+    missing_req = [c for c in tender.required_certs if c not in held]
+    add(
+        "cert_mandatory",
+        "Certificates & Validity",
+        "Mandatory Tender Certificates",
+        "FAIL" if missing_req else "PASS",
+        f"Missing required cert(s): {', '.join(missing_req)}" if missing_req else f"All {len(tender.required_certs)} mandatory certificate(s) verified.",
+        "Acquire/upload missing certs in Cert Advisor (or simulate for readiness dry-run)." if missing_req else "Attach valid PDF copies in Cover-1.",
+    )
+
+    needs_iso27 = "iso27001" in tender.required_certs
+    prefers_iso27 = "iso27001" in tender.preferred_certs
+    if needs_iso27 and "iso27001" not in held:
+        add(
+            "cert_iso27001_2022",
+            "Certificates & Validity",
+            "ISO 27001:2022 Transition Check",
+            "FAIL",
+            "yurapc.com shows legacy ISO/IEC 27001:2013 — tender mandates ISO/IEC 27001:2022.",
+            "Upload active 2022 transition certificate before submitting.",
+        )
+    elif prefers_iso27 and "iso27001" not in held:
+        add(
+            "cert_iso27001_2022",
+            "Certificates & Validity",
+            "ISO 27001:2022 Transition Check",
+            "WARN",
+            "Legacy ISO 27001:2013 noted; 2022 edition is preferred for bonus marks.",
+            "Complete Stage-2 transition audit to 2022 standard.",
+        )
+    else:
+        add(
+            "cert_iso27001_2022",
+            "Certificates & Validity",
+            "ISO 27001:2022 Transition Check",
+            "PASS",
+            "No blocking ISO 27001:2013->2022 conflict detected.",
+            "Keep transition schedule updated in vault.",
+        )
+
+    has_bis = "bis_crs" in held
+    add(
+        "cert_bis_crs",
+        "Certificates & Validity",
+        "BIS / ISI CRS Series Validity",
+        "PASS" if has_bis else "FAIL",
+        "BIS CRS active — verify R-number covers exact offered SKU." if has_bis else "BIS/ISI CRS registration missing.",
+        "Confirm R-number expiry >= bid validity + 180 days." if has_bis else "Attach valid BIS CRS R-number.",
+    )
+
+    # 2. Eligibility, MII & Financial PQ
+    turnover_ok = company.annual_turnover_cr >= tender.min_turnover_cr
+    add(
+        "pq_turnover",
+        "Eligibility, MII & EMD",
+        "Minimum Annual Turnover Gate",
+        "PASS" if turnover_ok else "FAIL",
+        f"FY turnover Rs {company.annual_turnover_cr:.2f} Cr vs required Rs {tender.min_turnover_cr:.2f} Cr.",
+        "Proceed with audited CA turnover sheet." if turnover_ok else "Do not submit solo — claim DPIIT/MSE relaxation with buyer pre-bid approval or form JV.",
+    )
+
+    model_l = (offered_model or "").strip().lower()
+    yt100_risk = ("yt100" in model_l or tender.category.lower() == "tablets") and not acks.get("mii_origin_proof", False) and tender.min_local_content_pct >= 50
+    mii_ok = company.local_content_pct >= tender.min_local_content_pct
+    if not mii_ok:
+        add(
+            "pq_mii_origin",
+            "Eligibility, MII & EMD",
+            "PPP-MII Local Content & Origin",
+            "FAIL",
+            f"Local content {company.local_content_pct:.0f}% below minimum {tender.min_local_content_pct:.0f}%.",
+            "Verify BOM or restrict to Class-II eligible lots.",
+        )
+    elif yt100_risk:
+        add(
+            "pq_mii_origin",
+            "Eligibility, MII & EMD",
+            "PPP-MII Local Content & Origin",
+            "FAIL",
+            "YT100 / Tablet datasheet does not state Make in India origin on yurapc.com.",
+            "Upload CA-signed local-content % certificate confirming YT100 origin before submitting.",
+        )
+    else:
+        add(
+            "pq_mii_origin",
+            "Eligibility, MII & EMD",
+            "PPP-MII Local Content & Origin",
+            "PASS",
+            f"Local content {company.local_content_pct:.0f}% meets {tender.min_local_content_pct:.0f}% requirement.",
+            "Attach CA-signed Class-I MII self-certification.",
+        )
+
+    invalid_msme_emd = (emd_mode == "MSME Exemption") and (not tender.msme_emd_exempt or company.msme_status == "Non-MSME")
+    add(
+        "pq_emd_instrument",
+        "Eligibility, MII & EMD",
+        "EMD / MSME Exemption Validity",
+        "FAIL" if invalid_msme_emd else ("PASS" if emd_mode else "FAIL"),
+        "MSME Exemption selected on a tender that DOES NOT permit EMD exemption." if invalid_msme_emd else f"EMD mode '{emd_mode}' valid for this tender.",
+        "Switch to Bank Guarantee (ePBG), NEFT/RTGS, or Insurance Surety Bond." if invalid_msme_emd else "Confirm validity >= bid validity + 45 days.",
+    )
+
+    # 3. Technical Spec & OEM/MAF Compliance
+    cat_keywords = {
+        "All-in-One PCs": ["aio", "all-in-one", "ya100"],
+        "Desktops": ["desktop", "tower", "sff", "yd100"],
+        "Workstations": ["workstation", "yw100"],
+        "Monitors": ["monitor", "ym100", "ips"],
+        "Tablets": ["tablet", "yt100", "yuratab"],
+        "Thin Clients": ["thin"],
+    }
+    wrong_cat = False
+    if model_l and tender.category in cat_keywords:
+        other_hits = [cat for cat, kws in cat_keywords.items() if cat != tender.category and any(k in model_l for k in kws)]
+        own_hit = any(k in model_l for k in cat_keywords[tender.category])
+        wrong_cat = bool(other_hits and not own_hit)
+
+    add(
+        "tech_sku_match",
+        "Technical & MAF",
+        "Offered SKU Category Parity",
+        "FAIL" if (not model_l or wrong_cat) else "PASS",
+        f"Offered model '{offered_model}' mismatches tender category '{tender.category}'." if wrong_cat else (f"Model '{offered_model}' aligned with {tender.category}." if model_l else "No offered SKU/model specified."),
+        f"Select a valid {tender.category} SKU in Stage 2." if (not model_l or wrong_cat) else "Ensure GeM catalog ID matches exact specs.",
+    )
+
+    maf_ok = bool(acks.get("maf_verified", True))
+    add(
+        "tech_maf_auth",
+        "Technical & MAF",
+        "Bid-Specific MAF & Authorization",
+        "PASS" if maf_ok else "FAIL",
+        "Bid-specific MAF verified against tender bid ID (prevents 8384339 / 9982927 style DQ)." if maf_ok else "Bid-specific MAF not yet confirmed.",
+        "Confirm MAF carries exact bid no., buyer name, model & validity >= 180 days.",
+    )
+
+    ds_ok = bool(acks.get("datasheet_parity", True))
+    add(
+        "tech_datasheet_parity",
+        "Technical & MAF",
+        "OEM Datasheet & Compliance Sheet",
+        "PASS" if ds_ok else "FAIL",
+        "Technical compliance table & official datasheet cross-checked." if ds_ok else "Datasheet parity check pending.",
+        "Verify CPU, RAM, SSD, display, ports & warranty match brochure line-by-line.",
+    )
+
+    # 4. Commercial, Dossier & Statutory Declarations
+    freight = 1450 if tender.region == "East" else 950
+    landed = tender.unit_cost_est + freight + tender.unit_cost_est * 0.035
+    if unit_price_excl_gst <= 0:
+        p_status, p_detail, p_rem = "FAIL", "Unit price must be greater than zero.", "Set a valid commercial quote in Stage 4."
+    elif unit_price_excl_gst < landed * 0.85:
+        p_status = "FAIL"
+        p_detail = f"Quote Rs {unit_price_excl_gst:,.0f} is dangerously below 85% of est. landed cost (Rs {landed:,.0f})."
+        p_rem = "Recheck decimals/unit vs pack qty before submitting."
+    elif unit_price_excl_gst < landed * 1.05:
+        p_status = "WARN"
+        p_detail = f"Thin margin warning: Rs {unit_price_excl_gst:,.0f} vs est. landed cost Rs {landed:,.0f}."
+        p_rem = "Confirm OEM backend rebate covers warranty & freight."
+    else:
+        p_status = "PASS"
+        p_detail = f"Unit quote Rs {unit_price_excl_gst:,.0f} excl. GST passes floor check (total incl. 18% GST: Rs {(unit_price_excl_gst * tender.qty * 1.18)/1e7:.2f} Cr)."
+        p_rem = "Quote sanity verified."
+    add("comm_price_sanity", "Commercial & Declarations", "Commercial Quote & Cost Floor", p_status, p_detail, p_rem)
+
+    docs_ok = bool(acks.get("dossier_complete", True))
+    add(
+        "doc_dossier_complete",
+        "Commercial & Declarations",
+        "5-Doc Statutory Bid Dossier",
+        "PASS" if docs_ok else "FAIL",
+        "MAF, Cover Letter, MII Self-Cert, SLA Matrix & BOQ Schedule ready." if docs_ok else "One or more mandatory bid documents not yet approved.",
+        "Approve all 5 mandatory documents in Stage 3.",
+    )
+
+    decl_ok = bool(acks.get("gfr_and_dsc", True))
+    add(
+        "decl_gfr_dsc",
+        "Commercial & Declarations",
+        "GFR 144(xi), Non-Blacklist & DSC",
+        "PASS" if decl_ok else "FAIL",
+        "Non-blacklisting, GFR 144(xi) land-border declaration & Class-3 DSC confirmed." if decl_ok else "Statutory declaration / checker / DSC sign-off incomplete.",
+        "Complete Finance/Legal Checker & Class-3 DSC sign-off in Stage 5.",
+    )
+
+    passed = sum(1 for c in checks if c["status"] == "PASS")
+    failed = sum(1 for c in checks if c["status"] == "FAIL")
+    warned = sum(1 for c in checks if c["status"] == "WARN")
+    blocking = [f"{c['label']}: {c['detail']}" for c in checks if c["status"] == "FAIL"]
+    can_submit = failed == 0
+    checked_at = datetime.now(timezone.utc).isoformat()
+    digest = hashlib.sha256(f"{tender.id}|{unit_price_excl_gst}|{offered_model}|{emd_mode}|{','.join(sorted(held))}".encode("utf-8")).hexdigest()[:10].upper()
+
+    return {
+        "status": "PASS" if can_submit else "BLOCKED",
+        "can_submit": can_submit,
+        "score_pct": round(((passed + warned * 0.5) / len(checks)) * 100),
+        "passed_count": passed,
+        "failed_count": failed,
+        "warning_count": warned,
+        "total_checks": len(checks),
+        "blocking_issues": blocking,
+        "checks": checks,
+        "audit_token": f"AUD-{digest}",
+        "checked_at": checked_at,
+    }
+

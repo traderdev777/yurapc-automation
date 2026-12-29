@@ -69,13 +69,33 @@ class TestHTTPServerIntegration(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertGreater(intel["overall_win_rate_pct"], 0)
 
+        # Anti-DQ gate MUST reject non-compliant tnd-03 (missing EPR, Monitor SKU on AIO bid, suicidal price) with 422
+        with self.assertRaises(urllib.error.HTTPError) as blocked_ctx:
+            self._req(
+                "POST",
+                "/api/tenders/tnd-03/submit",
+                {"unit_price_excl_gst": 12100, "offered_model": "YURAPC Monitor YM100 IPS"},
+            )
+        self.assertEqual(blocked_ctx.exception.code, 422)
+
+        # Pre-submit check & submit on compliant tnd-04 (YM100 IPS Monitor)
+        code, audit = self._req(
+            "POST",
+            "/api/tenders/tnd-04/pre-submit-check",
+            {"unit_price_excl_gst": 12100, "offered_model": "YURAPC Monitor YM100 IPS", "emd_mode": "MSME Exemption"},
+        )
+        self.assertEqual(code, 200)
+        self.assertTrue(audit["can_submit"])
+        self.assertEqual(audit["total_checks"], 12)
+
         code, receipt = self._req(
             "POST",
-            "/api/tenders/tnd-03/submit",
-            {"unit_price_excl_gst": 12100, "offered_model": "YURAPC Monitor YM100 IPS"},
+            "/api/tenders/tnd-04/submit",
+            {"unit_price_excl_gst": 12100, "offered_model": "YURAPC Monitor YM100 IPS", "emd_mode": "MSME Exemption"},
         )
         self.assertEqual(code, 200)
         self.assertTrue(receipt["ack_ref"].startswith("ACK-"))
+        self.assertTrue(receipt["audit_token"].startswith("AUD-"))
 
         code, subs = self._req("GET", "/api/submissions")
         self.assertEqual(code, 200)

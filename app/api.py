@@ -22,10 +22,24 @@ from app.company_profiler import (
 from app.connectors import ingest_all_portals
 from app.data import CERTIFICATES, DEFAULT_COMPANY
 from app.dossier import generate_bid_dossier
-from app.engine import evaluate_tender, rank_tenders, recommend_certificates
+from app.engine import (
+    evaluate_tender,
+    rank_tenders,
+    recommend_certificates,
+    run_pre_submission_audit,
+)
 from app.models import CompanyProfile, PriorityWeights
 from app.rfp_parser import parse_rfp_text
 from app.storage import TenderStore
+
+
+class PreSubmissionBlockedError(ValueError):
+    """Raised when the zero-DQ pre-submission verification gate blocks submission."""
+
+    def __init__(self, audit: dict[str, Any]) -> None:
+        self.audit = audit
+        summary = "; ".join(audit["blocking_issues"][:3]) or "Pre-submission check failed"
+        super().__init__(f"Pre-submission anti-DQ gate BLOCKED bid: {summary}")
 
 
 class TenderOSService:
@@ -156,23 +170,63 @@ class TenderOSService:
         docs = generate_bid_dossier(tender, profile, unit_price_excl_gst, offered_model, emd_mode)
         return {"tender_id": tender.id, "bid_no": tender.bid_no, "documents": docs}
 
+    def pre_submit_check(
+        self,
+        tender_id: str,
+        unit_price_excl_gst: float,
+        offered_model: str,
+        emd_mode: str = "Bank Guarantee (ePBG)",
+        simulated_certs: list[str] | None = None,
+        doc_acks: dict[str, bool] | None = None,
+    ) -> dict[str, Any]:
+        profile = self.get_profile()
+        tender = next((t for t in ingest_all_portals(profile) if t.id == tender_id), None)
+        if tender is None:
+            raise KeyError(f"Tender not found: {tender_id}")
+        return run_pre_submission_audit(
+            tender,
+            profile,
+            unit_price_excl_gst,
+            offered_model,
+            emd_mode,
+            simulated_certs or [],
+            doc_acks,
+        )
+
     def submit_bid(
         self,
         tender_id: str,
         unit_price_excl_gst: float,
         offered_model: str,
         emd_mode: str = "Bank Guarantee (ePBG)",
+        simulated_certs: list[str] | None = None,
+        doc_acks: dict[str, bool] | None = None,
     ) -> dict[str, Any]:
         profile = self.get_profile()
         tender = next((t for t in ingest_all_portals(profile) if t.id == tender_id), None)
         if tender is None:
             raise KeyError(f"Tender not found: {tender_id}")
+        audit = run_pre_submission_audit(
+            tender,
+            profile,
+            unit_price_excl_gst,
+            offered_model,
+            emd_mode,
+            simulated_certs or [],
+            doc_acks,
+        )
+        if not audit["can_submit"]:
+            raise PreSubmissionBlockedError(audit)
         docs = generate_bid_dossier(tender, profile, unit_price_excl_gst, offered_model, emd_mode)
         ack_ref = f"ACK-{tender.portal[:3].upper()}-2026-{random.randint(100000, 999999)}"
         total_incl_gst = round(unit_price_excl_gst * tender.qty * 1.18, 2)
-        return self.store.record_submission(
+        receipt = self.store.record_submission(
             ack_ref, tender.id, tender.bid_no, unit_price_excl_gst, total_incl_gst, emd_mode, docs
         )
+        receipt["audit_token"] = audit["audit_token"]
+        receipt["audit_passed_count"] = audit["passed_count"]
+        receipt["audit_total_checks"] = audit["total_checks"]
+        return receipt
 
 
 def create_fastapi_app(db_path: str | Path = "tenderos.db"):
@@ -180,7 +234,7 @@ def create_fastapi_app(db_path: str | Path = "tenderos.db"):
     import os
     from fastapi import FastAPI, HTTPException
 
-    app = FastAPI(title="TenderOS API", version="1.4.0")
+    app = FastAPI(title="TenderOS API", version="1.5.0")
     svc = TenderOSService(os.getenv("TENDEROS_DB_PATH", str(db_path)))
 
     @app.get("/api/health")
@@ -222,6 +276,20 @@ def create_fastapi_app(db_path: str | Path = "tenderos.db"):
     def optimal_price(tender_id: str) -> dict[str, Any]:
         try:
             return svc.get_optimal_price(tender_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.post("/api/tenders/{tender_id}/pre-submit-check")
+    def pre_submit_check(tender_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        try:
+            return svc.pre_submit_check(
+                tender_id,
+                float(payload["unit_price_excl_gst"]),
+                str(payload.get("offered_model", "")),
+                str(payload.get("emd_mode", "Bank Guarantee (ePBG)")),
+                payload.get("simulated_certs"),
+                payload.get("doc_acks"),
+            )
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -276,9 +344,13 @@ def create_fastapi_app(db_path: str | Path = "tenderos.db"):
             return svc.submit_bid(
                 tender_id,
                 float(payload["unit_price_excl_gst"]),
-                str(payload.get("offered_model", "Apex OEM SKU")),
+                str(payload.get("offered_model", "")),
                 str(payload.get("emd_mode", "Bank Guarantee (ePBG)")),
+                payload.get("simulated_certs"),
+                payload.get("doc_acks"),
             )
+        except PreSubmissionBlockedError as exc:
+            raise HTTPException(status_code=422, detail={"error": str(exc), "audit": exc.audit}) from exc
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 

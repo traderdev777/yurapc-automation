@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from app.api import TenderOSService
+from app.api import PreSubmissionBlockedError, TenderOSService
 
 WEB_INDEX_PATH = Path(__file__).resolve().parent.parent / "web" / "index.html"
 
@@ -114,14 +114,39 @@ def build_handler(service: TenderOSService):
                 elif path.startswith("/api/tenders/") and path.endswith("/optimal-price"):
                     tid = path.split("/")[3]
                     self._send_json(200, service.get_optimal_price(tid))
+                elif path.startswith("/api/tenders/") and path.endswith("/pre-submit-check"):
+                    tid = path.split("/")[3]
+                    self._send_json(
+                        200,
+                        service.pre_submit_check(
+                            tid,
+                            float(body["unit_price_excl_gst"]),
+                            body.get("offered_model", ""),
+                            body.get("emd_mode", "Bank Guarantee (ePBG)"),
+                            body.get("simulated_certs"),
+                            body.get("doc_acks"),
+                        ),
+                    )
                 elif path.startswith("/api/tenders/") and path.endswith("/dossier"):
                     tid = path.split("/")[3]
                     self._send_json(200, service.build_dossier(tid, float(body["unit_price_excl_gst"]), body.get("offered_model", "Apex SKU"), body.get("emd_mode", "Bank Guarantee (ePBG)")))
                 elif path.startswith("/api/tenders/") and path.endswith("/submit"):
                     tid = path.split("/")[3]
-                    self._send_json(200, service.submit_bid(tid, float(body["unit_price_excl_gst"]), body.get("offered_model", "Apex SKU"), body.get("emd_mode", "Bank Guarantee (ePBG)")))
+                    self._send_json(
+                        200,
+                        service.submit_bid(
+                            tid,
+                            float(body["unit_price_excl_gst"]),
+                            body.get("offered_model", ""),
+                            body.get("emd_mode", "Bank Guarantee (ePBG)"),
+                            body.get("simulated_certs"),
+                            body.get("doc_acks"),
+                        ),
+                    )
                 else:
                     self._send_json(404, {"error": f"Unknown endpoint: {path}"})
+            except PreSubmissionBlockedError as exc:
+                self._send_json(422, {"error": str(exc), "audit": exc.audit})
             except (KeyError, ValueError) as exc:
                 self._send_json(400, {"error": str(exc)})
 

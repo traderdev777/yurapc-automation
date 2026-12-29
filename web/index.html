@@ -1051,11 +1051,24 @@
           emdMode: state.company.msmeStatus !== 'Non-MSME' && tender.msmeEmdExempt ? 'MSME Exemption' : 'Bank Guarantee (ePBG)',
           dscSigned: false,
           checkerApproved: false,
+          antiDqAcks: {
+            mafVerified: false,
+            datasheetParity: false,
+            miiOriginProof: false,
+            gfrNonBlacklist: false,
+            cleanPdfSigned: false
+          },
+          preSubmitAudit: null,
           submittedRef: null,
           submittedAt: null
         };
       }
-      return state.bidWorkflows[tender.id];
+      const wf = state.bidWorkflows[tender.id];
+      if (!wf.antiDqAcks) {
+        wf.antiDqAcks = { mafVerified: false, datasheetParity: false, miiOriginProof: false, gfrNonBlacklist: false, cleanPdfSigned: false };
+      }
+      if (wf.preSubmitAudit === undefined) wf.preSubmitAudit = null;
+      return wf;
     }
 
     // =========================================================================
@@ -2320,6 +2333,7 @@
         `Total Bid Value (incl. 18% GST): ${fmtINR(wf.unitPrice * tender.qty * 1.18)}`,
         `Estimated Win Probability: ${ev.winProb}%`,
         `EMD Mode: ${wf.emdMode}`,
+        `Zero-DQ Pre-Submission Gate: ${wf.submittedAuditToken ? 'VERIFIED ' + wf.submittedAuditToken + ' (' + wf.submittedAuditSummary + ')' : (wf.preSubmitAudit ? wf.preSubmitAudit.status + ' ' + wf.preSubmitAudit.token + ' (' + wf.preSubmitAudit.passedCount + '/12)' : 'NOT YET RUN — Complete Stage 6 Re-Check')}`,
         ``,
         ...Object.values(wf.docs).map(d => `\n--- ${d.title.toUpperCase()} ---\n${d.content || '[Pending Draft]'}\n`)
       ];
@@ -2392,16 +2406,309 @@
       `;
     }
 
+    let auditScanningTenderId = null;
+
+    function computeBidFingerprint(t, wf) {
+      const certs = Array.from(effectiveCertSet()).sort().join(',');
+      const docs = Object.keys(wf.docs).sort().map(k => `${k}:${wf.docs[k].approved ? 1 : 0}`).join(',');
+      const acks = wf.antiDqAcks || {};
+      const ackStr = ['mafVerified', 'datasheetParity', 'miiOriginProof', 'gfrNonBlacklist', 'cleanPdfSigned'].map(k => `${k}:${acks[k] ? 1 : 0}`).join(',');
+      return [
+        t.id, wf.skuId, wf.unitPrice, wf.emdMode,
+        wf.checkerApproved ? 1 : 0, wf.dscSigned ? 1 : 0,
+        state.company.annualTurnoverCr, state.company.localContentPct, state.company.msmeStatus,
+        certs, docs, ackStr
+      ].join('|');
+    }
+
+    function shortAuditToken(fp) {
+      let h = 2166136261;
+      for (let i = 0; i < fp.length; i++) {
+        h ^= fp.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return 'AUD-' + (h >>> 0).toString(16).toUpperCase().padStart(8, '0');
+    }
+
+    function evaluatePreSubmissionAudit(t, wf) {
+      const held = effectiveCertSet();
+      const sku = getSkuById(wf.skuId);
+      const acks = wf.antiDqAcks || {};
+      const checks = [];
+      const add = (id, category, label, status, detail, remediation, fixAction = null, fixLabel = null) => {
+        checks.push({ id, category, label, status, detail, remediation, fixAction, fixLabel });
+      };
+
+      // 1. Certificates & Validity
+      const missingReq = (t.requiredCerts || []).filter(cid => !held.has(cid));
+      const missingNames = missingReq.map(cid => (getCertById(cid)?.code || cid)).join(', ');
+      add(
+        'cert_mandatory',
+        'Certificates & Validity',
+        'Mandatory Tender Certificates',
+        missingReq.length ? 'FAIL' : 'PASS',
+        missingReq.length ? `Missing required cert(s): ${missingNames}.` : `All ${(t.requiredCerts || []).length} mandatory certificate(s) verified active/simulated.`,
+        missingReq.length ? 'Acquire or attach missing certificate(s) in Cover-1 — submitting now guarantees technical DQ.' : 'Verify PDF expiry covers bid validity + 180 days.',
+        missingReq.length ? "switchTab('certs')" : null,
+        missingReq.length ? 'Open Cert Advisor →' : null
+      );
+
+      const reqIso27 = (t.requiredCerts || []).includes('iso27001');
+      const prefIso27 = (t.preferredCerts || []).includes('iso27001');
+      if (reqIso27 && !held.has('iso27001')) {
+        add(
+          'cert_iso27001',
+          'Certificates & Validity',
+          'ISO 27001:2022 Transition Check',
+          'FAIL',
+          'yurapc.com shows legacy ISO/IEC 27001:2013 — tender mandates ISO/IEC 27001:2022.',
+          'Complete Stage-2 transition audit and upload the 2022 certificate.',
+          "switchTab('certs')",
+          'Upgrade in Cert Advisor →'
+        );
+      } else if (prefIso27 && !held.has('iso27001')) {
+        add(
+          'cert_iso27001',
+          'Certificates & Validity',
+          'ISO 27001:2022 Transition Check',
+          'WARN',
+          'Legacy ISO 27001:2013 noted; 2022 edition recommended for full technical score.',
+          'Schedule 2022 transition audit before banking/defence bids.'
+        );
+      } else {
+        add(
+          'cert_iso27001',
+          'Certificates & Validity',
+          'ISO 27001:2022 Transition Check',
+          'PASS',
+          'No blocking ISO 27001:2013 → 2022 conflict detected for this tender.',
+          'Maintain updated certificate in GeM vault.'
+        );
+      }
+
+      const hasBis = held.has('bis_crs');
+      add(
+        'cert_bis_crs',
+        'Certificates & Validity',
+        'BIS / ISI CRS Series Validity',
+        hasBis ? 'PASS' : 'FAIL',
+        hasBis ? `BIS CRS active — confirm R-number covers ${sku.model || sku.name}.` : 'BIS/ISI CRS registration missing.',
+        hasBis ? 'Cross-check exact model suffix on CRS certificate.' : 'Upload valid BIS R-number before bidding.',
+        !hasBis ? "switchTab('certs')" : null,
+        !hasBis ? 'Open Cert Advisor →' : null
+      );
+
+      // 2. Eligibility, MII & EMD
+      const turnOk = state.company.annualTurnoverCr >= t.minTurnoverCr;
+      add(
+        'pq_turnover',
+        'Eligibility, MII & EMD',
+        'Minimum Annual Turnover Gate',
+        turnOk ? 'PASS' : 'FAIL',
+        `Company FY turnover ₹${state.company.annualTurnoverCr} Cr vs required ₹${t.minTurnoverCr} Cr.`,
+        turnOk ? 'Attach CA-certified audited turnover sheets.' : 'Do NOT bid solo — obtain buyer-approved DPIIT/MSE turnover relaxation or form JV.',
+        !turnOk ? 'setStudioStage(1)' : null,
+        !turnOk ? 'Review Stage 1 →' : null
+      );
+
+      const isTabletRisk = (String(sku.id || '').includes('yt100') || String(t.category || '').toLowerCase() === 'tablets') && t.minLocalContentPct >= 50;
+      const miiOk = state.company.localContentPct >= t.minLocalContentPct;
+      if (!miiOk) {
+        add(
+          'pq_mii_origin',
+          'Eligibility, MII & EMD',
+          'PPP-MII Local Content & Origin',
+          'FAIL',
+          `Local content ${state.company.localContentPct}% is below required ${t.minLocalContentPct}%.`,
+          'Re-verify BOM local content or skip Class-I exclusive lot.',
+          'setStudioStage(1)',
+          'Review Stage 1 →'
+        );
+      } else if (isTabletRisk && !acks.miiOriginProof) {
+        add(
+          'pq_mii_origin',
+          'Eligibility, MII & EMD',
+          'PPP-MII Local Content & Origin',
+          'FAIL',
+          'YT100 / Tablet datasheet does not state Make in India origin on yurapc.com.',
+          'Confirm CA-signed local-content % origin proof checkbox below before submitting.'
+        );
+      } else {
+        add(
+          'pq_mii_origin',
+          'Eligibility, MII & EMD',
+          'PPP-MII Local Content & Origin',
+          'PASS',
+          `Local content ${state.company.localContentPct}% satisfies ${t.minLocalContentPct}% threshold${isTabletRisk ? ' (origin proof confirmed)' : ''}.`,
+          'Attach CA-signed Class-I MII self-certification in Cover-1.'
+        );
+      }
+
+      const invalidMsmeEmd = (wf.emdMode === 'MSME Exemption') && (!t.msmeEmdExempt || state.company.msmeStatus === 'Non-MSME');
+      add(
+        'pq_emd_instrument',
+        'Eligibility, MII & EMD',
+        'EMD / MSME Exemption Validity',
+        invalidMsmeEmd ? 'FAIL' : 'PASS',
+        invalidMsmeEmd ? 'MSME Exemption selected, but this tender strictly requires EMD deposit/ePBG.' : `Selected EMD instrument "${wf.emdMode}" is valid for this tender.`,
+        invalidMsmeEmd ? 'Switch to Bank Guarantee (ePBG), NEFT/RTGS, or Surety Bond in Stage 5.' : 'Verify validity >= bid validity + 45 days.',
+        invalidMsmeEmd ? 'setStudioStage(5)' : null,
+        invalidMsmeEmd ? 'Fix EMD in Stage 5 →' : null
+      );
+
+      // 3. Technical & MAF
+      const skuCatMatch = sku.category === t.category;
+      add(
+        'tech_sku_match',
+        'Technical & MAF',
+        'Offered SKU Category Parity',
+        skuCatMatch ? 'PASS' : 'FAIL',
+        skuCatMatch ? `${sku.name} matches tender category "${t.category}".` : `SKU "${sku.name}" (${sku.category}) mismatches tender category "${t.category}".`,
+        skuCatMatch ? 'Confirm GeM catalog product ID matches RFP spec sheet.' : `Switch to a matching ${t.category} SKU in Stage 2.`,
+        !skuCatMatch ? 'setStudioStage(2)' : null,
+        !skuCatMatch ? 'Fix SKU in Stage 2 →' : null
+      );
+
+      add(
+        'tech_maf_auth',
+        'Technical & MAF',
+        'Bid-Specific MAF & Authorization',
+        acks.mafVerified ? 'PASS' : 'FAIL',
+        acks.mafVerified ? `Bid-specific MAF confirmed for ${t.bidNo} (anti-DQ guard vs 8384339 / 9982927).` : 'Bid-specific MAF with exact tender number & validity not yet confirmed.',
+        'Tick "Bid-Specific MAF Verified" below after checking bid number, buyer name & date.'
+      );
+
+      add(
+        'tech_datasheet_parity',
+        'Technical & MAF',
+        'OEM Datasheet & Compliance Sheet',
+        acks.datasheetParity ? 'PASS' : 'FAIL',
+        acks.datasheetParity ? 'Line-by-line datasheet parity verified (CPU/RAM/SSD/Display/Ports).' : 'Official datasheet vs RFP compliance sheet check pending.',
+        'Tick "Datasheet Parity Verified" below after checking brochure against BOQ.'
+      );
+
+      // 4. Commercial, Dossier & Declarations
+      const landed = t.unitCostEst + (wf.freightPerUnit || 0) + t.unitCostEst * ((wf.warrantyReservePct || 3.5) / 100);
+      let pStatus = 'PASS', pDetail = `Unit quote ${fmtINR(wf.unitPrice)} excl. GST clears floor check (${fmtCr((wf.unitPrice * t.qty * 1.18) / 1e7)} incl. GST).`, pRem = 'Quote verified for commercial upload.';
+      if (!wf.unitPrice || wf.unitPrice <= 0) {
+        pStatus = 'FAIL'; pDetail = 'Unit price must be greater than ₹0.'; pRem = 'Set commercial unit price in Stage 4.';
+      } else if (wf.unitPrice < landed * 0.85) {
+        pStatus = 'FAIL'; pDetail = `Quote ${fmtINR(wf.unitPrice)} is below 85% of landed cost (${fmtINR(landed)}) — decimal/abnormally-low bid trap!`; pRem = 'Correct unit quote in Stage 4 before submitting.';
+      } else if (wf.unitPrice < landed * 1.05) {
+        pStatus = 'WARN'; pDetail = `Thin margin alert: ${fmtINR(wf.unitPrice)} vs est. landed cost ${fmtINR(landed)}.`; pRem = 'Verify OEM backend rebate covers freight & SLA.';
+      }
+      add('comm_price_sanity', 'Commercial & Declarations', 'Commercial Quote & Cost Floor', pStatus, pDetail, pRem, pStatus === 'FAIL' ? 'setStudioStage(4)' : null, pStatus === 'FAIL' ? 'Fix Price in Stage 4 →' : null);
+
+      const approvedDocs = Object.values(wf.docs).filter(d => d.approved).length;
+      add(
+        'doc_dossier_complete',
+        'Commercial & Declarations',
+        '5-Doc Statutory Bid Dossier',
+        approvedDocs === 5 ? 'PASS' : 'FAIL',
+        `${approvedDocs} / 5 mandatory bid documents approved.`,
+        approvedDocs === 5 ? 'All 5 PDFs ready (MAF, Cover, MII, SLA, BOQ).' : 'Generate and approve all 5 mandatory docs in Stage 3.',
+        approvedDocs < 5 ? 'setStudioStage(3)' : null,
+        approvedDocs < 5 ? 'Complete Stage 3 →' : null
+      );
+
+      const declOk = Boolean(wf.checkerApproved && wf.dscSigned && acks.gfrNonBlacklist && acks.cleanPdfSigned);
+      add(
+        'decl_gfr_dsc',
+        'Commercial & Declarations',
+        'GFR 144(xi), Non-Blacklist, PDF & DSC',
+        declOk ? 'PASS' : 'FAIL',
+        declOk ? 'Checker, Class-3 DSC, GFR 144(xi), non-blacklisting & clean PDF verified.' : 'Pending checker/DSC (Stage 5) or GFR/PDF confirmations below.',
+        declOk ? 'Digital packet signed & tamper-checked.' : 'Complete Stage 5 sign-offs and confirm statutory checkboxes below.',
+        !(wf.checkerApproved && wf.dscSigned) ? 'setStudioStage(5)' : null,
+        !(wf.checkerApproved && wf.dscSigned) ? 'Sign Off in Stage 5 →' : null
+      );
+
+      const passed = checks.filter(c => c.status === 'PASS').length;
+      const failed = checks.filter(c => c.status === 'FAIL').length;
+      const warned = checks.filter(c => c.status === 'WARN').length;
+      const fingerprint = computeBidFingerprint(t, wf);
+      const saved = wf.preSubmitAudit;
+      const isFresh = Boolean(saved && saved.fingerprint === fingerprint);
+      const canSubmit = failed === 0 && isFresh && saved.status === 'PASS';
+
+      return {
+        checks,
+        passedCount: passed,
+        failedCount: failed,
+        warningCount: warned,
+        totalChecks: checks.length,
+        scorePct: Math.round(((passed + warned * 0.5) / checks.length) * 100),
+        fingerprint,
+        token: shortAuditToken(fingerprint),
+        isFresh,
+        allPassing: failed === 0,
+        canSubmit,
+        isTabletRisk
+      };
+    }
+
+    function toggleAntiDqAck(tenderId, key, val) {
+      const t = TENDERS.find(x => x.id === tenderId);
+      if (!t) return;
+      const wf = getWorkflow(t);
+      wf.antiDqAcks[key] = Boolean(val);
+      wf.preSubmitAudit = null; // Force fresh re-check after any confirmation change
+      saveState();
+      renderMain();
+    }
+
+    function runPreSubmissionRecheck(tenderId) {
+      const t = TENDERS.find(x => x.id === tenderId);
+      if (!t) return;
+      const wf = getWorkflow(t);
+      auditScanningTenderId = tenderId;
+      renderMain();
+      const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const delay = reduceMotion ? 60 : 620;
+      setTimeout(() => {
+        auditScanningTenderId = null;
+        const result = evaluatePreSubmissionAudit(t, wf);
+        wf.preSubmitAudit = {
+          fingerprint: result.fingerprint,
+          token: result.token,
+          status: result.failedCount === 0 ? 'PASS' : 'BLOCKED',
+          passedCount: result.passedCount,
+          failedCount: result.failedCount,
+          warningCount: result.warningCount,
+          scorePct: result.scorePct,
+          checkedAt: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+        };
+        saveState();
+        renderMain();
+        if (result.failedCount === 0) {
+          toast(`Pre-Submission Re-Check PASSED (${result.passedCount}/${result.totalChecks}) — Cleared to Submit!`, 'success');
+        } else {
+          toast(`Re-Check BLOCKED submission: fix ${result.failedCount} blocking issue(s) to prevent technical DQ.`, 'warning');
+        }
+      }, delay);
+    }
+
     function submitBidSimulation(tenderId) {
       const tender = TENDERS.find(t => t.id === tenderId);
       const wf = getWorkflow(tender);
+      const audit = evaluatePreSubmissionAudit(tender, wf);
+      if (!audit.allPassing) {
+        toast(`Submission BLOCKED: ${audit.failedCount} anti-DQ check(s) failing. Fix issues first.`, 'warning');
+        return;
+      }
+      if (!audit.isFresh) {
+        toast('Run Full Pre-Submission Re-Check after your latest changes before submitting.', 'warning');
+        return;
+      }
       const refNum = `ACK-${tender.portal.replace(/\s+/g,'').slice(0,3).toUpperCase()}-2026-${Math.floor(100000 + Math.random()*899999)}`;
       wf.status = 'Submitted';
       wf.submittedRef = refNum;
+      wf.submittedAuditToken = wf.preSubmitAudit.token;
+      wf.submittedAuditSummary = `${audit.passedCount}/${audit.totalChecks} Passed · ${audit.warningCount} Warn`;
       wf.submittedAt = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
-      state.activityLog.unshift({ time: 'Now', portal: tender.portal, text: `Submitted bid ${tender.bidNo} (Ref: ${refNum})` });
+      state.activityLog.unshift({ time: 'Now', portal: tender.portal, text: `Submitted Zero-DQ verified bid ${tender.bidNo} (${wf.submittedAuditToken}, Ref: ${refNum})` });
       saveState();
-      toast(`Bid successfully submitted! Ref: ${refNum}`, 'success');
+      toast(`Zero-DQ verified bid submitted! Ref: ${refNum} (${wf.submittedAuditToken})`, 'success');
       renderMain();
     }
 
@@ -2714,19 +3021,27 @@
           </div>
         `;
       } else {
-        const readyToSubmit = ev.readinessPct >= 75;
+        const audit = evaluatePreSubmissionAudit(t, wf);
+        const isScanning = auditScanningTenderId === t.id;
+        const gateStatus = isScanning ? 'SCANNING' : audit.canSubmit ? 'PASSED' : audit.allPassing ? 'RECHECK' : 'BLOCKED';
+        const statusCls = gateStatus === 'PASSED' ? 'soft-badge-success' : gateStatus === 'RECHECK' || gateStatus === 'SCANNING' ? 'soft-badge-warning' : 'soft-badge-error';
+        const statusLabel = gateStatus === 'PASSED' ? 'PASSED — Cleared to Submit' : gateStatus === 'SCANNING' ? 'Running 12-Point Re-Check…' : gateStatus === 'RECHECK' ? 'Run Re-Check to Unlock' : `BLOCKED (${audit.failedCount} Issue${audit.failedCount===1?'':'s'})`;
+        const categories = [...new Set(audit.checks.map(c => c.category))];
+        const acks = wf.antiDqAcks || {};
         stageHtml = (wf.status === 'Submitted' || wf.status === 'Won' || wf.status === 'Lost') ? `
           <div class="p-6 rounded-xl border border-[var(--border)] surface-subtle text-center space-y-3">
             <div class="w-12 h-12 rounded-full mx-auto flex items-center justify-center ${wf.status==='Lost'?'soft-badge-error':'soft-badge-success'}">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12 5 5L20 7"/></svg>
             </div>
-            <h3 class="text-base font-semibold text-[var(--foreground)]">${wf.status === 'Won' ? 'Contract Won!' : wf.status === 'Lost' ? 'Bid Outcome: Lost' : 'Bid Submitted Successfully'}</h3>
-            <p class="text-xs text-[var(--muted-foreground)] max-w-md mx-auto">Simulated ${esc(t.portal)} portal acknowledgement logged into your YURAPC Bid Vault. Update the final award outcome below.</p>
+            <h3 class="text-base font-semibold text-[var(--foreground)]">${wf.status === 'Won' ? 'Contract Won!' : wf.status === 'Lost' ? 'Bid Outcome: Lost' : 'Zero-DQ Verified Bid Submitted'}</h3>
+            <p class="text-xs text-[var(--muted-foreground)] max-w-md mx-auto">Simulated ${esc(t.portal)} portal acknowledgement logged after passing pre-submission verification. Update the final award outcome below.</p>
             <div class="inline-flex flex-wrap items-center justify-center gap-4 px-4 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs tabular">
               <span>Ref: <strong class="font-mono text-[var(--foreground)]">${esc(wf.submittedRef)}</strong></span>
+              ${wf.submittedAuditToken ? `<span>Audit: <strong class="font-mono text-[var(--success)]">${esc(wf.submittedAuditToken)}</strong></span>` : ''}
               <span>Time: <strong>${esc(wf.submittedAt)}</strong></span>
               <span>Total: <strong>${fmtCr((wf.unitPrice * t.qty * 1.18) / 1e7)}</strong></span>
             </div>
+            ${wf.submittedAuditSummary ? `<div class="text-xs text-[var(--success)] font-medium">Pre-Submission Gate: ${esc(wf.submittedAuditSummary)}</div>` : ''}
             <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
               ${['Submitted', 'Won', 'Lost'].map(st => `
                 <button onclick="setBidOutcome('${t.id}', '${st}')" class="px-3 py-1 rounded-md border text-xs font-medium transition-colors ${wf.status===st ? (st==='Won'?'soft-badge-success':st==='Lost'?'soft-badge-error':'soft-badge-primary') : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]'}">${st}</button>
@@ -2739,27 +3054,108 @@
           </div>
         ` : `
           <div class="space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <!-- Header & Gate Status -->
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div>
-                <h3 class="text-sm font-semibold text-[var(--foreground)]">Stage 6: Final Pre-Flight Validation & Submission</h3>
-                <p class="text-xs text-[var(--muted-foreground)]">Verify readiness gate before transmitting packet to ${esc(t.portal)}</p>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-sm font-semibold text-[var(--foreground)]">Stage 6: Zero-DQ Pre-Submission Verification Gate</h3>
+                  <span class="px-2 py-0.5 rounded text-xs font-semibold ${statusCls}">${statusLabel}</span>
+                </div>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Submission is strictly locked until all 12 anti-DQ checks pass and are re-verified against your current SKU, price, certs &amp; docs.</p>
               </div>
-              <span class="text-xl font-semibold tabular ${readyToSubmit ? 'text-[var(--success)]' : 'text-[var(--warning)]'}">${ev.readinessPct}% Ready</span>
+              <div class="text-left sm:text-right shrink-0">
+                <div class="text-xl font-semibold tabular ${audit.canSubmit ? 'text-[var(--success)]' : audit.allPassing ? 'text-[var(--warning)]' : 'text-[var(--error)]'}">${audit.passedCount} / ${audit.totalChecks} Passed</div>
+                <div class="text-xs text-[var(--muted-foreground)] tabular">${audit.warningCount} warning(s) · ${audit.failedCount} blocking</div>
+              </div>
             </div>
+
+            <!-- Anti-DQ Lesson Banner -->
+            <div class="p-3 rounded-lg border border-[var(--border)] surface-subtle flex flex-wrap items-start justify-between gap-2 text-xs">
+              <div class="text-[var(--foreground)]">
+                <strong>Zero-DQ Guard Active:</strong> Prevents technical disqualifications like public GeM bids <span class="font-mono">8384339</span> &amp; <span class="font-mono">9982927</span> (MAF/compliance gaps), legacy <span class="font-mono">ISO 27001:2013</span> uploads, missing <span class="font-mono">CPCB EPR</span>, and invalid <span class="font-mono">MSME EMD</span> claims.
+              </div>
+              ${wf.preSubmitAudit && audit.isFresh ? `<span class="font-mono text-[var(--muted-foreground)] shrink-0">${esc(wf.preSubmitAudit.token)} · ${esc(wf.preSubmitAudit.checkedAt)}</span>` : `<span class="text-[var(--warning)] font-medium shrink-0">${wf.preSubmitAudit ? 'Edited since last check — re-check required' : 'Not yet verified'}</span>`}
+            </div>
+
+            <!-- Progress Bar -->
             <div class="h-2.5 rounded-full overflow-hidden surface-subtle">
-              <div class="h-full rounded-full transition-all" style="width:${ev.readinessPct}%; background:${readyToSubmit ? 'var(--success)' : 'var(--warning)'};"></div>
+              <div class="h-full rounded-full transition-all duration-300" style="width:${audit.scorePct}%; background:${audit.canSubmit ? 'var(--success)' : audit.allPassing ? 'var(--warning)' : 'var(--error)'};"></div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div class="p-3 rounded-lg border border-[var(--border)] flex justify-between"><span>Mandatory Documents Approved</span><span class="font-semibold tabular">${Object.values(wf.docs).filter(d=>d.approved).length} / 5</span></div>
-              <div class="p-3 rounded-lg border border-[var(--border)] flex justify-between"><span>Pre-Qualification Checklist</span><span class="font-semibold tabular">${Object.values(wf.checkedPQ).filter(Boolean).length} / 5</span></div>
-              <div class="p-3 rounded-lg border border-[var(--border)] flex justify-between"><span>Checker & Class-3 DSC</span><span class="font-semibold">${wf.checkerApproved && wf.dscSigned ? 'Complete' : 'Pending'}</span></div>
-              <div class="p-3 rounded-lg border border-[var(--border)] flex justify-between"><span>Commercial Quote (incl. GST)</span><span class="font-semibold tabular">${fmtCr((wf.unitPrice * t.qty * 1.18) / 1e7)}</span></div>
+
+            <!-- 12-Point Grouped Audit Checklist -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              ${categories.map(cat => {
+                const items = audit.checks.filter(c => c.category === cat);
+                const catFails = items.filter(c => c.status === 'FAIL').length;
+                return `
+                  <div class="rounded-xl border border-[var(--border)] overflow-hidden">
+                    <div class="px-3.5 py-2 surface-subtle border-b border-[var(--border)] flex items-center justify-between text-xs">
+                      <span class="font-semibold text-[var(--foreground)]">${esc(cat)}</span>
+                      <span class="font-semibold ${catFails ? 'text-[var(--error)]' : 'text-[var(--success)]'}">${catFails ? `${catFails} Failing` : 'All Clear'}</span>
+                    </div>
+                    <div class="divide-y divide-[var(--border)]">
+                      ${items.map(c => {
+                        const bCls = c.status === 'PASS' ? 'soft-badge-success' : c.status === 'WARN' ? 'soft-badge-warning' : 'soft-badge-error';
+                        return `
+                          <div class="p-3 space-y-1 text-xs">
+                            <div class="flex items-start justify-between gap-2">
+                              <span class="font-medium text-[var(--foreground)]">${esc(c.label)}</span>
+                              <span class="px-1.5 py-0.5 rounded font-semibold shrink-0 ${bCls}">${c.status}</span>
+                            </div>
+                            <div class="text-[var(--muted-foreground)]">${esc(c.detail)}</div>
+                            ${c.status === 'FAIL' ? `<div class="flex flex-wrap items-center justify-between gap-2 pt-0.5"><span class="text-[var(--error)]">${esc(c.remediation)}</span>${c.fixAction ? `<button onclick="${c.fixAction}" class="text-[var(--link)] font-medium hover:underline shrink-0">${esc(c.fixLabel)}</button>` : ''}</div>` : ''}
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-              <button onclick="exportBidDossier('${t.id}')" class="px-4 py-2 rounded-lg border border-[var(--border)] text-xs font-medium hover:border-[var(--primary)]">Export Bid Dossier (.TXT)</button>
-              <button onclick="submitBidSimulation('${t.id}')" class="px-5 py-2 rounded-lg text-xs font-semibold transition-opacity ${readyToSubmit ? 'hover:opacity-90' : 'opacity-70'}" style="background: var(--success); color: var(--primary-foreground);">
-                Submit Bid Packet (Simulated) →
-              </button>
+
+            <!-- Mandatory Final Anti-DQ Attestations -->
+            <div class="p-4 rounded-xl border border-[var(--border)] surface-subtle space-y-2.5 text-xs">
+              <div class="font-semibold text-[var(--foreground)] uppercase tracking-wider">Final Manual Anti-DQ Confirmations (Required Before Re-Check)</div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <label class="flex items-start gap-2.5 cursor-pointer p-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)]">
+                  <input type="checkbox" ${acks.mafVerified ? 'checked' : ''} onchange="toggleAntiDqAck('${t.id}', 'mafVerified', this.checked)" class="accent-[var(--primary)] w-4 h-4 mt-0.5 shrink-0"/>
+                  <span><strong>Bid-Specific MAF Verified:</strong> Exact bid no. (${esc(t.bidNo)}), buyer name, SKU &amp; validity ≥ 180 days confirmed.</span>
+                </label>
+                <label class="flex items-start gap-2.5 cursor-pointer p-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)]">
+                  <input type="checkbox" ${acks.datasheetParity ? 'checked' : ''} onchange="toggleAntiDqAck('${t.id}', 'datasheetParity', this.checked)" class="accent-[var(--primary)] w-4 h-4 mt-0.5 shrink-0"/>
+                  <span><strong>Datasheet &amp; Spec Parity:</strong> CPU, RAM, SSD, display, ports &amp; warranty match official brochure line-by-line.</span>
+                </label>
+                <label class="flex items-start gap-2.5 cursor-pointer p-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)]">
+                  <input type="checkbox" ${acks.gfrNonBlacklist ? 'checked' : ''} onchange="toggleAntiDqAck('${t.id}', 'gfrNonBlacklist', this.checked)" class="accent-[var(--primary)] w-4 h-4 mt-0.5 shrink-0"/>
+                  <span><strong>GFR 144(xi) &amp; Non-Blacklisting:</strong> Signed land-border sharing &amp; non-debarment affidavits attached in Cover-1.</span>
+                </label>
+                <label class="flex items-start gap-2.5 cursor-pointer p-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)]">
+                  <input type="checkbox" ${acks.cleanPdfSigned ? 'checked' : ''} onchange="toggleAntiDqAck('${t.id}', 'cleanPdfSigned', this.checked)" class="accent-[var(--primary)] w-4 h-4 mt-0.5 shrink-0"/>
+                  <span><strong>Clean Readable PDFs &amp; Expiry:</strong> No password locks, corrupt pages, or expired certs in upload bundle.</span>
+                </label>
+                ${audit.isTabletRisk ? `
+                  <label class="flex items-start gap-2.5 cursor-pointer p-2.5 rounded-lg border border-[var(--warning)] bg-[var(--card)] md:col-span-2">
+                    <input type="checkbox" ${acks.miiOriginProof ? 'checked' : ''} onchange="toggleAntiDqAck('${t.id}', 'miiOriginProof', this.checked)" class="accent-[var(--primary)] w-4 h-4 mt-0.5 shrink-0"/>
+                    <span><strong>YT100 / Tablet Origin Proof Attached:</strong> CA-signed local-content % certificate confirming Make in India compliance (yurapc.com datasheet does not state origin).</span>
+                  </label>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Action Bar: Re-Check Gate + Locked/Unlocked Submit -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[var(--border)]">
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="runPreSubmissionRecheck('${t.id}')" ${isScanning ? 'disabled' : ''} class="yura-btn-primary px-4 py-2 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-60">
+                  ${isScanning ? 'Scanning 12 Checks…' : '↻ Run Full Pre-Submission Re-Check'}
+                </button>
+                <button onclick="exportBidDossier('${t.id}')" class="px-4 py-2 rounded-lg border border-[var(--border)] text-xs font-medium hover:border-[var(--primary)]">Export Dossier (.TXT)</button>
+              </div>
+              <div class="flex flex-col items-stretch sm:items-end gap-1">
+                <button onclick="submitBidSimulation('${t.id}')" ${audit.canSubmit && !isScanning ? '' : 'disabled'} class="px-5 py-2.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed" style="background: ${audit.canSubmit ? 'var(--success)' : 'var(--border)'}; color: ${audit.canSubmit ? 'var(--primary-foreground)' : 'var(--muted-foreground)'};">
+                  ${audit.canSubmit ? '✓ Submit Zero-DQ Verified Bid →' : '🔒 Submit Locked (Pass Re-Check First)'}
+                </button>
+                ${!audit.canSubmit ? `<span class="text-xs text-[var(--muted-foreground)]">${audit.allPassing ? 'All checks clear — click Re-Check to issue unlock token.' : `${audit.failedCount} blocking item(s) must pass before unlocking submission.`}</span>` : `<span class="text-xs text-[var(--success)] font-medium">Unlocked with ${esc(wf.preSubmitAudit.token)}</span>`}
+              </div>
             </div>
           </div>
         `;

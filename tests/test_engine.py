@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from app.api import TenderOSService
+from app.api import PreSubmissionBlockedError, TenderOSService
 from app.connectors import ingest_all_portals
 from app.data import CERTIFICATES, DEFAULT_COMPANY, SEED_TENDERS
 from app.engine import evaluate_tender, rank_tenders, recommend_certificates
@@ -58,12 +58,32 @@ class TestTenderOSEngine(unittest.TestCase):
             scan = svc.scan_and_rank()
             self.assertEqual(scan["total_matched"], 12)
 
-            dossier = svc.build_dossier("tnd-01", 51500, "YURAPC AIO Desktop YA100", "MSME Exemption")
+            dossier = svc.build_dossier("tnd-02", 38900, "YURAPC Desktop YD100", "MSME Exemption")
             self.assertEqual(len(dossier["documents"]), 5)
             self.assertIn("Class-I Local Supplier", dossier["documents"]["mii_self_certification"])
 
-            receipt = svc.submit_bid("tnd-01", 51500, "YURAPC AIO Desktop YA100", "MSME Exemption")
+            # Anti-DQ gate MUST block tnd-01 (missing epr_ewaste & turnover below Rs 65 Cr)
+            with self.assertRaises(PreSubmissionBlockedError) as ctx:
+                svc.submit_bid("tnd-01", 51500, "YURAPC AIO Desktop YA100", "MSME Exemption")
+            self.assertFalse(ctx.exception.audit["can_submit"])
+            self.assertGreaterEqual(ctx.exception.audit["failed_count"], 2)
+
+            # Anti-DQ gate MUST block YT100 tablet without MII origin proof
+            yt_audit = svc.pre_submit_check("tnd-07", 13200, "YURAPC Tablet YT100", "MSME Exemption")
+            self.assertEqual(yt_audit["status"], "BLOCKED")
+            self.assertTrue(any(c["id"] == "pq_mii_origin" and c["status"] == "FAIL" for c in yt_audit["checks"]))
+
+            # Anti-DQ gate MUST block invalid MSME Exemption on SBI (tnd-09)
+            sbi_audit = svc.pre_submit_check("tnd-09", 49500, "YURAPC Desktop YD100", "MSME Exemption")
+            self.assertTrue(any(c["id"] == "pq_emd_instrument" and c["status"] == "FAIL" for c in sbi_audit["checks"]))
+            self.assertTrue(any(c["id"] == "cert_iso27001_2022" and c["status"] == "FAIL" for c in sbi_audit["checks"]))
+
+            # Fully compliant KVS bid (tnd-02 + YD100) MUST pass and return audit token
+            passed = svc.pre_submit_check("tnd-02", 38900, "YURAPC Desktop YD100", "MSME Exemption")
+            self.assertTrue(passed["can_submit"])
+            receipt = svc.submit_bid("tnd-02", 38900, "YURAPC Desktop YD100", "MSME Exemption")
             self.assertTrue(receipt["ack_ref"].startswith("ACK-"))
+            self.assertTrue(receipt["audit_token"].startswith("AUD-"))
             self.assertEqual(len(svc.store.list_submissions()), 1)
 
 
