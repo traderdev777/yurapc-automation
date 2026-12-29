@@ -1,0 +1,117 @@
+"""Zero-dependency stdlib HTTP JSON server for TenderOS REST API."""
+
+from __future__ import annotations
+
+import json
+import sys
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from urllib.parse import urlparse
+
+from app.api import TenderOSService
+
+WEB_INDEX_PATH = Path(__file__).resolve().parent.parent / "web" / "index.html"
+
+
+def build_handler(service: TenderOSService):
+    class TenderOSHandler(BaseHTTPRequestHandler):
+        def _send_html(self, code: int, html_bytes: bytes) -> None:
+            self.send_response(code)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html_bytes)))
+            self.end_headers()
+            self.wfile.write(html_bytes)
+
+        def _send_json(self, code: int, payload) -> None:
+            raw = json.dumps(payload, indent=2).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def _read_json(self) -> dict:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0:
+                return {}
+            return json.loads(self.rfile.read(length).decode("utf-8"))
+
+        def do_OPTIONS(self) -> None:
+            self._send_json(204, {})
+
+        def do_GET(self) -> None:
+            path = urlparse(self.path).path
+            if path in ("/", "/index.html"):
+                if WEB_INDEX_PATH.exists():
+                    self._send_html(200, WEB_INDEX_PATH.read_bytes())
+                else:
+                    self._send_json(404, {"error": "web/index.html not found"})
+            elif path == "/api/health":
+                self._send_json(200, {"status": "ok", "service": "tenderos-stdlib"})
+            elif path == "/api/profile":
+                self._send_json(200, service.get_profile().to_dict())
+            elif path == "/api/certificates/recommendations":
+                self._send_json(200, service.get_cert_recommendations())
+            elif path == "/api/analytics/market":
+                self._send_json(200, service.get_analytics())
+            elif path == "/api/submissions":
+                self._send_json(200, service.store.list_submissions())
+            else:
+                self._send_json(404, {"error": f"Unknown endpoint: {path}"})
+
+        def do_PUT(self) -> None:
+            path = urlparse(self.path).path
+            if path == "/api/profile":
+                self._send_json(200, service.update_profile(self._read_json()).to_dict())
+            else:
+                self._send_json(404, {"error": f"Unknown endpoint: {path}"})
+
+        def do_POST(self) -> None:
+            path = urlparse(self.path).path
+            try:
+                body = self._read_json()
+                if path == "/api/tenders/scan":
+                    self._send_json(200, service.scan_and_rank(body.get("weights"), body.get("simulated_certs")))
+                elif path == "/api/rfp/parse":
+                    self._send_json(200, service.parse_and_evaluate_rfp(body.get("raw_text", "")))
+                elif path == "/api/profile/analyze-website":
+                    self._send_json(
+                        200,
+                        service.analyze_business_source(
+                            url=body.get("url"),
+                            raw_html=body.get("raw_html"),
+                            apply=bool(body.get("apply", False)),
+                        ),
+                    )
+                elif path.startswith("/api/tenders/") and path.endswith("/optimal-price"):
+                    tid = path.split("/")[3]
+                    self._send_json(200, service.get_optimal_price(tid))
+                elif path.startswith("/api/tenders/") and path.endswith("/dossier"):
+                    tid = path.split("/")[3]
+                    self._send_json(200, service.build_dossier(tid, float(body["unit_price_excl_gst"]), body.get("offered_model", "Apex SKU"), body.get("emd_mode", "Bank Guarantee (ePBG)")))
+                elif path.startswith("/api/tenders/") and path.endswith("/submit"):
+                    tid = path.split("/")[3]
+                    self._send_json(200, service.submit_bid(tid, float(body["unit_price_excl_gst"]), body.get("offered_model", "Apex SKU"), body.get("emd_mode", "Bank Guarantee (ePBG)")))
+                else:
+                    self._send_json(404, {"error": f"Unknown endpoint: {path}"})
+            except (KeyError, ValueError) as exc:
+                self._send_json(400, {"error": str(exc)})
+
+        def log_message(self, fmt: str, *args) -> None:
+            sys.stderr.write(f"[TenderOS] {fmt % args}\n")
+
+    return TenderOSHandler
+
+
+def main(host: str = "127.0.0.1", port: int = 8080) -> None:
+    svc = TenderOSService()
+    server = HTTPServer((host, port), build_handler(svc))
+    print(f"TenderOS API listening on http://{host}:{port}")
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

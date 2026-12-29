@@ -1,0 +1,14 @@
+services:
+  tenderos-api:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - TENDEROS_DB_PATH=/app/data/tenderos.db
+    volumes:
+      - tenderos_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  tenderos_data:

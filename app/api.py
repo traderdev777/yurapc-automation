@@ -1,0 +1,231 @@
+"""REST API router for TenderOS (FastAPI when installed, cleanly importable core)."""
+
+from __future__ import annotations
+
+import random
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any
+
+from app.analytics import get_market_intelligence, solve_optimal_bid_price
+from app.company_profiler import (
+    analyze_business_html,
+    apply_patch_to_profile,
+    profile_website_url,
+)
+from app.connectors import ingest_all_portals
+from app.data import CERTIFICATES, DEFAULT_COMPANY
+from app.dossier import generate_bid_dossier
+from app.engine import evaluate_tender, rank_tenders, recommend_certificates
+from app.models import CompanyProfile, PriorityWeights
+from app.rfp_parser import parse_rfp_text
+from app.storage import TenderStore
+
+
+class TenderOSService:
+    """Framework-agnostic service layer used by FastAPI routes and unit tests."""
+
+    def __init__(self, db_path: str | Path = "tenderos.db") -> None:
+        self.store = TenderStore(db_path)
+        if self.store.load_profile() is None:
+            self.store.save_profile(DEFAULT_COMPANY)
+
+    def get_profile(self) -> CompanyProfile:
+        return self.store.load_profile() or DEFAULT_COMPANY
+
+    def update_profile(self, data: dict[str, Any]) -> CompanyProfile:
+        current = self.get_profile().to_dict()
+        current.update(data)
+        updated = CompanyProfile(**current)
+        self.store.save_profile(updated)
+        return updated
+
+    def scan_and_rank(
+        self,
+        weights: dict[str, float] | None = None,
+        simulated_certs: list[str] | None = None,
+    ) -> dict[str, Any]:
+        profile = self.get_profile()
+        tenders = ingest_all_portals(profile)
+        w = PriorityWeights(**(weights or {}))
+        ranked = rank_tenders(tenders, profile, w, simulated_certs or [])
+        return {
+            "company": profile.name,
+            "total_matched": len(ranked),
+            "eligible_count": sum(1 for r in ranked if r.eligibility != "Blocked"),
+            "pipeline_value_cr": round(sum(r.value_cr for r in ranked), 2),
+            "expected_value_cr": round(sum(r.expected_value_cr for r in ranked), 2),
+            "tenders": [r.to_dict() for r in ranked],
+        }
+
+    def get_cert_recommendations(self) -> list[dict[str, Any]]:
+        profile = self.get_profile()
+        tenders = ingest_all_portals(profile)
+        return [r.to_dict() for r in recommend_certificates(CERTIFICATES, tenders, profile)]
+
+    def parse_and_evaluate_rfp(self, raw_text: str) -> dict[str, Any]:
+        profile = self.get_profile()
+        parsed = parse_rfp_text(raw_text)
+        tender = parsed["tender"]
+        ev = evaluate_tender(tender, profile)
+        opt = solve_optimal_bid_price(tender, ev)
+        return {
+            "confidence_pct": parsed["confidence_pct"],
+            "detected_cert_ids": parsed["detected_cert_ids"],
+            "detected_spec_tokens": parsed["detected_spec_tokens"],
+            "tender": asdict(tender),
+            "evaluation": ev.to_dict(),
+            "optimal_pricing": opt,
+        }
+
+    def get_optimal_price(self, tender_id: str) -> dict[str, Any]:
+        profile = self.get_profile()
+        tender = next((t for t in ingest_all_portals(profile) if t.id == tender_id), None)
+        if tender is None:
+            raise KeyError(f"Tender not found: {tender_id}")
+        ev = evaluate_tender(tender, profile)
+        return solve_optimal_bid_price(tender, ev)
+
+    def get_analytics(self) -> dict[str, Any]:
+        return get_market_intelligence()
+
+    def analyze_business_source(
+        self,
+        url: str | None = None,
+        raw_html: str | None = None,
+        apply: bool = False,
+    ) -> dict[str, Any]:
+        if url:
+            result = profile_website_url(url)
+        elif raw_html:
+            result = analyze_business_html(raw_html, source_label="uploaded_copy")
+        else:
+            raise ValueError("Provide either 'url' or 'raw_html'")
+
+        if apply:
+            updated = apply_patch_to_profile(self.get_profile(), result["profile_patch"])
+            self.store.save_profile(updated)
+            result["applied_profile"] = updated.to_dict()
+            result["scan_summary"] = self.scan_and_rank()
+        return result
+
+    def build_dossier(
+        self,
+        tender_id: str,
+        unit_price_excl_gst: float,
+        offered_model: str,
+        emd_mode: str = "Bank Guarantee (ePBG)",
+    ) -> dict[str, Any]:
+        profile = self.get_profile()
+        tender = next((t for t in ingest_all_portals(profile) if t.id == tender_id), None)
+        if tender is None:
+            raise KeyError(f"Tender not found: {tender_id}")
+        docs = generate_bid_dossier(tender, profile, unit_price_excl_gst, offered_model, emd_mode)
+        return {"tender_id": tender.id, "bid_no": tender.bid_no, "documents": docs}
+
+    def submit_bid(
+        self,
+        tender_id: str,
+        unit_price_excl_gst: float,
+        offered_model: str,
+        emd_mode: str = "Bank Guarantee (ePBG)",
+    ) -> dict[str, Any]:
+        profile = self.get_profile()
+        tender = next((t for t in ingest_all_portals(profile) if t.id == tender_id), None)
+        if tender is None:
+            raise KeyError(f"Tender not found: {tender_id}")
+        docs = generate_bid_dossier(tender, profile, unit_price_excl_gst, offered_model, emd_mode)
+        ack_ref = f"ACK-{tender.portal[:3].upper()}-2026-{random.randint(100000, 999999)}"
+        total_incl_gst = round(unit_price_excl_gst * tender.qty * 1.18, 2)
+        return self.store.record_submission(
+            ack_ref, tender.id, tender.bid_no, unit_price_excl_gst, total_incl_gst, emd_mode, docs
+        )
+
+
+def create_fastapi_app(db_path: str | Path = "tenderos.db"):
+    """Create the FastAPI application (requires `fastapi` installed)."""
+    import os
+    from fastapi import FastAPI, HTTPException
+
+    app = FastAPI(title="TenderOS API", version="1.2.0")
+    svc = TenderOSService(os.getenv("TENDEROS_DB_PATH", str(db_path)))
+
+    @app.get("/api/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok", "service": "tenderos"}
+
+    @app.get("/api/profile")
+    def get_profile() -> dict[str, Any]:
+        return svc.get_profile().to_dict()
+
+    @app.put("/api/profile")
+    def update_profile(payload: dict[str, Any]) -> dict[str, Any]:
+        return svc.update_profile(payload).to_dict()
+
+    @app.post("/api/profile/analyze-website")
+    def analyze_website(payload: dict[str, Any]) -> dict[str, Any]:
+        try:
+            return svc.analyze_business_source(
+                url=payload.get("url"),
+                raw_html=payload.get("raw_html"),
+                apply=bool(payload.get("apply", False)),
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/tenders/scan")
+    def scan(payload: dict[str, Any] | None = None) -> dict[str, Any]:
+        body = payload or {}
+        return svc.scan_and_rank(body.get("weights"), body.get("simulated_certs"))
+
+    @app.post("/api/rfp/parse")
+    def parse_rfp(payload: dict[str, Any]) -> dict[str, Any]:
+        try:
+            return svc.parse_and_evaluate_rfp(str(payload.get("raw_text", "")))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/tenders/{tender_id}/optimal-price")
+    def optimal_price(tender_id: str) -> dict[str, Any]:
+        try:
+            return svc.get_optimal_price(tender_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.get("/api/analytics/market")
+    def market_analytics() -> dict[str, Any]:
+        return svc.get_analytics()
+
+    @app.get("/api/certificates/recommendations")
+    def cert_recs() -> list[dict[str, Any]]:
+        return svc.get_cert_recommendations()
+
+    @app.post("/api/tenders/{tender_id}/dossier")
+    def dossier(tender_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        try:
+            return svc.build_dossier(
+                tender_id,
+                float(payload["unit_price_excl_gst"]),
+                str(payload.get("offered_model", "Apex OEM SKU")),
+                str(payload.get("emd_mode", "Bank Guarantee (ePBG)")),
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.post("/api/tenders/{tender_id}/submit")
+    def submit(tender_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        try:
+            return svc.submit_bid(
+                tender_id,
+                float(payload["unit_price_excl_gst"]),
+                str(payload.get("offered_model", "Apex OEM SKU")),
+                str(payload.get("emd_mode", "Bank Guarantee (ePBG)")),
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.get("/api/submissions")
+    def submissions() -> list[dict[str, Any]]:
+        return svc.store.list_submissions()
+
+    return app
