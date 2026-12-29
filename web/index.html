@@ -141,7 +141,7 @@
   </div>
 
   <!-- Mobile Bottom Nav -->
-  <nav id="mobile-nav" class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--card)] border-t border-[var(--border)] grid grid-cols-6 text-xs"></nav>
+  <nav id="mobile-nav" class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--card)] border-t border-[var(--border)] grid grid-cols-7 text-xs"></nav>
 
   <!-- Modal -->
   <div id="modal-root" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(14,31,50,0.48);">
@@ -834,9 +834,10 @@
       { id: 'overview', label: 'Command Center', short: 'Home', title: 'Command Center', sub: 'Verified YURATECH GLOBAL track record & real open GeM bids closing Jan 2027' },
       { id: 'bids', label: 'Open GeM Bids', short: 'Bids', title: 'Real Open GeM Bids (Jan 2027)', sub: 'Verified live public tenders only — zero demo rows, clickable Source links' },
       { id: 'priority', label: 'Priority Ranking', short: 'Rank', title: 'Priority & Fit Ranking', sub: 'Ranked strictly by real closing date, buyer history, SKU fit & disclosed value' },
-      { id: 'studio', label: 'Zero-DQ Studio', short: 'Audit', title: 'Zero-DQ Bid Studio', sub: '12-point pre-submission verification gate to stop technical disqualifications' },
+      { id: 'deadlines', label: 'Deadlines & EMD', short: 'Due', title: 'Deadlines & EMD Cash-Flow', sub: 'Real closing schedule, disclosed non-exempt EMD cash & .ics calendar export' },
+      { id: 'studio', label: 'Zero-DQ Studio', short: 'Audit', title: 'Zero-DQ Bid Studio', sub: '12-point pre-submission verification gate & full portfolio DQ risk matrix' },
       { id: 'certs', label: 'Certs & Vault', short: 'Certs', title: 'Certificates & Expiry Vault', sub: 'Real published yurapc.com certs — expired certs block submission' },
-      { id: 'rivals', label: 'Actual Rivals', short: 'Rivals', title: 'Actual Participating Bidders', sub: `${REAL_BIDDERS.length} verified competing sellers, ${REAL_GEM_RESULTS.length} real GeM results & ${REAL_SPREADS.length} L1→L2 spreads` }
+      { id: 'rivals', label: 'Actual Rivals', short: 'Rival', title: 'Actual Participating Bidders', sub: `${REAL_BIDDERS.length} verified competing sellers, ${REAL_GEM_RESULTS.length} real GeM results & ${REAL_SPREADS.length} L1→L2 spreads` }
     ];
 
     function switchTab(id) { state.tab = id; saveState(); renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
@@ -846,8 +847,10 @@
       const m = NAV.find(n => n.id === state.tab) || NAV[0];
       document.getElementById('page-title').textContent = m.title;
       document.getElementById('page-subtitle').textContent = m.sub;
+      const urgentCnt = allTenders().filter(t => t.closingDate && t.daysLeft <= 4).length;
       document.getElementById('desktop-nav').innerHTML = NAV.map(n => {
         const badge = n.id === 'bids' ? `<span class="ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-success tabular">${allTenders().length}</span>`
+          : n.id === 'deadlines' ? `<span class="ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-warning tabular">${urgentCnt}</span>`
           : n.id === 'rivals' ? `<span class="ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-error tabular">${allBidders().length}</span>` : '';
         return `<button onclick="switchTab('${n.id}')" class="w-full px-3 py-2 rounded-lg text-xs flex items-center gap-2 transition-colors ${state.tab === n.id ? 'nav-active' : 'text-[var(--muted-foreground)] hover:bg-[var(--content)] hover:text-[var(--foreground)]'}">${n.label}${badge}</button>`;
       }).join('');
@@ -1115,12 +1118,210 @@
       `;
     }
 
+    function buildDeadlinesICS() {
+      const dated = allTenders().filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t.closingDate || ''));
+      const fmtDay = d => d.replace(/-/g, '');
+      const nextDay = d => {
+        const dt = new Date(d + 'T00:00:00Z');
+        dt.setUTCDate(dt.getUTCDate() + 1);
+        return dt.toISOString().slice(0, 10).replace(/-/g, '');
+      };
+      const escIcs = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+      const lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//YURAPC TenderOS//Real GeM Deadlines v2.2//EN',
+        'CALSCALE:GREGORIAN',
+        'X-WR-CALNAME:YURAPC Real GeM Bid Deadlines (Jan 2027)'
+      ];
+      dated.forEach(t => {
+        const desc = `${t.title} | Buyer: ${t.buyer} | Value: ${t.valueLabel} | EMD: ${t.emdLabel} | Source: ${t.sourceUrl || ''}`;
+        lines.push(
+          'BEGIN:VEVENT',
+          `UID:${t.bidNo.replace(/[^A-Z0-9]/gi, '')}@yurapc-tenderos`,
+          `DTSTAMP:20261229T083000Z`,
+          `DTSTART;VALUE=DATE:${fmtDay(t.closingDate)}`,
+          `DTEND;VALUE=DATE:${nextDay(t.closingDate)}`,
+          `SUMMARY:${escIcs(`[GeM Close] ${t.bidNo} — ${t.category} (${t.buyer})`)}`,
+          `DESCRIPTION:${escIcs(desc)}`,
+          'BEGIN:VALARM',
+          'TRIGGER:-P1D',
+          'ACTION:DISPLAY',
+          `DESCRIPTION:${escIcs(`Run 12-Point Zero-DQ Check before ${t.bidNo} closes tomorrow!`)}`,
+          'END:VALARM',
+          'END:VEVENT'
+        );
+      });
+      lines.push('END:VCALENDAR');
+      return lines.join('\r\n');
+    }
+
+    function exportDeadlinesICS() {
+      const ics = buildDeadlinesICS();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+      a.download = 'YURAPC_GeM_Deadlines_Jan2027.ics';
+      a.click();
+      toast('Exported real GeM deadlines (.ics calendar with 24h Zero-DQ alerts)', 'success');
+    }
+
+    function buildPreBidPacket(t) {
+      const flags = [];
+      if (!t.msmeEmdExempt) {
+        flags.push(`- EMD / MSE Relaxation Query: This tender specifies "${t.emdLabel}" with NO MSE/Startup relaxation. As a DPIIT-recognised Startup & MSE OEM (FY25 revenue ₹55.52 Cr, CIN ${VERIFIED_COMPANY.cin}), kindly clarify whether relaxation is permissible under GeM/GFR Rule 170(i) / 173(i).`);
+      }
+      if (t.category === 'Tablets' || t.skuId === 'sku-yt100') {
+        flags.push(`- Local Content / MII Declaration: Confirm required Class-I/II local content percentage format so we can submit a CA-certified origin declaration for YURAPC Tablet YT100.`);
+      }
+      if (/pre-bid/i.test(t.riskNote || '')) {
+        flags.push(`- Pre-Bid Minutes Clarification: Kindly confirm whether physical attendance on 28 Dec 2026 was mandatory for bid qualification and publish corrigendum / minutes.`);
+      }
+      if (t.valueCr == null) {
+        flags.push(`- Commercial / BOQ Verification: Confirm final delivery schedule, warranty scope, and any custom ATC annexures not visible in public summaries.`);
+      }
+      return [
+        `To: The Procurement Officer, ${t.buyer}`,
+        `Subject: Cover-1 Credential Summary & Clarification Request — ${t.bidNo}`,
+        ``,
+        `Bidder / OEM: ${VERIFIED_COMPANY.name} (Brand: ${VERIFIED_COMPANY.brand})`,
+        `CIN: ${VERIFIED_COMPANY.cin} | GSTIN: ${VERIFIED_COMPANY.gstin} | DPIIT-Recognised Startup`,
+        `FY25 Verified Revenue: ₹${VERIFIED_COMPANY.fy25RevenueCr} Cr (${VERIFIED_COMPANY.fy25GrowthPct})`,
+        `Registered Office: ${VERIFIED_COMPANY.hq}`,
+        `Contact: ${VERIFIED_COMPANY.email} | ${VERIFIED_COMPANY.phone}`,
+        `Bid Ref: ${t.bidNo} | Closing: ${t.closingDate || 'Verify PDF'} | Category: ${t.category}`,
+        `EMD Listed: ${t.emdLabel} | Disclosed Value: ${t.valueLabel}`,
+        ``,
+        `Key Pre-Submission / Clarification Points:`,
+        ...flags,
+        `- Bid-Specific MAF: Issued strictly referencing ${t.bidNo}, buyer name, and ≥180-day validity.`,
+        `- Statutory Annexures: Signed GFR 144(xi) land-border declaration, non-blacklisting affidavit, BIS/ISO certificates, and CPCB E-Waste EPR (Rules 2022) ready for Cover-1.`
+      ].join('\n');
+    }
+
+    function copyPreBidPacket(tid) {
+      const t = allTenders().find(x => x.id === tid);
+      if (!t) return;
+      const txt = buildPreBidPacket(t);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => toast(`Copied Cover-1 / Pre-Bid text for ${t.bidNo}`, 'success')).catch(() => toast('Clipboard blocked — select text manually', 'warning'));
+      }
+    }
+
+    function renderDeadlines() {
+      const tenders = allTenders();
+      const nonExempt = tenders.filter(t => t.emdLakhs != null && t.emdLakhs > 0 && !t.msmeEmdExempt);
+      const exempt = tenders.filter(t => t.emdLakhs != null && t.emdLakhs > 0 && t.msmeEmdExempt);
+      const nonExemptINR = Math.round(nonExempt.reduce((s, t) => s + t.emdLakhs, 0) * 100000);
+      const exemptINR = Math.round(exempt.reduce((s, t) => s + t.emdLakhs, 0) * 100000);
+      const disclosedValCr = tenders.filter(t => t.valueCr != null).reduce((s, t) => s + t.valueCr, 0);
+      const urgentBids = tenders.filter(t => t.closingDate && t.daysLeft <= 4);
+
+      const groups = new Map();
+      [...tenders]
+        .sort((a, b) => (a.closingDate || '9999-99-99').localeCompare(b.closingDate || '9999-99-99'))
+        .forEach(t => {
+          const k = t.closingDate || 'Date in GeM PDF (Verify)';
+          if (!groups.has(k)) groups.set(k, []);
+          groups.get(k).push(t);
+        });
+
+      const fmtINR = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+
+      return `
+        <div class="space-y-4 fade-in">
+          <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 text-xs">
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+              <div class="text-[var(--muted-foreground)]">Closing ≤ 4 Days (1–2 Jan)</div>
+              <div class="text-2xl font-semibold tabular text-[var(--error)] mt-1">${urgentBids.length} Bids</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">of ${tenders.length} verified open bids</div>
+            </div>
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+              <div class="text-[var(--muted-foreground)]">Cash EMD Required (No MSE Relax)</div>
+              <div class="text-2xl font-semibold tabular text-[var(--warning)] mt-1">${fmtINR(nonExemptINR)}</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">${nonExempt.length} disclosed non-exempt bids</div>
+            </div>
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+              <div class="text-[var(--muted-foreground)]">MSE-Exemptable EMD Savings</div>
+              <div class="text-2xl font-semibold tabular text-[var(--success)] mt-1">${fmtINR(exemptINR)}</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">${exempt.length} disclosed exempt bids</div>
+            </div>
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+              <div class="text-[var(--muted-foreground)]">Disclosed Bid Value Only</div>
+              <div class="text-2xl font-semibold tabular text-[var(--primary)] mt-1">₹${disclosedValCr.toFixed(2)} Cr</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">${tenders.length - tenders.filter(t=>t.valueCr!=null).length} bids state Verify PDF</div>
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div>
+              <h2 class="text-sm font-semibold">Real GeM Closing Schedule &amp; EMD Cash-Flow Planner</h2>
+              <p class="text-[var(--muted-foreground)] mt-0.5">Only published rupee figures are summed above. Non-exempt cash EMDs cover ${nonExempt.map(t=>`${t.bidNo.split('/').pop()} (${t.emdLabel.split(' ')[0]})`).join(' + ')}.</p>
+            </div>
+            <button onclick="exportDeadlinesICS()" class="yura-btn-primary px-3.5 py-2 text-xs font-semibold shrink-0">↓ Export .ics Calendar (24h Alerts)</button>
+          </div>
+
+          <div class="space-y-3">
+            ${[...groups.entries()].map(([dateKey, items]) => {
+              const isDated = /^\d{4}-\d{2}-\d{2}$/.test(dateKey);
+              const dLeft = isDated ? items[0].daysLeft : null;
+              const chipCls = dLeft !== null && dLeft <= 3 ? 'soft-badge-error' : dLeft !== null && dLeft <= 6 ? 'soft-badge-warning' : 'soft-badge-primary';
+              return `
+                <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+                  <div class="px-4 py-2.5 surface-subtle border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono font-semibold text-sm">${esc(dateKey)}</span>
+                      <span class="px-2 py-0.5 rounded font-semibold ${chipCls}">${dLeft !== null ? `${dLeft}d left` : 'Verify PDF'}</span>
+                    </div>
+                    <span class="text-[var(--muted-foreground)] tabular">${items.length} bid(s)</span>
+                  </div>
+                  <div class="divide-y divide-[var(--border)]">
+                    ${items.map(t => {
+                      const isTab = t.category === 'Tablets' || t.skuId === 'sku-yt100';
+                      const hasPreBid = /pre-bid/i.test(t.riskNote || '');
+                      return `
+                        <div class="p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-2.5 text-xs hover:bg-[var(--background)]">
+                          <div class="min-w-0 space-y-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                              <span class="font-mono font-semibold">${esc(t.bidNo)}</span>
+                              <span class="px-1.5 py-0.5 rounded border border-[var(--border)] font-medium">${esc(t.category)}</span>
+                              ${!t.msmeEmdExempt ? `<span class="px-1.5 py-0.5 rounded soft-badge-error font-semibold">NO MSE RELAX</span>` : ''}
+                              ${isTab ? `<span class="px-1.5 py-0.5 rounded soft-badge-warning font-semibold">YT100 MII</span>` : ''}
+                              ${hasPreBid ? `<span class="px-1.5 py-0.5 rounded soft-badge-error font-semibold">PRE-BID NOTE</span>` : ''}
+                            </div>
+                            <div class="font-medium truncate">${esc(t.buyer)}</div>
+                            <div class="text-[var(--muted-foreground)]">Value: <strong>${esc(t.valueLabel)}</strong> · EMD: <strong>${esc(t.emdLabel)}</strong></div>
+                          </div>
+                          <div class="flex items-center gap-2 shrink-0">
+                            ${t.sourceUrl ? `<a href="${esc(t.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-[var(--link)] hover:border-[var(--primary)]">Source ↗</a>` : ''}
+                            <button onclick="openBidInStudio('${t.id}')" class="yura-btn-primary px-3 py-1.5 text-xs font-semibold">Audit →</button>
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
     function renderStudio() {
       const tenders = allTenders();
       const t = tenders.find(x => x.id === state.selectedTenderId) || tenders[0];
       const wf = getWf(t);
       const a = runAudit(t, wf);
       const cats = [...new Set(a.checks.map(c => c.cat))];
+      const packetText = buildPreBidPacket(t);
+      const matrixRows = tenders.map(item => {
+        const iw = getWf(item);
+        const ia = runAudit(item, iw);
+        return { item, ia, isTab: item.category === 'Tablets' || item.skuId === 'sku-yt100', hasPreBid: /pre-bid/i.test(item.riskNote || '') };
+      });
+      const clearedCnt = matrixRows.filter(r => r.ia.canSubmit).length;
+      const ytAlertCnt = matrixRows.filter(r => r.isTab).length;
+      const noMseCnt = matrixRows.filter(r => !r.item.msmeEmdExempt).length;
       return `
         <div class="space-y-4 fade-in">
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -1208,6 +1409,62 @@
               </button>
             </div>
             ${wf.submittedRef ? `<div class="p-3 rounded-lg soft-badge-success text-xs font-medium">Readiness Receipt Logged: <span class="font-mono">${esc(wf.submittedRef)}</span> · ${esc(wf.submittedToken)} · ${esc(wf.submittedAt)} (Submit final encrypted bid on official GeM portal)</div>` : ''}
+          </div>
+
+          <!-- Bid-Specific Cover-1 & Pre-Bid Clarification Generator -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-2.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-semibold">Cover-1 &amp; Pre-Bid Clarification Draft (${esc(t.bidNo)})</h2>
+                <p class="text-[var(--muted-foreground)]">Auto-populated with verified MCA/GST/DPIIT credentials and this bid's exact risk clauses.</p>
+              </div>
+              <button onclick="copyPreBidPacket('${t.id}')" class="yura-btn-primary px-3 py-1.5 text-xs font-semibold">Copy Draft Text</button>
+            </div>
+            <pre class="p-3 rounded-lg border border-[var(--border)] surface-subtle font-mono text-xs overflow-x-auto whitespace-pre-wrap leading-relaxed">${esc(packetText)}</pre>
+          </div>
+
+          <!-- Full Portfolio Zero-DQ Risk Matrix (All Real Open Bids) -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+            <div class="p-4 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div>
+                <h2 class="text-sm font-semibold">Portfolio Zero-DQ Risk Matrix (${tenders.length} Real Open Bids)</h2>
+                <p class="text-[var(--muted-foreground)]">Live scan synced with your Certificate Vault &amp; sign-offs — click any row to audit.</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <span class="px-2 py-0.5 rounded soft-badge-success font-semibold tabular">${clearedCnt} Cleared</span>
+                <span class="px-2 py-0.5 rounded soft-badge-warning font-semibold tabular">${ytAlertCnt} YT100 Origin</span>
+                <span class="px-2 py-0.5 rounded soft-badge-error font-semibold tabular">${noMseCnt} No MSE Relax</span>
+              </div>
+            </div>
+            <div class="overflow-x-auto max-h-[380px] overflow-y-auto">
+              <table class="w-full text-left border-collapse min-w-[700px] text-xs">
+                <thead class="sticky top-0" style="background:var(--content);">
+                  <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase">
+                    <th class="py-2 px-4 font-medium">Bid &amp; Buyer</th>
+                    <th class="py-2 px-2 font-medium">Closes</th>
+                    <th class="py-2 px-3 font-medium">Key Risk Flags</th>
+                    <th class="py-2 px-2 font-medium text-right">Pass / Fail</th>
+                    <th class="py-2 px-4 font-medium text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${matrixRows.map(r => `
+                    <tr onclick="openBidInStudio('${r.item.id}')" class="cursor-pointer hover:bg-[var(--background)] ${r.item.id===t.id?'surface-subtle':''}">
+                      <td class="py-2 px-4 max-w-[260px]"><div class="font-mono font-semibold">${esc(r.item.bidNo)}</div><div class="text-[var(--muted-foreground)] truncate">${esc(r.item.buyer)}</div></td>
+                      <td class="py-2 px-2 whitespace-nowrap tabular">${esc(r.item.closingDate || 'Verify')}</td>
+                      <td class="py-2 px-3"><div class="flex flex-wrap gap-1">
+                        ${!r.item.msmeEmdExempt ? '<span class="px-1.5 rounded soft-badge-error font-semibold">NO MSE</span>' : ''}
+                        ${r.isTab ? '<span class="px-1.5 rounded soft-badge-warning font-semibold">YT100 MII</span>' : ''}
+                        ${r.hasPreBid ? '<span class="px-1.5 rounded soft-badge-error font-semibold">PRE-BID</span>' : ''}
+                        ${r.item.msmeEmdExempt && !r.isTab && !r.hasPreBid ? '<span class="text-[var(--muted-foreground)]">Standard</span>' : ''}
+                      </div></td>
+                      <td class="py-2 px-2 text-right tabular">${r.ia.passed}P · ${r.ia.warned}W · <strong class="${r.ia.failed?'text-[var(--error)]':'text-[var(--success)]'}">${r.ia.failed}F</strong></td>
+                      <td class="py-2 px-4 text-right whitespace-nowrap"><span class="px-2 py-0.5 rounded font-semibold ${r.ia.canSubmit?'soft-badge-success':r.ia.allPassing?'soft-badge-warning':'soft-badge-error'}">${r.ia.canSubmit?'CLEARED':r.ia.allPassing?'RE-CHECK':'BLOCKED'}</span></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       `;
@@ -1534,6 +1791,7 @@
       if (state.tab === 'overview') root.innerHTML = renderOverview();
       else if (state.tab === 'bids') root.innerHTML = renderBids();
       else if (state.tab === 'priority') root.innerHTML = renderPriority();
+      else if (state.tab === 'deadlines') root.innerHTML = renderDeadlines();
       else if (state.tab === 'studio') root.innerHTML = renderStudio();
       else if (state.tab === 'certs') root.innerHTML = renderCerts();
       else if (state.tab === 'rivals') root.innerHTML = renderRivals();
