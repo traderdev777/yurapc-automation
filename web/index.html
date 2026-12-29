@@ -191,7 +191,7 @@
             </svg>
             <span class="hidden sb-show text-sm font-extrabold" style="color:#2670e1;">Y<span style="color:#f4b400;">P</span></span>
           </div>
-          <div class="text-[11px] font-semibold text-[var(--primary)] mt-0.5 sb-hide">TenderOS · v3.0 Executive</div>
+          <div class="text-[11px] font-semibold text-[var(--primary)] mt-0.5 sb-hide">TenderOS · v3.1 Executive</div>
         </div>
         <button onclick="toggleSidebar()" class="w-7 h-7 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--foreground)] text-xs font-semibold shrink-0" title="Collapse/Expand Sidebar" id="sb-toggle-btn">«</button>
       </div>
@@ -988,6 +988,9 @@
             if (!s.certsFilter) s.certsFilter = 'ALL';
             if (!s.resultsFilter) s.resultsFilter = 'ALL';
             if (typeof s.resultsSearch !== 'string') s.resultsSearch = '';
+            if (!s.priceFilter) s.priceFilter = 'ALL';
+            if (typeof s.priceSearch !== 'string') s.priceSearch = '';
+            if (!s.priceSort) s.priceSort = 'gap';
             if (!s.warRoom || typeof s.warRoom !== 'object') s.warRoom = {};
             if (!s.warOwnerFilter) s.warOwnerFilter = 'ALL';
             if (typeof s.warUrgentOnly !== 'boolean') s.warUrgentOnly = false;
@@ -1009,6 +1012,9 @@
         certsFilter: 'ALL',
         resultsFilter: 'ALL',
         resultsSearch: '',
+        priceFilter: 'ALL',
+        priceSearch: '',
+        priceSort: 'gap',
         warRoom: {},
         warOwnerFilter: 'ALL',
         warUrgentOnly: false,
@@ -1016,7 +1022,7 @@
         bidderSearch: '',
         bidderStatus: 'ALL',
         bidderBrand: 'ALL',
-        rivalsSubTab: 'oems',
+        rivalsSubTab: 'prices',
         oemFilter: 'ALL',
         oemSearch: '',
         moveTypeFilter: 'ALL',
@@ -1169,6 +1175,28 @@
           <div class="text-[11px] font-semibold uppercase text-[var(--primary)]">Latest Verified Move (${esc(o.latestDate)})</div>
           <div class="mt-1 text-[var(--foreground)] leading-relaxed">${esc(o.latestMove)}</div>
         </div>
+        ${(() => {
+          const bm = getOemBusinessModel(o);
+          const quotedBidders = relBidders.filter(b => b.quote && /₹/.test(b.quote));
+          return `
+            <div class="p-3.5 rounded-xl border border-[var(--primary)]/30 soft-badge-primary space-y-1.5">
+              <div class="text-[11px] font-bold uppercase tracking-wide">How They Do Business · ${esc(bm.archetype)}</div>
+              <div class="text-[var(--foreground)] leading-relaxed"><strong>Channel:</strong> ${esc(bm.model)}</div>
+              <div class="text-[var(--foreground)] leading-relaxed"><strong>YURAPC Counter-Play:</strong> ${esc(bm.counter)}</div>
+            </div>
+            <div class="space-y-2">
+              <div class="font-semibold text-[var(--foreground)]">Verified Quoted Prices (${quotedBidders.length})</div>
+              ${quotedBidders.length ? `<div class="space-y-1.5">${quotedBidders.slice(0, 8).map(b => `
+                <div class="p-2.5 rounded-lg border border-[var(--border)] surface-subtle flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-semibold text-[var(--foreground)] truncate">${esc(b.name)}</div>
+                    <div class="text-[11px] text-[var(--muted-foreground)] font-mono">${esc(b.lastBidNo)} · ${esc(b.lastStatus)}</div>
+                  </div>
+                  <div class="text-right tabular shrink-0 font-bold text-[var(--primary)]">${esc(b.quote)}</div>
+                </div>`).join('')}</div>` : `<div class="text-[var(--muted-foreground)]">No published rupee quote logged for this brand in the current sample.</div>`}
+            </div>
+          `;
+        })()}
         <div class="space-y-2">
           <div class="font-semibold text-[var(--foreground)]">Tracked Moves (${relMoves.length})</div>
           ${relMoves.length ? `<div class="space-y-1.5">${relMoves.slice(0, 6).map(m => `
@@ -3024,6 +3052,119 @@
       toast('Exported Global + Local OEM & Moves CSV', 'success');
     }
 
+    // =========================================================================
+    // 5B. RIVAL QUOTED PRICES, UNIT BENCHMARKS & BUSINESS MODEL PLAYBOOK (v3.1)
+    //     100% derived from verified public sheets & published OEM profiles.
+    // =========================================================================
+    const UNIT_PRICE_BENCHMARKS = [
+      { bidNo: 'GEM/2026/B/7708801', buyer: 'BARC / DAE Mumbai', spec: 'High-End Desktop (i7)', qty: 12, quotes: [
+        { bidder: 'YURATECH GLOBAL (YD100)', rank: 'L1 (Won)', total: '₹12.30 L', perUnit: '₹1,02,462/u', gap: '0.0% (Published)' },
+        { bidder: 'GRAY TECHNOLOGIES (Classique U7)', rank: 'L2', total: '₹13.18 L', perUnit: '~₹1,09,833/u', gap: '+7.20%' },
+        { bidder: 'DATAMINI (Festiva MG Ci7)', rank: 'L3', total: '₹16.32 L', perUnit: '~₹1,36,000/u', gap: '+32.70%' }
+      ], sourceUrl: 'https://tenderkart.in/tender/653ed5fa-8dea-4cb0-9714-b3ea759d8b3f' },
+      { bidNo: 'GEM/2026/B/8098226', buyer: 'Hqids South Goa', spec: 'High-End Desktop', qty: 2, quotes: [
+        { bidder: 'YURATECH GLOBAL (YURAPC)', rank: 'L1 (Won)', total: '₹2.58 L', perUnit: '~₹1,29,000/u', gap: '0.0%' },
+        { bidder: 'LATIOS INFOSYSTEMS', rank: 'L2', total: '₹3.07 L', perUnit: '~₹1,53,500/u', gap: '+18.9%' },
+        { bidder: 'PixaarNext LLP', rank: 'L3', total: '₹3.43 L', perUnit: '~₹1,71,500/u', gap: '+32.8%' }
+      ], sourceUrl: 'https://tenders.infralens.in/gem/high-end-desktop-computer-8098226' },
+      { bidNo: 'GEM/2026/B/8145510', buyer: 'Public GeM (16 rivals)', spec: 'Mid-Level Desktop', qty: 15, quotes: [
+        { bidder: 'YURATECH GLOBAL (MSE, MII)', rank: 'L1 (Won)', total: '₹10.02 L', perUnit: '~₹66,800/u', gap: '0.0%' }
+      ], sourceUrl: 'https://tenders.infralens.in/gem/mid-level-desktop-computers-8145510' },
+      { bidNo: 'GEM/2026/B/8041841', buyer: 'Public GeM', spec: 'Entry/Mid Desktop', qty: 10, quotes: [
+        { bidder: 'YURATECH GLOBAL', rank: 'L1 (Won)', total: '₹6.43 L', perUnit: '~₹64,300/u', gap: '0.0%' },
+        { bidder: 'PixaarNext LLP', rank: 'L2', total: '₹8.28 L', perUnit: '~₹82,800/u', gap: '+28.8%' },
+        { bidder: 'Times IT Solutions', rank: 'L3', total: '₹13.43 L', perUnit: '~₹1,34,300/u', gap: '+109.0%' }
+      ], sourceUrl: 'https://tenders.infralens.in/gem/entry-and-mid-level-desktop-computer-8041841' },
+      { bidNo: 'GEM/2026/B/7863414', buyer: 'Public GeM', spec: 'Desktop Computer', qty: 2, quotes: [
+        { bidder: 'YURATECH GLOBAL', rank: 'L1 (Won)', total: '₹1.85 L', perUnit: '~₹92,500/u', gap: '0.0%' },
+        { bidder: 'PixaarNext LLP', rank: 'L2', total: '₹2.12 L', perUnit: '~₹1,06,000/u', gap: '+14.1%' }
+      ], sourceUrl: 'https://tenders.infralens.in/gem/entry-and-mid-level-desktop-computer-7863414' },
+      { bidNo: 'GEM/2026/B/8078278', buyer: 'P&A Dept WB', spec: 'Entry/Mid Desktop', qty: 2, quotes: [
+        { bidder: 'YURATECH GLOBAL', rank: 'L1 (Won)', total: '₹1.10 L', perUnit: '~₹55,000/u', gap: '0.0%' },
+        { bidder: 'CMPL', rank: 'L2', total: '₹1.47 L', perUnit: '~₹73,500/u', gap: '+34.6%' },
+        { bidder: 'Syniso IT (VOLTRIQ VI300A)', rank: 'L3', total: '₹1.52 L', perUnit: '~₹76,000/u', gap: '+38.6%' }
+      ], sourceUrl: 'https://tenders.infralens.in/gem/entry-and-mid-level-desktop-computer-8078278' },
+      { bidNo: 'GEM/2026/B/7256317', buyer: 'RD&PR Belagavi KA (No MSE)', spec: 'Desktop (16/17 DQ)', qty: 4, quotes: [
+        { bidder: 'Acer Veriton X2240G (Sole Qualified)', rank: 'L1 (Won)', total: '₹3.90 L', perUnit: '~₹97,500/u', gap: 'Sole Qualified' }
+      ], sourceUrl: 'https://tenders.infralens.in/gem/entry-and-mid-level-desktop-computer-7256317' }
+    ];
+
+    const RIVAL_PLAYBOOKS = [
+      { title: 'Global PLI Reseller Armies', who: 'HP (7,785 sellers · 54%), Dell (2,769 · 30%), Lenovo (1,525 · 26%), Acer, ASUS', model: 'Channel-led volume bidding: local resellers bid with OEM MAFs & PLI 2.0 backing. Win heavily on RA ties & brand-locked buyer specs.', priceSignal: 'RA winners hit ₹13.00 L (HP 280 G9), ₹92.70 L (HP 400 G9 / Dell 7020 tied L1). Tight reseller clustering (+1.5% to +4.9%).', counterPlay: 'Never chase brand-locked specs blindly. Win using Class-1 MII + MSE EMD exemption + fast Zero-DQ Cover-1 packages & pre-bid spec clarifications.', cls: 'soft-badge-error' },
+      { title: 'Multi-Seller Indian OEMs (ODM)', who: 'VOLTRIQ (1,141 sellers · ₹183 Cr), RDP (820 sellers · ₹87 Cr), INP (6+ sellers)', model: 'Scale distribution through hundreds of regional GeM partners (Laya Tech, GEM Dealer, Syniso, Supercomp) to flood tenders with multiple bids.', priceSignal: 'Tightest observed MII price threat: LAYA TECH (VOLTRIQ) quoted +0.8% (+₹6,122) behind YURATECH on 7306536; others sit +12.85% to +38.6%.', counterPlay: 'Assume VOLTRIQ resellers will undercut margins. Lock sharper direct OEM BOM costs in Pricing Lab and target buyers where service SLA matters.', cls: 'soft-badge-warning' },
+      { title: 'Direct-Bid Boutique Indian OEMs', who: 'fox-trot, PLEXTEK (3 sellers), CMPL (1), GRAY (1), PixaarNeXT (1), Latios (5), Dreamleap (5), KBS (12)', model: 'Single-entity or tight-circle bidding using MII + MSE tags directly without wide dealer margins. Often capture awards when larger fields get DQ’d.', priceSignal: 'Mixed spreads: fox-trot won ₹31.03 L AIO (9842232) & PLEXTEK L2 (+2.0%); GRAY L2 (+7.2%); Latios (+18.9%); PixaarNeXT (+14% to +33%); CMPL (+34.6%).', counterPlay: 'Eliminate technical DQs — CMPL (3 DQs), PixaarNeXT (4 DQs) & others frequently fail eligibility. Passing Zero-DQ wins outright (e.g. BARC, Goa, WB).', cls: 'soft-badge-primary' },
+      { title: 'Govt JV & AI / HPC Specialists', who: 'Coconics (KELTRON JV, Kerala), Netweb / Tyrone (NSE: NETWEB, FY26 ₹2,184 Cr), Exatron', model: 'Institutional partnerships (KELTRON in Kerala) or capital-intensive AI/HPC server manufacturing (PLI 2.0, IndiaAI Mission).', priceSignal: 'Exatron quoted ₹34.09 L (+9.9% L4 on 9842232). Netweb competes in high-value server/AI tenders rather than entry desktop bids.', counterPlay: 'Protect Kerala desktop/AIO share against Coconics & Dreamleap via faster delivery; avoid burning bid capacity on ultra-large HPC server RFPs.', cls: 'soft-badge-muted' }
+    ];
+
+    function getOemBusinessModel(o) {
+      if (o.type === 'Global Brand') {
+        return {
+          archetype: 'Global PLI Reseller Army',
+          model: `${o.sellers != null ? o.sellers.toLocaleString('en-IN') + ' active GeM resellers' : 'Wide Indian channel network'} bidding with OEM MAF & PLI 2.0 backing. Competes aggressively via multi-bidder reseller overlap.`,
+          counter: 'Challenge restrictive specs at pre-bid, emphasize YURAPC MII Class-1 + MSE exemptions, and ensure 100% Zero-DQ Cover-1 documentation.'
+        };
+      }
+      if (['coconics', 'netweb'].includes(o.id)) {
+        return {
+          archetype: 'Govt JV / Enterprise Specialist',
+          model: o.id === 'netweb' ? 'Listed AI/HPC manufacturer (NSE: NETWEB) targeting high-ticket IndiaAI & Defence compute contracts.' : 'KELTRON / Kerala state public-private partnership overlapping YURAPC’s #1 brand buyer state.',
+          counter: o.id === 'netweb' ? 'Focus YURAPC on Desktop/AIO/Workstation sweet spots rather than custom supercomputing clusters.' : 'Match local Kerala delivery SLA and highlight YURAPC’s proven LSGD/Revenue/I&B award history.'
+        };
+      }
+      if ((o.sellers || 0) >= 50 || ['voltriq', 'rdp', 'inp'].includes(o.id)) {
+        return {
+          archetype: 'Multi-Seller Indian OEM (ODM)',
+          model: `White-label / dealer-scaled OEM (${o.sellers != null ? o.sellers.toLocaleString('en-IN') + ' sellers' : 'multiple resellers'}) enabling many small bidders to quote the same hardware platform.`,
+          counter: 'Watch VOLTRIQ/RDP resellers closely — Laya Tech priced within +0.8% of YURATECH. Use L1 Pricing Lab to verify net margin before cutting.'
+        };
+      }
+      return {
+        archetype: 'Direct-Bid Boutique Indian OEM',
+        model: `Tight-circle / direct MII+MSE bidding (${o.sellers != null ? o.sellers + ' seller(s)' : 'direct OEM'}). Minimal dealer markup, wins heavily when competitors get disqualified.`,
+        counter: 'Keep Zero-DQ Audit 12/12 green (ISO 27001:2022, EPR 2022, MAF suffix). Direct boutiques beat us when we suffer Tech-DQ (e.g. 9842232).'
+      };
+    }
+
+    function classifyBidderModel(b) {
+      const br = (b.brands || []).join(' ').toLowerCase();
+      if (/\b(hp|dell|lenovo|acer|asus)\b/.test(br)) return { label: 'Global Reseller', cls: 'soft-badge-error' };
+      if (/voltriq|rdp|inp/.test(br)) return { label: 'Multi-Seller OEM', cls: 'soft-badge-warning' };
+      if (/fox-trot|plextek|cmpl|gray|datamini|exatron|pixaar|latios|cynix|dreamleap|kbs/.test(br)) return { label: 'Direct Indian OEM', cls: 'soft-badge-primary' };
+      return { label: 'Channel / Trading', cls: 'soft-badge-muted' };
+    }
+
+    function parseGapPct(b) {
+      if (!b || !b.quote) return null;
+      if (/L1/i.test(b.lastStatus || '') && !/\+/.test(b.quote)) return 0;
+      const m = String(b.quote).match(/\+\s*([\d.]+)\s*%/);
+      return m ? parseFloat(m[1]) : null;
+    }
+
+    function getRivalCounterPlay(b, gap) {
+      if (/Disqualified/i.test(b.lastStatus || '')) return 'DQ’d previously — keep YURAPC Cover-1 100% clean to outlast them.';
+      if (/L1 Winner/i.test(b.lastStatus || '')) return 'Won L1 — benchmark exact BOM/model cost before matching this tier.';
+      if (gap != null && gap <= 5) return 'Razor-tight threat — double-check BOM & freight before quoting.';
+      if (gap != null && gap <= 15) return 'Competitive gap — YURAPC wins with sharp costing + MII/MSE advantage.';
+      if (gap != null && gap <= 35) return 'Healthy headroom — protect net margin instead of over-discounting.';
+      if (gap != null && gap > 35) return 'High-priced bidder — low margin threat on competitive bids.';
+      return 'Monitor future RA & financial opening sheets.';
+    }
+
+    function exportQuotedPricesCSV() {
+      const quoted = allBidders().filter(b => b.quote && /₹/.test(b.quote));
+      const rows = [['Bidder', 'Brands Carried', 'Business Model', 'Bid No', 'Outcome', 'Published Quote', 'Gap vs L1 (%)', 'Faced Count', 'Counter-Play for YURAPC']];
+      quoted.forEach(b => {
+        const g = parseGapPct(b);
+        rows.push([b.name, (b.brands || []).join(' / '), classifyBidderModel(b).label, b.lastBidNo, b.lastStatus, b.quote, g != null ? g.toFixed(2) : '', b.bidsFaced, getRivalCounterPlay(b, g)]);
+      });
+      const csv = rows.map(r => r.map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'YURAPC_Rival_Quoted_Prices_2026-12-29.csv';
+      a.click();
+      toast('Exported Rival Quoted Prices CSV', 'success');
+    }
+
     function buildRivalDigestHTML() {
       const watchedIds = state.watchedOems || [];
       const watched = OEM_PROFILES.filter(o => watchedIds.includes(o.id));
@@ -3032,36 +3173,38 @@
       const moves = allMoves();
       const sortedSpreads = REAL_SPREADS.map(s => s.pct).sort((a, b) => a - b);
       const medGap = sortedSpreads.length ? sortedSpreads[Math.floor(sortedSpreads.length / 2)] : 0;
-      const repeatBidders = [...allBidders()].sort((a, b) => b.bidsFaced - a.bidsFaced).slice(0, 12);
-      const rowOem = o => `<tr><td><strong>${esc(o.brand)}</strong>${watchedIds.includes(o.id)?' ★':''}</td><td>${esc(o.legal)}</td><td>${esc(o.hq)}</td><td>${o.gemBids!=null?o.gemBids.toLocaleString('en-IN'):'Verify'}</td><td>${o.gemWinPct!=null?o.gemWinPct+'%':'—'}</td><td>${esc(o.gemWonValue)}</td><td>${esc(o.threat)}</td><td>${esc(o.latestMove)}</td></tr>`;
-      return `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Daily Rival Watch Digest — 29 Dec 2026</title><style>
+      const quotedBidders = allBidders().filter(b => b.quote && /₹/.test(b.quote));
+      const rowOem = o => `<tr><td><strong>${esc(o.brand)}</strong>${watchedIds.includes(o.id)?' ★':''}</td><td>${esc(getOemBusinessModel(o).archetype)}</td><td>${o.gemBids!=null?o.gemBids.toLocaleString('en-IN'):'Verify'}</td><td>${o.gemWinPct!=null?o.gemWinPct+'%':'—'}</td><td>${esc(o.gemWonValue)}</td><td>${esc(o.threat)}</td><td>${esc(getOemBusinessModel(o).counter)}</td></tr>`;
+      return `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Rival Quoted-Price & Business Playbook — 29 Dec 2026</title><style>
         body{font-family:Inter,system-ui,sans-serif;padding:30px;color:#161e2d;line-height:1.45;}
         h1{margin:0 0 6px;font-size:22px;} h2{margin:22px 0 8px;font-size:15px;border-bottom:2px solid #2670e1;padding-bottom:4px;}
         .meta{font-size:12px;color:#4f5761;margin-bottom:14px;}
         .kpis{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0 18px;}
         .kpi{border:1px solid #d4d7dc;border-radius:8px;padding:10px 14px;min-width:140px;font-size:12px;}
         .kpi strong{display:block;font-size:18px;color:#0e1f32;}
-        table{width:100%;border-collapse:collapse;font-size:11px;margin-top:6px;}
+        table{width:100%;border-collapse:collapse;font-size:10.5px;margin-top:6px;}
         th,td{padding:6px 7px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}
-        th{background:#f5f6f7;text-transform:uppercase;font-size:10px;letter-spacing:.03em;}
+        th{background:#f5f6f7;text-transform:uppercase;font-size:9.5px;letter-spacing:.03em;}
       </style></head><body>
-        <h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Daily Rival Watch Digest</h1>
+        <h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Rival Quoted-Price &amp; Business Playbook (v3.1)</h1>
         <div class="meta">YURATECH GLOBAL PRIVATE LIMITED (CIN ${esc(VERIFIED_COMPANY.cin)}) · Generated 29 Dec 2026 · 100% Real Public Records Only</div>
         <div class="kpis">
-          <div class="kpi">Global PC Brands<strong>${globals.length}</strong>HP · Dell · Lenovo · Acer · ASUS</div>
-          <div class="kpi">Indian Local OEMs<strong>${locals.length}</strong>MII Manufacturers Tracked</div>
-          <div class="kpi">Watched Rivals (★)<strong>${watched.length}</strong>Priority Watchlist</div>
-          <div class="kpi">Tracked Moves<strong>${moves.length}</strong>Public + Team Notes</div>
+          <div class="kpi">Quoted Rivals<strong>${quotedBidders.length}</strong>Real ₹ Quotes Logged</div>
+          <div class="kpi">Tightest L2 Threat<strong>+0.8%</strong>LAYA TECH / VOLTRIQ</div>
           <div class="kpi">Median L2 Spread<strong>+${medGap.toFixed(1)}%</strong>Across ${REAL_SPREADS.length} Won Bids</div>
+          <div class="kpi">Global / Local OEMs<strong>${globals.length} / ${locals.length}</strong>${watched.length} ★ Watched</div>
+          <div class="kpi">Tracked Moves<strong>${moves.length}</strong>Public + Team Notes</div>
         </div>
-        <h2>Global PC Brands (${globals.length})</h2>
-        <table><thead><tr><th>Brand</th><th>Legal Entity</th><th>HQ / Plant</th><th>GeM Bids</th><th>Win %</th><th>Won Value</th><th>Threat</th><th>Latest Move</th></tr></thead><tbody>${globals.map(rowOem).join('')}</tbody></table>
-        <h2>Indian Local Manufacturers &amp; OEMs (${locals.length})</h2>
-        <table><thead><tr><th>Brand</th><th>Legal Entity</th><th>HQ / Plant</th><th>GeM Bids</th><th>Win %</th><th>Won Value</th><th>Threat</th><th>Latest Move</th></tr></thead><tbody>${locals.map(rowOem).join('')}</tbody></table>
+        <h2>How Rivals Do Business — 4 Market Playbooks</h2>
+        <table><thead><tr><th>Archetype</th><th>Key Players</th><th>How They Win</th><th>Pricing Pattern</th><th>YURAPC Counter-Strategy</th></tr></thead><tbody>${RIVAL_PLAYBOOKS.map(p=>`<tr><td><strong>${esc(p.title)}</strong></td><td>${esc(p.who)}</td><td>${esc(p.model)}</td><td>${esc(p.priceSignal)}</td><td>${esc(p.counterPlay)}</td></tr>`).join('')}</tbody></table>
+        <h2>Verified Rival Quoted Prices (${quotedBidders.length} Bidders)</h2>
+        <table><thead><tr><th>Bidder</th><th>Brands</th><th>Model</th><th>Bid No</th><th>Outcome</th><th>Published Quote</th><th>Counter-Play</th></tr></thead><tbody>${quotedBidders.map(b=>{const g=parseGapPct(b); return `<tr><td><strong>${esc(b.name)}</strong></td><td>${esc(b.brands.join(', '))}</td><td>${esc(classifyBidderModel(b).label)}</td><td>${esc(b.lastBidNo)}</td><td>${esc(b.lastStatus)}</td><td><strong>${esc(b.quote)}</strong></td><td>${esc(getRivalCounterPlay(b,g))}</td></tr>`;}).join('')}</tbody></table>
+        <h2>Derived Per-Unit Price Benchmarks (Published Total ÷ Disclosed Qty)</h2>
+        <table><thead><tr><th>Bid No</th><th>Buyer / Spec</th><th>Qty</th><th>Bidder</th><th>Rank</th><th>Total</th><th>Derived / Unit</th><th>Gap</th></tr></thead><tbody>${UNIT_PRICE_BENCHMARKS.flatMap(u=>u.quotes.map(q=>`<tr><td>${esc(u.bidNo)}</td><td>${esc(u.buyer)} · ${esc(u.spec)}</td><td>${u.qty}</td><td>${esc(q.bidder)}</td><td>${esc(q.rank)}</td><td>${esc(q.total)}</td><td><strong>${esc(q.perUnit)}</strong></td><td>${esc(q.gap)}</td></tr>`)).join('')}</tbody></table>
+        <h2>Global PC Brands &amp; Indian Local OEMs (${OEM_PROFILES.length})</h2>
+        <table><thead><tr><th>Brand</th><th>Business Model</th><th>GeM Bids</th><th>Win %</th><th>Won Value</th><th>Threat</th><th>Counter-Play</th></tr></thead><tbody>${OEM_PROFILES.map(rowOem).join('')}</tbody></table>
         <h2>Latest Rival &amp; OEM Move Timeline (${moves.length})</h2>
         <table><thead><tr><th>Date</th><th>Entity</th><th>Segment</th><th>Type</th><th>Verified Summary</th></tr></thead><tbody>${moves.map(m=>`<tr><td style="white-space:nowrap;">${esc(m.date)}</td><td><strong>${esc(m.entity)}</strong></td><td>${esc(m.entityType)}</td><td>${esc(m.moveType)}</td><td>${esc(m.summary)}</td></tr>`).join('')}</tbody></table>
-        <h2>Top Repeat Participating Bidders (of ${allBidders().length})</h2>
-        <table><thead><tr><th>Bidder</th><th>Brands Carried</th><th>Faced</th><th>Last Outcome</th><th>Published Quote</th></tr></thead><tbody>${repeatBidders.map(b=>`<tr><td><strong>${esc(b.name)}</strong></td><td>${esc(b.brands.join(', '))}</td><td>${b.bidsFaced}</td><td>${esc(b.lastStatus)}</td><td>${esc(b.quote)}</td></tr>`).join('')}</tbody></table>
       </body></html>`;
     }
 
@@ -3069,25 +3212,185 @@
       const html = buildRivalDigestHTML();
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
-      a.download = 'YURAPC_Daily_Rival_Watch_Digest_2026-12-29.html';
+      a.download = 'YURAPC_Rival_Price_Playbook_2026-12-29.html';
       a.click();
-      toast('Downloaded Daily Rival Watch Digest HTML', 'success');
+      toast('Downloaded Rival Price & Business Playbook HTML', 'success');
     }
 
     function renderRivals() {
-      const sub = state.rivalsSubTab || 'oems';
+      const sub = state.rivalsSubTab || 'prices';
       const watched = state.watchedOems || [];
       const wins = REAL_GEM_RESULTS.filter(r => r.outcome.includes('WON')).length;
       const dqs = REAL_GEM_RESULTS.filter(r => r.outcome.includes('DISQUALIFIED')).length;
       const globalCnt = OEM_PROFILES.filter(o => o.type === 'Global Brand').length;
       const localCnt = OEM_PROFILES.filter(o => o.type === 'Indian Local OEM').length;
       const moves = allMoves();
+      const quotedAll = allBidders().filter(b => b.quote && /₹/.test(b.quote));
 
       const subTabBtn = (id, label) => `<button onclick="state.rivalsSubTab='${id}'; saveState(); renderMain();" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${sub===id ? 'yura-btn-primary' : 'border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--foreground)]'}">${label}</button>`;
 
       let bodyHtml = '';
 
-      if (sub === 'oems') {
+      if (sub === 'prices') {
+        const pf = state.priceFilter || 'ALL';
+        const pq = (state.priceSearch || '').trim().toLowerCase();
+        const ps = state.priceSort || 'gap';
+        const enriched = quotedAll.map(b => ({ b, gap: parseGapPct(b), model: classifyBidderModel(b) }));
+        const sortedSpreads = REAL_SPREADS.map(s => s.pct).sort((a, b) => a - b);
+        const medGap = sortedSpreads.length ? sortedSpreads[Math.floor(sortedSpreads.length / 2)] : 0;
+
+        const filtered = enriched.filter(({ b, gap, model }) => {
+          if (pf === 'L1' && !/L1 Winner/i.test(b.lastStatus || '')) return false;
+          if (pf === 'CLOSE' && !(gap != null && gap > 0 && gap <= 10)) return false;
+          if (pf === 'MID' && !(gap != null && gap > 10 && gap <= 35)) return false;
+          if (pf === 'HIGH' && !(gap != null && gap > 35)) return false;
+          if (pf === 'DQ' && !/Disqualified/i.test(b.lastStatus || '')) return false;
+          if (pq && !`${b.name} ${b.brands.join(' ')} ${b.lastBidNo} ${b.quote} ${b.note} ${model.label}`.toLowerCase().includes(pq)) return false;
+          return true;
+        }).sort((a, b) => {
+          if (ps === 'faced') return b.b.bidsFaced - a.b.bidsFaced;
+          if (ps === 'gap_desc') return (b.gap ?? -1) - (a.gap ?? -1);
+          return (a.gap ?? 999) - (b.gap ?? 999);
+        });
+
+        bodyHtml = `
+          <!-- Executive Price Snapshot KPIs -->
+          <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 text-xs">
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+              <div class="text-[var(--muted-foreground)]">Verified Quoted Rivals</div>
+              <div class="text-2xl font-bold tabular mt-1">${quotedAll.length}</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">Exact published ₹ quotes</div>
+            </div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+              <div class="text-[var(--muted-foreground)]">Tightest L2 Price Threat</div>
+              <div class="text-2xl font-bold tabular text-[var(--error)] mt-1">+0.8%</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">LAYA TECH (VOLTRIQ) · +₹6,122</div>
+            </div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+              <div class="text-[var(--muted-foreground)]">Median Won L1 → L2 Gap</div>
+              <div class="text-2xl font-bold tabular text-[var(--primary)] mt-1">+${medGap.toFixed(1)}%</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">Range +0.8% to +34.6% (${REAL_SPREADS.length} wins)</div>
+            </div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+              <div class="text-[var(--muted-foreground)]">Per-Unit Benchmark Bids</div>
+              <div class="text-2xl font-bold tabular text-[var(--success)] mt-1">${UNIT_PRICE_BENCHMARKS.length} Bids</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">Published total ÷ disclosed qty</div>
+            </div>
+          </div>
+
+          <!-- How Rivals Do Business — 4 Actionable Playbooks -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-semibold">How Rivals Do Business &amp; How YURAPC Beats Them</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">Grouped strictly from verified seller counts, GeM outcomes, and published pricing behavior</p>
+              </div>
+              <button onclick="switchTab('pricing')" class="text-xs text-[var(--link)] font-semibold hover:underline">Open L1 Pricing Lab →</button>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+              ${RIVAL_PLAYBOOKS.map(p => `
+                <article class="p-3.5 rounded-xl border border-[var(--border)] surface-subtle space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-bold text-sm text-[var(--foreground)]">${esc(p.title)}</span>
+                    <span class="px-2 py-0.5 rounded font-semibold ${p.cls}">Strategy Card</span>
+                  </div>
+                  <div class="text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">Players:</strong> ${esc(p.who)}</div>
+                  <div class="text-[var(--foreground)] leading-relaxed"><strong>How They Operate:</strong> ${esc(p.model)}</div>
+                  <div class="text-[var(--foreground)] leading-relaxed"><strong>Observed Prices:</strong> ${esc(p.priceSignal)}</div>
+                  <div class="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--primary)]/30 text-[var(--foreground)] leading-relaxed"><strong class="text-[var(--primary)]">YURAPC Counter-Move:</strong> ${esc(p.counterPlay)}</div>
+                </article>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Derived Per-Unit Price Benchmarks -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+            <div>
+              <h2 class="text-sm font-semibold">Derived Per-Unit Quoted Prices (${UNIT_PRICE_BENCHMARKS.length} Bids w/ Disclosed Quantity)</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Pure arithmetic: published GeM total ÷ disclosed bid quantity (BARC unit rate ₹1,02,462/u is directly published).</p>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+              ${UNIT_PRICE_BENCHMARKS.map(u => `
+                <div class="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span class="font-mono font-bold text-[var(--foreground)]">${esc(u.bidNo)}</span>
+                      <span class="text-[var(--muted-foreground)]"> · ${esc(u.buyer)} · <strong>${u.qty}u</strong></span>
+                    </div>
+                    <a href="${esc(u.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline font-medium">Source ↗</a>
+                  </div>
+                  <div class="text-[11px] text-[var(--muted-foreground)]">${esc(u.spec)}</div>
+                  <div class="divide-y divide-[var(--border)] border border-[var(--border)] rounded-lg overflow-hidden">
+                    ${u.quotes.map(q => `
+                      <div class="px-2.5 py-2 bg-[var(--card)] flex items-center justify-between gap-2 tabular">
+                        <div class="min-w-0">
+                          <div class="font-semibold text-[var(--foreground)] truncate">${esc(q.bidder)}</div>
+                          <div class="text-[11px] text-[var(--muted-foreground)]">${esc(q.rank)} · Total ${esc(q.total)} · ${esc(q.gap)}</div>
+                        </div>
+                        <div class="font-bold text-[var(--primary)] shrink-0">${esc(q.perUnit)}</div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Complete Rival Quoted Prices Table -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-semibold">All Rival Quoted Prices &amp; Actionable Counter-Moves (${filtered.length}/${quotedAll.length})</h2>
+                <p class="text-[var(--muted-foreground)]">Exact quotes from public GeM financial sheets + recommended move for YURAPC</p>
+              </div>
+              <button onclick="exportQuotedPricesCSV()" class="yura-btn-primary px-3 py-1.5 text-xs font-semibold">↓ Export Prices CSV</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="pr-q" value="${esc(state.priceSearch || '')}" oninput="state.priceSearch=this.value; saveState(); const p=this.selectionStart; renderMain(); const el=document.getElementById('pr-q'); if(el){el.focus(); el.setSelectionRange(p,p);}" placeholder="Search bidder, brand, bid no…" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] flex-1 min-w-[200px] ring-focus"/>
+              <select onchange="state.priceSort=this.value; saveState(); renderMain();" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus">
+                <option value="gap" ${ps==='gap'?'selected':''}>Sort: Tightest Gap First</option>
+                <option value="gap_desc" ${ps==='gap_desc'?'selected':''}>Sort: Widest Gap First</option>
+                <option value="faced" ${ps==='faced'?'selected':''}>Sort: Most Bids Faced</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${[['ALL', `All (${quotedAll.length})`], ['L1', 'L1 Winners'], ['CLOSE', 'Close ≤10%'], ['MID', 'Mid 10–35%'], ['HIGH', 'Overpriced >35%'], ['DQ', 'DQ’d w/ Price']].map(([k, lbl]) => `
+                <button onclick="state.priceFilter='${k}'; saveState(); renderMain();" class="px-2.5 py-1 rounded-lg font-medium ${pf===k ? 'soft-badge-primary font-semibold' : 'border border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)]'}">${lbl}</button>
+              `).join('')}
+            </div>
+            <div class="overflow-x-auto border border-[var(--border)] rounded-xl">
+              <table class="w-full text-left border-collapse min-w-[880px]">
+                <thead>
+                  <tr class="surface-subtle border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase">
+                    <th class="py-2.5 px-4 font-medium">Bidder &amp; Brands</th>
+                    <th class="py-2.5 px-3 font-medium">Business Model</th>
+                    <th class="py-2.5 px-3 font-medium">Bid No &amp; Outcome</th>
+                    <th class="py-2.5 px-3 font-medium">Published Quote</th>
+                    <th class="py-2.5 px-4 font-medium">What To Do (YURAPC Play)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${filtered.length === 0 ? `<tr><td colspan="5" class="py-8 text-center text-[var(--muted-foreground)]">No quoted rivals match these filters.</td></tr>` : filtered.map(({ b, gap, model }) => `
+                    <tr class="hover:bg-[var(--background)]">
+                      <td class="py-2.5 px-4 max-w-[230px]">
+                        <div class="font-semibold text-[var(--foreground)]">${esc(b.name)}</div>
+                        <div class="text-[11px] text-[var(--muted-foreground)] truncate">${esc((b.brands || []).join(', '))}</div>
+                      </td>
+                      <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded font-semibold ${model.cls}">${esc(model.label)}</span></td>
+                      <td class="py-2.5 px-3 whitespace-nowrap">
+                        <div class="font-mono font-semibold inline-flex items-center gap-1">${esc(b.lastBidNo)} <button onclick="copyBidNo('${esc(b.lastBidNo)}')" class="text-[var(--muted-foreground)] hover:text-[var(--primary)]" title="Copy Bid No">⧉</button></div>
+                        <div class="text-[11px] ${/L1 Winner/i.test(b.lastStatus)?'text-[var(--error)] font-semibold':/Disqualified/i.test(b.lastStatus)?'text-[var(--muted-foreground)]':'text-[var(--warning)]'}">${esc(b.lastStatus)}</div>
+                      </td>
+                      <td class="py-2.5 px-3 tabular font-bold text-[var(--primary)] whitespace-nowrap">${esc(b.quote)}</td>
+                      <td class="py-2.5 px-4 text-[var(--foreground)] max-w-[260px] leading-snug">${esc(getRivalCounterPlay(b, gap))}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else if (sub === 'oems') {
         const oq = (state.oemSearch || '').toLowerCase();
         const oems = OEM_PROFILES.filter(o => {
           if (state.oemFilter === 'Global Brand' && o.type !== 'Global Brand') return false;
@@ -3185,6 +3488,11 @@
 
                   <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
                     <span class="font-semibold text-[var(--primary)]">Latest Move (${esc(o.latestDate)}):</span> ${esc(o.latestMove)}
+                  </div>
+
+                  <div class="p-2.5 rounded-lg border border-[var(--border)] surface-subtle space-y-0.5 text-[11px]">
+                    <div><strong class="text-[var(--foreground)]">Model:</strong> <span class="text-[var(--muted-foreground)]">${esc(getOemBusinessModel(o).archetype)}</span></div>
+                    <div><strong class="text-[var(--primary)]">Counter-Play:</strong> <span class="text-[var(--foreground)]">${esc(getOemBusinessModel(o).counter)}</span></div>
                   </div>
 
                   <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -3393,12 +3701,13 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
+            ${subTabBtn('prices', `Prices & Playbook (${quotedAll.length})`)}
             ${subTabBtn('oems', `OEMs & Brands (${OEM_PROFILES.length})`)}
             ${subTabBtn('moves', `Live Move Tracker (${moves.length})`)}
             ${subTabBtn('bidders', `Actual Bidders (${allBidders().length})`)}
             ${subTabBtn('results', `Head-to-Head & Spreads (${REAL_GEM_RESULTS.length})`)}
             <div class="ml-auto flex flex-wrap gap-2">
-              <button onclick="exportRivalDigestHTML()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-semibold hover:border-[var(--primary)]">↓ Rival Digest HTML</button>
+              <button onclick="exportRivalDigestHTML()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-semibold hover:border-[var(--primary)]">↓ Playbook HTML</button>
               <button onclick="openLogMoveModal()" class="px-3 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] text-xs font-semibold hover:bg-[var(--primary-soft)]">+ Log Move</button>
             </div>
           </div>
@@ -3504,11 +3813,11 @@
       const oems = OEM_PROFILES;
       const gCnt = oems.filter(o => o.type === 'Global Brand').length;
       const lCnt = oems.filter(o => o.type === 'Indian Local OEM').length;
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Real Public Data Brief (v3.0) — 29 Dec 2026</title><style>body{font-family:Inter,sans-serif;padding:32px;color:#161e2d;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:12px;}th,td{padding:7px;border-bottom:1px solid #e2e4e8;text-align:left;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Verified Public Data Executive Brief (v3.0)</h1><p>13,102 Bids · 1,550 Wins (₹95 Cr) · 2,539 Under Evaluation · ${allTenders().length} Real Open GeM Bids (Jan 2027) · ${oems.length} OEM Profiles (${gCnt} Global + ${lCnt} Indian Local) · ${allMoves().length} Tracked Moves · ${allBidders().length} Participating Bidders · ${REAL_GEM_RESULTS.length} Verified Bid Results · ${REAL_SPREADS.length} Verified L1→L2 Spreads</p><h2>Open GeM Bids (${allTenders().length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>Closes</th><th>Value</th><th>EMD</th></tr></thead><tbody>${allTenders().map(t=>`<tr><td>${esc(t.bidNo)}</td><td>${esc(t.buyer)}</td><td>${esc(t.closingDate||'Verify PDF')}</td><td>${esc(t.valueLabel)}</td><td>${esc(t.emdLabel)}</td></tr>`).join('')}</tbody></table><h2>Global Brands &amp; Indian Local OEMs (${oems.length})</h2><table><thead><tr><th>Brand</th><th>Type</th><th>Threat</th><th>GeM Bids</th><th>Win %</th><th>Latest Move</th></tr></thead><tbody>${oems.map(o=>`<tr><td>${esc(o.brand)}</td><td>${esc(o.type)}</td><td>${esc(o.threat)}</td><td>${o.gemBids!=null?o.gemBids.toLocaleString('en-IN'):'Verify'}</td><td>${o.gemWinPct!=null?o.gemWinPct+'%':'Verify'}</td><td>${esc(o.latestDate)} — ${esc(o.latestMove)}</td></tr>`).join('')}</tbody></table><h2>Verified L1 → L2 Winning Spreads (${REAL_SPREADS.length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>YURATECH L1</th><th>Runner-Up (L2)</th><th>Gap vs L1</th></tr></thead><tbody>${REAL_SPREADS.map(s=>`<tr><td>${esc(s.bidNo)}</td><td>${esc(s.buyer)}</td><td>${esc(s.yuraQuote)}</td><td>${esc(s.l2Bidder)} (${esc(s.l2Quote)})</td><td>+${s.pct.toFixed(2)}%</td></tr>`).join('')}</tbody></table><h2>Actual Participating Bidders (${allBidders().length})</h2><table><thead><tr><th>Bidder</th><th>Brands</th><th>Outcome</th><th>Quote</th></tr></thead><tbody>${allBidders().map(b=>`<tr><td>${esc(b.name)}</td><td>${esc(b.brands.join(', '))}</td><td>${esc(b.lastStatus)}</td><td>${esc(b.quote)}</td></tr>`).join('')}</tbody></table></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Real Public Data Brief (v3.1) — 29 Dec 2026</title><style>body{font-family:Inter,sans-serif;padding:32px;color:#161e2d;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:12px;}th,td{padding:7px;border-bottom:1px solid #e2e4e8;text-align:left;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Verified Public Data Executive Brief (v3.1)</h1><p>13,102 Bids · 1,550 Wins (₹95 Cr) · 2,539 Under Evaluation · ${allTenders().length} Real Open GeM Bids (Jan 2027) · ${oems.length} OEM Profiles (${gCnt} Global + ${lCnt} Indian Local) · ${allMoves().length} Tracked Moves · ${allBidders().length} Participating Bidders · ${REAL_GEM_RESULTS.length} Verified Bid Results · ${REAL_SPREADS.length} Verified L1→L2 Spreads</p><h2>Open GeM Bids (${allTenders().length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>Closes</th><th>Value</th><th>EMD</th></tr></thead><tbody>${allTenders().map(t=>`<tr><td>${esc(t.bidNo)}</td><td>${esc(t.buyer)}</td><td>${esc(t.closingDate||'Verify PDF')}</td><td>${esc(t.valueLabel)}</td><td>${esc(t.emdLabel)}</td></tr>`).join('')}</tbody></table><h2>Global Brands &amp; Indian Local OEMs (${oems.length})</h2><table><thead><tr><th>Brand</th><th>Type</th><th>Threat</th><th>GeM Bids</th><th>Win %</th><th>Latest Move</th></tr></thead><tbody>${oems.map(o=>`<tr><td>${esc(o.brand)}</td><td>${esc(o.type)}</td><td>${esc(o.threat)}</td><td>${o.gemBids!=null?o.gemBids.toLocaleString('en-IN'):'Verify'}</td><td>${o.gemWinPct!=null?o.gemWinPct+'%':'Verify'}</td><td>${esc(o.latestDate)} — ${esc(o.latestMove)}</td></tr>`).join('')}</tbody></table><h2>Verified L1 → L2 Winning Spreads (${REAL_SPREADS.length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>YURATECH L1</th><th>Runner-Up (L2)</th><th>Gap vs L1</th></tr></thead><tbody>${REAL_SPREADS.map(s=>`<tr><td>${esc(s.bidNo)}</td><td>${esc(s.buyer)}</td><td>${esc(s.yuraQuote)}</td><td>${esc(s.l2Bidder)} (${esc(s.l2Quote)})</td><td>+${s.pct.toFixed(2)}%</td></tr>`).join('')}</tbody></table><h2>Actual Participating Bidders (${allBidders().length})</h2><table><thead><tr><th>Bidder</th><th>Brands</th><th>Outcome</th><th>Quote</th></tr></thead><tbody>${allBidders().map(b=>`<tr><td>${esc(b.name)}</td><td>${esc(b.brands.join(', '))}</td><td>${esc(b.lastStatus)}</td><td>${esc(b.quote)}</td></tr>`).join('')}</tbody></table></body></html>`;
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
       a.download = 'YURAPC_Real_Data_Brief_2026-12-29.html'; a.click();
-      toast('Downloaded Real Data Board Brief (v3.0)', 'success');
+      toast('Downloaded Real Data Board Brief (v3.1)', 'success');
     }
 
     function renderCmdResults(rawQ = '') {
@@ -3518,11 +3827,12 @@
         { label: state.theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode', hint: 'Shortcut: T', run: 'closeModal(); toggleTheme();' },
         { label: 'Print Current View', hint: 'Board-ready @media print', run: 'closeModal(); setTimeout(()=>window.print(), 120);' },
         { label: 'Toggle Open Bids View (Cards / Table)', hint: 'Dense scan mode', run: "closeModal(); state.bidsView=state.bidsView==='table'?'cards':'table'; switchTab('bids');" },
+        { label: 'Export Rival Quoted Prices CSV', hint: '31 real ₹ quotes & counter-plays', run: 'closeModal(); exportQuotedPricesCSV();' },
         { label: 'Export War-Room Pipeline CSV', hint: 'Stages, owners & quotes', run: 'closeModal(); exportWarRoomCSV();' },
         { label: 'Export Cert Vault CSV', hint: `${REAL_CERTS.length} published yurapc.com certs`, run: 'closeModal(); exportCertsCSV();' },
         { label: 'Export Deadlines Calendar (.ics)', hint: 'RFC-5545 + 24h Zero-DQ alerts', run: 'closeModal(); exportDeadlinesICS();' },
-        { label: 'Export Rival Digest HTML', hint: `${OEM_PROFILES.length} OEMs & ${allMoves().length} moves`, run: 'closeModal(); exportRivalDigestHTML();' },
-        { label: 'Export Board Brief HTML (v3.0)', hint: 'Executive summary', run: 'closeModal(); exportRealReportHTML();' },
+        { label: 'Export Rival Price & Playbook HTML', hint: `${OEM_PROFILES.length} OEMs, ${allMoves().length} moves & quotes`, run: 'closeModal(); exportRivalDigestHTML();' },
+        { label: 'Export Board Brief HTML (v3.1)', hint: 'Executive summary', run: 'closeModal(); exportRealReportHTML();' },
         { label: 'Export Workspace Backup (JSON)', hint: 'Save vault, war-room & BOMs', run: 'closeModal(); exportWorkspaceBackup();' },
         { label: 'Restore Workspace Backup (JSON)', hint: 'Import saved state', run: 'closeModal(); openRestoreBackupModal();' },
         { label: '+ Log Rival / OEM Move', hint: 'Saved locally', run: 'closeModal(); openLogMoveModal();' },
