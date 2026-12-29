@@ -29,6 +29,7 @@ from app.engine import (
     recommend_certificates,
     run_pre_submission_audit,
 )
+from app.live_sync import load_live_feed, save_live_feed
 from app.models import CompanyProfile, PriorityWeights
 from app.rfp_parser import parse_rfp_text
 from app.storage import TenderStore
@@ -171,6 +172,12 @@ class TenderOSService:
         docs = generate_bid_dossier(tender, profile, unit_price_excl_gst, offered_model, emd_mode)
         return {"tender_id": tender.id, "bid_no": tender.bid_no, "documents": docs}
 
+    def get_live_feed(self) -> dict[str, Any]:
+        return load_live_feed()
+
+    def import_live_feed(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return save_live_feed(payload)
+
     def get_cert_vault(self) -> dict[str, Any]:
         from datetime import date
 
@@ -302,12 +309,23 @@ def create_fastapi_app(db_path: str | Path = "tenderos.db"):
     import os
     from fastapi import FastAPI, HTTPException
 
-    app = FastAPI(title="TenderOS API", version="1.7.0")
+    app = FastAPI(title="TenderOS API", version="1.8.0")
     svc = TenderOSService(os.getenv("TENDEROS_DB_PATH", str(db_path)))
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
         return {"status": "ok", "service": "tenderos"}
+
+    @app.get("/api/live-feed")
+    def live_feed() -> dict[str, Any]:
+        return svc.get_live_feed()
+
+    @app.post("/api/tenders/import-live")
+    def import_live(payload: dict[str, Any]) -> dict[str, Any]:
+        try:
+            return svc.import_live_feed(payload)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.get("/api/profile")
     def get_profile() -> dict[str, Any]:

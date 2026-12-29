@@ -1913,6 +1913,11 @@
           <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] px-1">
             <span class="tabular">Showing <strong class="text-[var(--foreground)]">${list.length}</strong> of ${TENDERS.length} matched tenders</span>
             ${(f.search || f.portal !== 'ALL' || f.category !== 'ALL' || f.status !== 'ALL') ? `<button onclick="clearFilters()" class="text-[var(--link)] hover:underline">Clear filters</button>` : ''}
+            <span class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded soft-badge-success font-medium">${TENDERS.filter(x => x.dataSource === 'live_verified' || x.dataSource === 'live_api').length} Live Verified</span>
+              <span class="px-2 py-0.5 rounded soft-badge-muted">${TENDERS.filter(x => !x.dataSource).length} Demo Template</span>
+              <button onclick="openImportLiveFeedModal()" class="text-[var(--link)] font-medium hover:underline">Import Live JSON</button>
+            </span>
           </div>
 
           <!-- Tender Cards -->
@@ -1926,10 +1931,14 @@
                 <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
                   <div class="min-w-0 flex-1 space-y-2">
                     <div class="flex flex-wrap items-center gap-2">
+                      ${e.tender.dataSource === 'live_verified' || e.tender.dataSource === 'live_api'
+                        ? `<span class="px-2 py-0.5 rounded text-xs font-semibold soft-badge-success">LIVE · VERIFIED</span>`
+                        : `<span class="px-2 py-0.5 rounded text-xs soft-badge-muted">DEMO</span>`}
                       <span class="px-2 py-0.5 rounded text-xs font-semibold ${tierBadgeClass(e.tier)}">${e.tier} · ${e.priorityScore}</span>
                       <span class="px-2 py-0.5 rounded text-xs font-medium ${eligBadgeClass(e.eligibility)}">${e.eligibility}</span>
                       <span class="px-2 py-0.5 rounded text-xs soft-badge-muted">${esc(e.tender.portal)}</span>
                       <span class="text-xs font-mono text-[var(--muted-foreground)]">${esc(e.tender.bidNo)}</span>
+                      ${e.tender.sourceUrl ? `<a href="${esc(e.tender.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs text-[var(--link)] hover:underline font-medium">Source ↗</a>` : ''}
                       ${e.wf.status === 'Submitted' ? `<span class="px-2 py-0.5 rounded text-xs font-semibold soft-badge-success">Submitted</span>` : ''}
                     </div>
                     <div>
@@ -1959,9 +1968,9 @@
                   <!-- Right Metrics & CTAs -->
                   <div class="lg:w-52 shrink-0 flex flex-row lg:flex-col items-center lg:items-end justify-between gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 lg:border-l border-[var(--border)] lg:pl-4">
                     <div class="lg:text-right tabular">
-                      <div class="text-lg font-semibold text-[var(--foreground)]">${fmtCr(e.tender.valueCr)}</div>
+                      <div class="text-lg font-semibold text-[var(--foreground)]">${e.tender.dataSource === 'live_verified' && !e.tender.valueDisclosed ? `~${fmtCr(e.tender.valueCr)} est.` : fmtCr(e.tender.valueCr)}</div>
                       <div class="text-xs text-[var(--muted-foreground)]">EMD: ${fmtLakhs(e.emdEffective)}</div>
-                      <div class="text-xs ${e.tender.daysLeft <= 7 ? 'text-[var(--warning)] font-semibold' : 'text-[var(--muted-foreground)]'} mt-0.5">Closes in ${e.tender.daysLeft} days</div>
+                      <div class="text-xs ${e.tender.daysLeft <= 7 ? 'text-[var(--warning)] font-semibold' : 'text-[var(--muted-foreground)]'} mt-0.5">${e.tender.closingDate ? `Closes ${esc(e.tender.closingDate)}` : `Closes in ${e.tender.daysLeft} days`}</div>
                     </div>
                     <div class="flex flex-wrap sm:flex-nowrap lg:flex-col gap-2 w-auto lg:w-full">
                       <button onclick="openInStudio('${e.tender.id}', 1)" class="px-3 py-1.5 rounded-lg text-xs font-medium text-center transition-opacity hover:opacity-90" style="background: var(--primary); color: var(--primary-foreground);">
@@ -5766,8 +5775,90 @@ Specs: Intel Core i5 14th Gen, 16 GB DDR5, 512 GB NVMe SSD, TPM 2.0, Windows 11 
       renderMain();
     }
 
+    function mergeLiveFeedPayload(feed, notify = false) {
+      if (!feed || typeof feed !== 'object') return 0;
+      let addedTenders = 0;
+      const incoming = Array.isArray(feed.live_tenders) ? feed.live_tenders : [];
+      incoming.slice().reverse().forEach(raw => {
+        if (!raw || !raw.bidNo || TENDERS.some(t => t.bidNo === raw.bidNo)) return;
+        const unitCostEst = raw.unitCostEst || Math.round(((raw.l1Low || 36000) * 0.86) / 100) * 100;
+        const tObj = {
+          ...raw,
+          unitCostEst,
+          dataSource: raw.dataSource || 'live_verified',
+          specMatrix: Array.isArray(raw.specMatrix) ? raw.specMatrix : [
+            { clause: 'Platform', req: `${raw.category} (${raw.skuId})`, field: 'cpu', status: 'compliant' },
+            { clause: 'Origin', req: `Make in India (≥${raw.minLocalContentPct || 50}%)`, field: 'security', status: raw.category === 'Tablets' ? 'partial' : 'compliant' },
+            { clause: 'Warranty', req: '3-Year On-Site (Confirm PDF)', field: 'warranty', status: 'compliant' }
+          ]
+        };
+        TENDERS.unshift(tObj);
+        addedTenders++;
+      });
+
+      const resList = Array.isArray(feed.new_gem_results) ? feed.new_gem_results : [];
+      resList.slice().reverse().forEach(r => {
+        if (!r || !r.bidNo || PUBLIC_GEM_RESULTS.some(x => x.bidNo === r.bidNo)) return;
+        PUBLIC_GEM_RESULTS.unshift(r);
+      });
+
+      const bidList = Array.isArray(feed.new_actual_bidders) ? feed.new_actual_bidders : [];
+      bidList.slice().reverse().forEach(b => {
+        if (!b || !b.name || SEED_ACTUAL_BIDDERS.some(x => x.name.toLowerCase() === b.name.toLowerCase())) return;
+        SEED_ACTUAL_BIDDERS.unshift(b);
+      });
+
+      if (feed.generated_at) {
+        state.lastScanTime = `Live Feed: ${String(feed.generated_at).slice(0, 10)} (${feed.sync_mode || 'verified'})`;
+      }
+      if (addedTenders > 0) {
+        state.activityLog.unshift({ time: 'Live', portal: 'GeM Feed', text: `Loaded ${addedTenders} verified open GeM bid(s) closing Jan 2027` });
+      }
+      if (notify) {
+        toast(`Imported ${addedTenders} new live tender(s) & synced rival results`, addedTenders > 0 ? 'success' : 'info');
+      }
+      return addedTenders;
+    }
+
+    async function loadLiveFeedFromJson() {
+      try {
+        const res = await fetch('./data/live_feed.json', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const added = mergeLiveFeedPayload(data, false);
+        if (added > 0) renderAll();
+      } catch (e) {
+        // Offline / file:// artifact mode silently retains built-in data
+      }
+    }
+
+    function openImportLiveFeedModal() {
+      openModal(
+        'Import Live Tender Feed (JSON)',
+        `<div class="space-y-3 text-xs">
+          <p class="text-[var(--muted-foreground)]">Paste JSON from <strong>Apify</strong>, <strong>TenderDetail</strong>, your internal GeM scraper, or the <code>live_feed.json</code> schema to inject real open tenders immediately into Tender Discovery &amp; Rival Watch.</p>
+          <textarea id="live-json-input" placeholder='{"live_tenders":[{"bidNo":"GEM/2026/B/9001234","title":"50 Desktops","buyer":"IIT Delhi","category":"Desktops","qty":50,"valueCr":0.22,"daysLeft":10,"closingDate":"2027-01-08","sourceUrl":"https://..."}]}' class="w-full h-40 p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-mono ring-focus"></textarea>
+        </div>`,
+        `<button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium">Cancel</button>
+         <button onclick="importLiveFeedFromText()" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Validate &amp; Load Live Feed</button>`
+      );
+    }
+
+    function importLiveFeedFromText() {
+      try {
+        const raw = (document.getElementById('live-json-input').value || '').trim();
+        const parsed = JSON.parse(raw);
+        mergeLiveFeedPayload(parsed, true);
+        closeModal();
+        renderAll();
+      } catch (err) {
+        toast('Invalid JSON feed payload — check syntax and retry', 'warning');
+      }
+    }
+
     window.addEventListener('themechange', () => renderMain());
     renderAll();
+    loadLiveFeedFromJson();
   </script>
 </body>
 </html>

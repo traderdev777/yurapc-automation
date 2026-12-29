@@ -31,13 +31,15 @@ flowchart LR
 - `app/analytics.py` — Historical win-loss stats, EV-optimal bid pricing solver, and Rival Watch overlap radar.
 - `app/dossier.py` — Automated 5-document statutory bid packet generator.
 - `app/storage.py` — SQLite persistence for OEM profile, bid submissions, and logged rival moves.
-- `app/api.py` — Framework-agnostic `TenderOSService` + FastAPI factory (`v1.7.0`, honors `TENDEROS_DB_PATH`).
+- `app/api.py` — Framework-agnostic `TenderOSService` + FastAPI factory (`v1.8.0`, honors `TENDEROS_DB_PATH`).
 - `app/server.py` — Zero-dependency Python stdlib HTTP server serving both `/` (`web/index.html`) and `/api/*`.
 
 ## REST API Endpoints
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/health` | Service health check |
+| `GET` | `/api/live-feed` | Verified live open GeM bids (`Jan 2027`) & public GeM result feed |
+| `POST` | `/api/tenders/import-live` | Validate, deduplicate & save imported live tender JSON feed |
 | `GET` / `PUT` | `/api/profile` | Read or update OEM Business DNA profile |
 | `POST` | `/api/profile/analyze-website` | SSRF-safe website/HTML Business DNA extraction |
 | `POST` | `/api/tenders/scan` | Run portal ingestion, scoring & ranking |

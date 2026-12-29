@@ -49,6 +49,14 @@ def build_handler(service: TenderOSService):
                     self._send_html(200, WEB_INDEX_PATH.read_bytes())
                 else:
                     self._send_json(404, {"error": "web/index.html not found"})
+            elif path == "/data/live_feed.json":
+                feed_file = WEB_INDEX_PATH.parent / "data" / "live_feed.json"
+                if feed_file.exists():
+                    self._send_json(200, json.loads(feed_file.read_text(encoding="utf-8")))
+                else:
+                    self._send_json(404, {"error": "data/live_feed.json not found"})
+            elif path == "/api/live-feed":
+                self._send_json(200, service.get_live_feed())
             elif path == "/api/health":
                 self._send_json(200, {"status": "ok", "service": "tenderos-stdlib"})
             elif path == "/api/profile":
@@ -111,6 +119,8 @@ def build_handler(service: TenderOSService):
                 body = self._read_json()
                 if path == "/api/tenders/scan":
                     self._send_json(200, service.scan_and_rank(body.get("weights"), body.get("simulated_certs")))
+                elif path == "/api/tenders/import-live":
+                    self._send_json(200, service.import_live_feed(body))
                 elif path == "/api/rfp/parse":
                     self._send_json(200, service.parse_and_evaluate_rfp(body.get("raw_text", "")))
                 elif path == "/api/rivals/moves":
