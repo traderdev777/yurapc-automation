@@ -109,8 +109,20 @@
     .drawer-panel { animation: slideInRight 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
     .toast-anim { animation: toastIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
     .kbd { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11px; padding: 1px 5px; border-radius: 5px; border: 1px solid var(--border); background: var(--card); color: var(--muted-foreground); }
+    .watch-active { border-color: #f4b400 !important; background: #fff8e1 !important; color: #8a6100 !important; }
+    body.yura-dark .watch-active { border-color: #f4b400 !important; background: rgba(244, 180, 0, 0.16) !important; color: #ffd866 !important; }
+    .ring-gauge circle.progress { transition: stroke-dashoffset 0.5s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.25s ease; }
+    #back-to-top { opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity 0.2s ease, transform 0.2s ease; }
+    #back-to-top.visible { opacity: 1; pointer-events: auto; transform: translateY(0); }
+    @media print {
+      #desktop-sidebar, #mobile-nav, #scroll-progress, #compare-dock, #back-to-top, #modal-root, #drawer-root, #toast-root, header button { display: none !important; }
+      body.yura-brand { background: #ffffff !important; color: #161e2d !important; }
+      header { position: static !important; border-bottom: 2px solid #2670e1 !important; }
+      .bg-\[var\(--card\)\], .surface-subtle { background: #ffffff !important; box-shadow: none !important; }
+      main { padding: 0 !important; max-width: 100% !important; }
+    }
     @media (prefers-reduced-motion: reduce) {
-      .fade-in, .fade-in > *, .drawer-panel, .toast-anim, .card-interactive, .yura-btn-primary, body.yura-brand { animation: none !important; transition: none !important; transform: none !important; }
+      .fade-in, .fade-in > *, .drawer-panel, .toast-anim, .card-interactive, .yura-btn-primary, body.yura-brand, .ring-gauge circle.progress, #back-to-top { animation: none !important; transition: none !important; transform: none !important; }
     }
   </style>
 </head>
@@ -130,7 +142,7 @@
             </svg>
             <span class="hidden sb-show text-sm font-extrabold" style="color:#2670e1;">Y<span style="color:#f4b400;">P</span></span>
           </div>
-          <div class="text-xs text-[var(--muted-foreground)] mt-0.5 sb-hide">TenderOS · v2.5 Real Data</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5 sb-hide">TenderOS · v2.6 Real Data</div>
         </div>
         <button onclick="toggleSidebar()" class="w-7 h-7 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--foreground)] text-xs font-semibold shrink-0" title="Collapse/Expand Sidebar" id="sb-toggle-btn">«</button>
       </div>
@@ -232,6 +244,12 @@
       <div id="drawer-footer" class="px-5 py-3 border-t border-[var(--border)] bg-[var(--background)] flex flex-wrap items-center justify-between gap-2"></div>
     </aside>
   </div>
+
+  <!-- Floating Comparison Dock -->
+  <div id="compare-dock" class="hidden fixed bottom-20 lg:bottom-5 left-1/2 -translate-x-1/2 z-[45] max-w-[94vw]"></div>
+
+  <!-- Back to Top -->
+  <button id="back-to-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" class="fixed bottom-20 lg:bottom-5 left-4 z-40 w-9 h-9 rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] shadow-lg hover:border-[var(--primary)] text-sm font-bold flex items-center justify-center" title="Back to top" aria-label="Back to top">↑</button>
 
   <!-- Toast Stack -->
   <div id="toast-root" class="fixed bottom-20 lg:bottom-5 right-4 z-[60] space-y-2 max-w-sm"></div>
@@ -910,6 +928,10 @@
             if (typeof s.oemSearch !== 'string') s.oemSearch = '';
             if (!s.moveTypeFilter) s.moveTypeFilter = 'ALL';
             if (!Array.isArray(s.watchedOems)) s.watchedOems = ['hp', 'acer', 'voltriq', 'cmpl', 'gray', 'pixaarnext'];
+            if (!s.bidsView) s.bidsView = 'cards';
+            if (!s.bidsSort) s.bidsSort = 'closing';
+            if (!Array.isArray(s.compareBidIds)) s.compareBidIds = [];
+            if (!Array.isArray(s.compareOemIds)) s.compareOemIds = [];
             return s;
           }
         }
@@ -918,6 +940,10 @@
         tab: 'overview',
         selectedTenderId: 'real-8438129',
         filters: { search: '', category: 'ALL', region: 'ALL', disclosedOnly: false },
+        bidsView: 'cards',
+        bidsSort: 'closing',
+        compareBidIds: [],
+        compareOemIds: [],
         bidderSearch: '',
         bidderStatus: 'ALL',
         bidderBrand: 'ALL',
@@ -1090,9 +1116,11 @@
               <span class="px-1.5 py-0.5 rounded font-semibold shrink-0 ${/DQ|disqual|lost/i.test(r.outcome || '') ? 'soft-badge-error' : /L1|Won/i.test(r.outcome || '') ? 'soft-badge-success' : 'soft-badge-warning'}">${esc(r.outcome || 'Recorded')}</span>
             </div>`).join('')}</div>` : `<div class="text-[var(--muted-foreground)]">No direct bid-result overlap in the current 24-result sample.</div>`}
         </div>`;
+      const isCmp = (state.compareOemIds || []).includes(o.id);
       const footer = `
         <div class="flex flex-wrap items-center gap-2">
-          <button onclick="toggleWatchOem('${o.id}'); openOemDrawer('${o.id}');" class="px-3 py-1.5 rounded-lg border font-semibold text-xs ${isW ? 'border-[#f4b400] bg-[#fff8e1] text-[#8a6100]' : 'border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)]'}">${isW ? '★ Watching' : '☆ Watch OEM'}</button>
+          <button onclick="toggleWatchOem('${o.id}'); openOemDrawer('${o.id}');" class="px-3 py-1.5 rounded-lg border font-semibold text-xs ${isW ? 'watch-active' : 'border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)]'}">${isW ? '★ Watching' : '☆ Watch OEM'}</button>
+          <button onclick="toggleCompareOem('${o.id}'); openOemDrawer('${o.id}');" class="px-3 py-1.5 rounded-lg border text-xs font-medium ${isCmp ? 'soft-badge-primary border-[var(--primary)] font-semibold' : 'border-[var(--border)] hover:border-[var(--primary)]'}">${isCmp ? '✓ Comparing' : '⇄ Compare'}</button>
           <button onclick="closeDrawer(); openLogMoveModal();" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium hover:border-[var(--primary)]">+ Log Move</button>
         </div>
         <div class="flex items-center gap-2.5 text-xs">
@@ -1153,6 +1181,154 @@
         </div>
         <button onclick="closeDrawer(); openBidInStudio('${t.id}');" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Open Zero-DQ Studio →</button>`;
       openDrawer(`GeM Bid · ${t.bidNo}`, t.bidNo, body, footer);
+    }
+
+    function copyBidNo(bidNo) {
+      if (!bidNo) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(bidNo).then(() => toast(`Copied ${bidNo}`, 'success')).catch(() => toast(bidNo, 'info'));
+      } else {
+        toast(`Bid No: ${bidNo}`, 'info');
+      }
+    }
+
+    function computeBidScore(t) {
+      const buyerStrong = /Defence|Army|Air Force|Space|Railway|Kerala|DG \(MSS\)/i.test(t.buyer || '');
+      const homeState = t.region === 'West';
+      const hasVal = t.valueCr != null;
+      const emdFree = t.emdLakhs === 0 || t.msmeEmdExempt;
+      const urgent = t.daysLeft <= 4;
+      const score = (buyerStrong ? 30 : 15) + (homeState ? 15 : 8) + (hasVal ? 20 : 8) + (emdFree ? 20 : 5) + (urgent ? 15 : 10);
+      return { buyerStrong, homeState, emdFree, score };
+    }
+
+    function toggleCompareBid(id) {
+      if (!Array.isArray(state.compareBidIds)) state.compareBidIds = [];
+      if (state.compareBidIds.includes(id)) {
+        state.compareBidIds = state.compareBidIds.filter(x => x !== id);
+      } else {
+        if (state.compareBidIds.length >= 3) {
+          toast('Select up to 3 GeM bids to compare side-by-side', 'warning');
+          return;
+        }
+        state.compareBidIds.push(id);
+        toast(`Added to Bid Compare (${state.compareBidIds.length}/3)`, 'info');
+      }
+      saveState(); renderMain(); renderCompareDock();
+    }
+    function clearCompareBids() { state.compareBidIds = []; saveState(); renderMain(); renderCompareDock(); }
+
+    function toggleCompareOem(id) {
+      if (!Array.isArray(state.compareOemIds)) state.compareOemIds = [];
+      if (state.compareOemIds.includes(id)) {
+        state.compareOemIds = state.compareOemIds.filter(x => x !== id);
+      } else {
+        if (state.compareOemIds.length >= 3) {
+          toast('Select up to 3 OEMs to compare side-by-side', 'warning');
+          return;
+        }
+        state.compareOemIds.push(id);
+        toast(`Added to OEM Compare (${state.compareOemIds.length}/3)`, 'info');
+      }
+      saveState(); renderMain(); renderCompareDock();
+    }
+    function clearCompareOems() { state.compareOemIds = []; saveState(); renderMain(); renderCompareDock(); }
+
+    function renderCompareDock() {
+      const dock = document.getElementById('compare-dock');
+      if (!dock) return;
+      const bIds = (state.compareBidIds || []).filter(id => allTenders().some(t => t.id === id));
+      const oIds = (state.compareOemIds || []).filter(id => OEM_PROFILES.some(o => o.id === id));
+      if (!bIds.length && !oIds.length) {
+        dock.classList.add('hidden');
+        dock.innerHTML = '';
+        return;
+      }
+      dock.classList.remove('hidden');
+      const parts = [];
+      if (bIds.length) {
+        parts.push(`
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded soft-badge-primary font-semibold tabular">${bIds.length}/3 Bids</span>
+            <button onclick="openCompareBidsModal()" class="yura-btn-primary px-3 py-1 text-xs font-semibold whitespace-nowrap">Compare Bids ⇄</button>
+            <button onclick="clearCompareBids()" class="text-[var(--muted-foreground)] hover:text-[var(--error)] px-1 text-xs font-semibold" title="Clear bid compare">✕</button>
+          </div>`);
+      }
+      if (oIds.length) {
+        parts.push(`
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded watch-active border font-semibold tabular">${oIds.length}/3 OEMs</span>
+            <button onclick="openCompareOemsModal()" class="yura-btn-primary px-3 py-1 text-xs font-semibold whitespace-nowrap">Compare OEMs ⇄</button>
+            <button onclick="clearCompareOems()" class="text-[var(--muted-foreground)] hover:text-[var(--error)] px-1 text-xs font-semibold" title="Clear OEM compare">✕</button>
+          </div>`);
+      }
+      dock.innerHTML = `<div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-2xl px-3.5 py-2.5 flex flex-wrap items-center gap-3 text-xs toast-anim">${parts.join('<span class="w-px h-5 bg-[var(--border)]"></span>')}</div>`;
+    }
+
+    function openCompareBidsModal() {
+      const items = (state.compareBidIds || []).map(id => allTenders().find(t => t.id === id)).filter(Boolean);
+      if (!items.length) return toast('Select at least 1 GeM bid to compare', 'warning');
+      const rows = [
+        ['Buyer', t => esc(t.buyer)],
+        ['Category / Region', t => `${esc(t.category)} · ${esc(t.region)}`],
+        ['Qty', t => t.qty != null ? String(t.qty) : 'Verify PDF'],
+        ['Disclosed Value', t => `<strong class="tabular">${esc(t.valueLabel)}</strong>`],
+        ['EMD Rule', t => { const free = t.emdLakhs === 0 || t.msmeEmdExempt; return `<span class="px-1.5 py-0.5 rounded font-semibold ${free ? 'soft-badge-success' : 'soft-badge-warning'}">${esc(t.emdLabel)}</span>`; }],
+        ['Closing Date', t => `<span class="tabular font-semibold ${t.daysLeft <= 4 ? 'text-[var(--error)]' : 'text-[var(--warning)]'}">${esc(t.closingDate || 'Verify PDF')} (${t.daysLeft}d)</span>`],
+        ['Priority Score', t => `<strong class="text-[var(--primary)] tabular">${computeBidScore(t).score} / 100</strong>`],
+        ['Zero-DQ Status', t => { const a = runAudit(t, getWf(t)); const pass = a.checks.filter(c => c.status === 'PASS').length; return `<span class="px-1.5 py-0.5 rounded font-semibold ${a.canSubmit ? 'soft-badge-success' : a.allPassing ? 'soft-badge-warning' : 'soft-badge-error'}">${pass}/${a.checks.length} PASS</span>`; }],
+        ['Compliance Note', t => `<span class="text-[11px] leading-snug block">${esc(t.riskNote)}</span>`],
+        ['Action', t => `<div class="flex flex-wrap gap-1.5"><button onclick="closeModal(); openBidInStudio('${t.id}');" class="yura-btn-primary px-2.5 py-1 text-[11px] font-semibold">Audit →</button>${t.sourceUrl ? `<a href="${esc(t.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded border border-[var(--border)] text-[var(--link)] text-[11px]">Source ↗</a>` : ''}</div>`]
+      ];
+      openModal(`Side-by-Side Bid Comparison (${items.length})`, `
+        <div class="overflow-x-auto text-xs">
+          <table class="w-full text-left border-collapse min-w-[560px]">
+            <thead>
+              <tr class="surface-subtle border-b border-[var(--border)]">
+                <th class="py-2 px-3 font-semibold text-[var(--muted-foreground)] w-32">Metric</th>
+                ${items.map(t => `<th class="py-2 px-3 font-mono font-bold text-[var(--foreground)]"><div class="flex items-center justify-between gap-2"><span>${esc(t.bidNo)}</span><button onclick="toggleCompareBid('${t.id}'); ${items.length > 1 ? 'openCompareBidsModal();' : 'closeModal();'}" class="text-[var(--muted-foreground)] hover:text-[var(--error)]" title="Remove">✕</button></div></th>`).join('')}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--border)]">
+              ${rows.map(([label, fn]) => `<tr><td class="py-2.5 px-3 font-semibold text-[var(--muted-foreground)] align-top">${label}</td>${items.map(t => `<td class="py-2.5 px-3 align-top">${fn(t)}</td>`).join('')}</tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      `, `<button onclick="clearCompareBids(); closeModal();" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium hover:border-[var(--error)] hover:text-[var(--error)]">Clear Selection</button><button onclick="closeModal()" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Done</button>`);
+    }
+
+    function openCompareOemsModal() {
+      const items = (state.compareOemIds || []).map(id => OEM_PROFILES.find(o => o.id === id)).filter(Boolean);
+      if (!items.length) return toast('Select at least 1 OEM to compare', 'warning');
+      const rows = [
+        ['Type', o => `<span class="px-1.5 py-0.5 rounded font-semibold ${o.type === 'Global Brand' ? 'bg-[#0e1f32] text-white border border-[var(--border)]' : 'soft-badge-primary'}">${esc(o.type)}</span>`],
+        ['Threat Level', o => `<span class="px-1.5 py-0.5 rounded font-semibold ${o.threat === 'CRITICAL' ? 'soft-badge-error' : o.threat === 'HIGH' ? 'soft-badge-warning' : 'soft-badge-primary'}">${esc(o.threat)}</span>`],
+        ['Legal Entity', o => esc(o.legal)],
+        ['GeM Bids', o => `<strong class="tabular">${o.gemBids != null ? o.gemBids.toLocaleString('en-IN') : 'Verify live'}</strong>`],
+        ['Win Rate', o => `<strong class="tabular">${o.gemWinPct != null ? o.gemWinPct + '%' : 'Verify live'}</strong>`],
+        ['Won Value', o => `<strong class="tabular">${esc(o.gemWonValue)}</strong>`],
+        ['Orders / Scale', o => `${esc(o.gemOrders)} · ${esc(o.scaleNote)}`],
+        ['Sellers / Open Bids', o => `<span class="tabular">${o.sellers != null ? o.sellers.toLocaleString('en-IN') : '—'}${o.openBids != null ? ' / ' + o.openBids : ''}</span>`],
+        ['Top Buyer', o => esc(o.topBuyer)],
+        ['Key Models', o => `<div class="flex flex-wrap gap-1">${o.models.map(m => `<span class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)]">${esc(m)}</span>`).join('')}</div>`],
+        ['Latest Move', o => `<strong>${esc(o.latestDate)}:</strong> ${esc(o.latestMove)}`],
+        ['Links', o => `<div class="flex items-center gap-2"><button onclick="closeModal(); openOemDrawer('${o.id}');" class="px-2 py-0.5 rounded border border-[var(--border)] font-semibold hover:border-[var(--primary)]">Full Profile</button>${o.sourceUrl ? `<a href="${esc(o.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline">Source ↗</a>` : ''}</div>`]
+      ];
+      openModal(`Side-by-Side OEM Comparison (${items.length})`, `
+        <div class="overflow-x-auto text-xs">
+          <table class="w-full text-left border-collapse min-w-[560px]">
+            <thead>
+              <tr class="surface-subtle border-b border-[var(--border)]">
+                <th class="py-2 px-3 font-semibold text-[var(--muted-foreground)] w-32">Dimension</th>
+                ${items.map(o => `<th class="py-2 px-3 font-bold text-[var(--foreground)]"><div class="flex items-center justify-between gap-2"><span>${esc(o.brand)}</span><button onclick="toggleCompareOem('${o.id}'); ${items.length > 1 ? 'openCompareOemsModal();' : 'closeModal();'}" class="text-[var(--muted-foreground)] hover:text-[var(--error)]" title="Remove">✕</button></div></th>`).join('')}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--border)]">
+              ${rows.map(([label, fn]) => `<tr><td class="py-2.5 px-3 font-semibold text-[var(--muted-foreground)] align-top">${label}</td>${items.map(o => `<td class="py-2.5 px-3 align-top">${fn(o)}</td>`).join('')}</tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      `, `<button onclick="clearCompareOems(); closeModal();" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium hover:border-[var(--error)] hover:text-[var(--error)]">Clear Selection</button><button onclick="closeModal()" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Done</button>`);
     }
 
     function getVaultStatus(cert) {
@@ -1494,13 +1670,112 @@
     function renderBids() {
       const f = state.filters;
       const q = (f.search || '').trim().toLowerCase();
+      const sort = state.bidsSort || 'closing';
+      const view = state.bidsView === 'table' ? 'table' : 'cards';
+      const cmpIds = state.compareBidIds || [];
+      const hasActiveFilters = Boolean(q || f.category !== 'ALL' || f.region !== 'ALL' || f.disclosedOnly);
+
       const list = allTenders().filter(t => {
         if (f.category !== 'ALL' && t.category !== f.category) return false;
         if (f.region !== 'ALL' && t.region !== f.region) return false;
         if (f.disclosedOnly && t.valueCr == null) return false;
         if (q && !`${t.bidNo} ${t.title} ${t.buyer} ${t.category} ${t.riskNote}`.toLowerCase().includes(q)) return false;
         return true;
+      }).sort((a, b) => {
+        if (sort === 'value') return (b.valueCr ?? -1) - (a.valueCr ?? -1) || a.daysLeft - b.daysLeft;
+        if (sort === 'emd') {
+          const ae = a.msmeEmdExempt ? 0 : (a.emdLakhs ?? 999);
+          const be = b.msmeEmdExempt ? 0 : (b.emdLakhs ?? 999);
+          return ae - be || a.daysLeft - b.daysLeft;
+        }
+        if (sort === 'score') return computeBidScore(b).score - computeBidScore(a).score || a.daysLeft - b.daysLeft;
+        return a.daysLeft - b.daysLeft;
       });
+
+      const bodyHtml = list.length === 0
+        ? `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-xs text-[var(--muted-foreground)] space-y-2"><div>No real bids match these filters.</div>${hasActiveFilters ? `<button onclick="state.filters={search:'',category:'ALL',region:'ALL',disclosedOnly:false}; saveState(); renderMain();" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] font-medium">Reset Filters</button>` : ''}</div>`
+        : view === 'table'
+          ? `
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto">
+              <table class="w-full text-left border-collapse min-w-[820px] text-xs">
+                <thead>
+                  <tr class="surface-subtle border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase">
+                    <th class="py-2.5 px-4 font-medium">Bid No &amp; Buyer</th>
+                    <th class="py-2.5 px-3 font-medium">Category</th>
+                    <th class="py-2.5 px-3 font-medium">Value</th>
+                    <th class="py-2.5 px-3 font-medium">EMD</th>
+                    <th class="py-2.5 px-3 font-medium">Closing</th>
+                    <th class="py-2.5 px-3 font-medium text-right">Score</th>
+                    <th class="py-2.5 px-4 font-medium text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${list.map(t => {
+                    const isCmp = cmpIds.includes(t.id);
+                    const emdFree = t.emdLakhs === 0 || t.msmeEmdExempt;
+                    const sc = computeBidScore(t).score;
+                    return `
+                      <tr class="hover:bg-[var(--background)] transition-colors ${isCmp ? 'surface-subtle' : ''}">
+                        <td class="py-3 px-4 max-w-[280px]">
+                          <div class="flex items-center gap-1.5">
+                            <span class="font-mono font-semibold text-[var(--foreground)]">${esc(t.bidNo)}</span>
+                            <button onclick="copyBidNo('${esc(t.bidNo)}')" class="text-[var(--muted-foreground)] hover:text-[var(--primary)] text-[11px]" title="Copy Bid No">⧉</button>
+                          </div>
+                          <div class="text-[var(--muted-foreground)] truncate">${esc(t.buyer)}</div>
+                        </td>
+                        <td class="py-3 px-3 whitespace-nowrap">${esc(t.category)}<div class="text-[11px] text-[var(--muted-foreground)]">${esc(t.region)}</div></td>
+                        <td class="py-3 px-3 tabular font-medium whitespace-nowrap">${esc(t.valueLabel)}</td>
+                        <td class="py-3 px-3 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded font-medium ${emdFree ? 'soft-badge-success' : 'soft-badge-warning'}">${esc(t.emdLabel)}</span></td>
+                        <td class="py-3 px-3 tabular whitespace-nowrap font-semibold ${t.daysLeft <= 6 ? 'text-[var(--error)]' : 'text-[var(--warning)]'}">${t.closingDate ? esc(t.closingDate) : 'Verify PDF'}</td>
+                        <td class="py-3 px-3 text-right tabular font-bold text-[var(--primary)]">${sc}</td>
+                        <td class="py-3 px-4 text-right whitespace-nowrap">
+                          <div class="inline-flex items-center gap-1.5">
+                            <button onclick="toggleCompareBid('${t.id}')" class="px-2 py-1 rounded border text-[11px] font-medium ${isCmp ? 'soft-badge-primary border-[var(--primary)] font-semibold' : 'border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)]'}" title="Compare side-by-side">${isCmp ? '✓' : '⇄'}</button>
+                            <button onclick="openBidDrawer('${t.id}')" class="px-2 py-1 rounded border border-[var(--border)] text-[11px] hover:border-[var(--primary)]">View</button>
+                            <button onclick="openBidInStudio('${t.id}')" class="yura-btn-primary px-2.5 py-1 text-[11px] font-semibold">Audit →</button>
+                          </div>
+                        </td>
+                      </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>`
+          : `
+            <div class="space-y-3">
+              ${list.map(t => {
+                const isCmp = cmpIds.includes(t.id);
+                return `
+                  <article class="bg-[var(--card)] border ${isCmp ? 'border-[var(--primary)]' : 'border-[var(--border)]'} rounded-xl p-4 sm:p-5 card-interactive">
+                    <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                      <div class="min-w-0 flex-1 space-y-2 text-xs">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="px-2 py-0.5 rounded soft-badge-success font-semibold">VERIFIED LIVE</span>
+                          <span class="px-2 py-0.5 rounded soft-badge-muted">${esc(t.category)}</span>
+                          <span class="px-2 py-0.5 rounded soft-badge-primary font-mono inline-flex items-center gap-1.5">${esc(t.bidNo)} <button onclick="copyBidNo('${esc(t.bidNo)}')" class="opacity-75 hover:opacity-100" title="Copy Bid No">⧉</button></span>
+                          <button onclick="toggleCompareBid('${t.id}')" class="px-2 py-0.5 rounded border text-[11px] font-medium ${isCmp ? 'soft-badge-primary border-[var(--primary)] font-semibold' : 'border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)]'}">${isCmp ? '✓ Comparing' : '⇄ Compare'}</button>
+                          ${t.sourceUrl ? `<a href="${esc(t.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] font-medium hover:underline">Source ↗</a>` : ''}
+                        </div>
+                        <h3 class="text-sm sm:text-base font-semibold text-[var(--foreground)]">${esc(t.title)}</h3>
+                        <div class="text-[var(--muted-foreground)]">${esc(t.buyer)} · ${esc(t.region)} · Qty: <strong class="text-[var(--foreground)]">${t.qty != null ? t.qty : 'Verify PDF'}</strong></div>
+                        <div class="text-[var(--foreground)]">${esc(t.pastAwardNote)}</div>
+                        <div class="p-2.5 rounded-lg surface-subtle border border-[var(--border)] ${/CRITICAL|NO MSE|NOT state/i.test(t.riskNote) ? 'text-[var(--error)]' : 'text-[var(--muted-foreground)]'}"><strong>Compliance Note:</strong> ${esc(t.riskNote)}</div>
+                      </div>
+                      <div class="lg:w-56 shrink-0 flex flex-row lg:flex-col items-center lg:items-end justify-between gap-2 pt-3 lg:pt-0 border-t lg:border-t-0 lg:border-l border-[var(--border)] lg:pl-4 text-xs tabular">
+                        <div class="lg:text-right space-y-0.5">
+                          <div class="text-sm font-semibold text-[var(--foreground)]">${esc(t.valueLabel)}</div>
+                          <div class="text-[var(--muted-foreground)]">EMD: ${esc(t.emdLabel)}</div>
+                          <div class="font-semibold ${t.daysLeft <= 6 ? 'text-[var(--error)]' : 'text-[var(--warning)]'}">${t.closingDate ? `Closes ${esc(t.closingDate)}` : 'Verify Closing Date'}</div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                          <button onclick="openBidDrawer('${t.id}')" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)] whitespace-nowrap">Quick View</button>
+                          <button onclick="openBidInStudio('${t.id}')" class="yura-btn-primary px-3.5 py-2 text-xs font-semibold whitespace-nowrap">Zero-DQ Audit →</button>
+                        </div>
+                      </div>
+                    </div>
+                  </article>`;
+              }).join('')}
+            </div>`;
+
       return `
         <div class="space-y-4 fade-in">
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex flex-wrap items-center gap-2 text-xs">
@@ -1511,46 +1786,26 @@
             <select onchange="state.filters.region=this.value; saveState(); renderMain();" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus">
               ${['ALL', 'West', 'North', 'South', 'East', 'Central', 'Pan-India'].map(r => `<option value="${r}" ${f.region===r?'selected':''}>${r==='ALL'?'All Regions':r}</option>`).join('')}
             </select>
+            <select onchange="state.bidsSort=this.value; saveState(); renderMain();" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus" title="Sort bids">
+              <option value="closing" ${sort==='closing'?'selected':''}>Sort: Closing Soon</option>
+              <option value="score" ${sort==='score'?'selected':''}>Sort: Priority Score</option>
+              <option value="value" ${sort==='value'?'selected':''}>Sort: Value High→Low</option>
+              <option value="emd" ${sort==='emd'?'selected':''}>Sort: EMD Low→High</option>
+            </select>
             <label class="flex items-center gap-1.5 cursor-pointer px-2 py-1">
               <input type="checkbox" ${f.disclosedOnly?'checked':''} onchange="state.filters.disclosedOnly=this.checked; saveState(); renderMain();" class="accent-[var(--primary)]"/>
-              <span>Disclosed Value Only</span>
+              <span>Disclosed Only</span>
             </label>
+            <div class="inline-flex rounded-lg border border-[var(--border)] overflow-hidden ml-auto shrink-0">
+              <button onclick="state.bidsView='cards'; saveState(); renderMain();" class="px-2.5 py-1.5 font-medium ${view==='cards'?'soft-badge-primary font-semibold':'bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">Cards</button>
+              <button onclick="state.bidsView='table'; saveState(); renderMain();" class="px-2.5 py-1.5 font-medium border-l border-[var(--border)] ${view==='table'?'soft-badge-primary font-semibold':'bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">Table</button>
+            </div>
           </div>
           <div class="text-xs text-[var(--muted-foreground)] px-1 flex flex-wrap items-center justify-between gap-2">
-            <span class="tabular">Showing <strong>${list.length}</strong> verified live GeM bid(s) — zero demo tenders</span>
-            <span>Retrieved 29 Dec 2026 · Always confirm corrigendums on official GeM PDF</span>
+            <span class="tabular">Showing <strong>${list.length}</strong> verified live GeM bid(s) — zero demo tenders${hasActiveFilters ? ` · <button onclick="state.filters={search:'',category:'ALL',region:'ALL',disclosedOnly:false}; saveState(); renderMain();" class="text-[var(--link)] hover:underline font-medium">Reset filters</button>` : ''}</span>
+            <span>Retrieved 29 Dec 2026 · Click <strong>⇄ Compare</strong> on up to 3 bids</span>
           </div>
-          <div class="space-y-3">
-            ${list.length === 0 ? `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-xs text-[var(--muted-foreground)]">No real bids match these filters.</div>` : list.map(t => `
-              <article class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 card-interactive">
-                <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                  <div class="min-w-0 flex-1 space-y-2 text-xs">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <span class="px-2 py-0.5 rounded soft-badge-success font-semibold">VERIFIED LIVE</span>
-                      <span class="px-2 py-0.5 rounded soft-badge-muted">${esc(t.category)}</span>
-                      <span class="px-2 py-0.5 rounded soft-badge-primary font-mono">${esc(t.bidNo)}</span>
-                      ${t.sourceUrl ? `<a href="${esc(t.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] font-medium hover:underline">Source ↗</a>` : ''}
-                    </div>
-                    <h3 class="text-sm sm:text-base font-semibold text-[var(--foreground)]">${esc(t.title)}</h3>
-                    <div class="text-[var(--muted-foreground)]">${esc(t.buyer)} · ${esc(t.region)} · Qty: <strong class="text-[var(--foreground)]">${t.qty != null ? t.qty : 'Verify PDF'}</strong></div>
-                    <div class="text-[var(--foreground)]">${esc(t.pastAwardNote)}</div>
-                    <div class="p-2.5 rounded-lg surface-subtle border border-[var(--border)] ${/CRITICAL|NO MSE|NOT state/i.test(t.riskNote) ? 'text-[var(--error)]' : 'text-[var(--muted-foreground)]'}"><strong>Compliance Note:</strong> ${esc(t.riskNote)}</div>
-                  </div>
-                  <div class="lg:w-56 shrink-0 flex flex-row lg:flex-col items-center lg:items-end justify-between gap-2 pt-3 lg:pt-0 border-t lg:border-t-0 lg:border-l border-[var(--border)] lg:pl-4 text-xs tabular">
-                    <div class="lg:text-right space-y-0.5">
-                      <div class="text-sm font-semibold text-[var(--foreground)]">${esc(t.valueLabel)}</div>
-                      <div class="text-[var(--muted-foreground)]">EMD: ${esc(t.emdLabel)}</div>
-                      <div class="font-semibold ${t.daysLeft <= 6 ? 'text-[var(--error)]' : 'text-[var(--warning)]'}">${t.closingDate ? `Closes ${esc(t.closingDate)}` : 'Verify Closing Date'}</div>
-                    </div>
-                    <div class="flex items-center gap-2 shrink-0">
-                      <button onclick="openBidDrawer('${t.id}')" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)] whitespace-nowrap">Quick View</button>
-                      <button onclick="openBidInStudio('${t.id}')" class="yura-btn-primary px-3.5 py-2 text-xs font-semibold whitespace-nowrap">Zero-DQ Audit →</button>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            `).join('')}
-          </div>
+          ${bodyHtml}
         </div>
       `;
     }
@@ -1807,17 +2062,40 @@
       const clearedCnt = matrixRows.filter(r => r.ia.canSubmit).length;
       const ytAlertCnt = matrixRows.filter(r => r.isTab).length;
       const noMseCnt = matrixRows.filter(r => !r.item.msmeEmdExempt).length;
+      const totalChk = a.checks.length || 12;
+      const passChk = a.checks.filter(c => c.status === 'PASS').length;
+      const pct = Math.round((passChk / totalChk) * 100);
+      const rCirc = 22;
+      const circLen = 2 * Math.PI * rCirc;
+      const dashOff = circLen * (1 - passChk / totalChk);
+      const ringColor = a.canSubmit ? 'var(--success)' : a.allPassing ? 'var(--warning)' : 'var(--error)';
       return `
         <div class="space-y-4 fade-in">
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div class="min-w-0 flex-1">
-              <label class="text-xs text-[var(--muted-foreground)] block mb-1">Active Real Open GeM Bid</label>
-              <select onchange="state.selectedTenderId=this.value; saveState(); renderMain();" class="w-full max-w-full lg:max-w-xl px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs sm:text-sm font-medium ring-focus">
-                ${tenders.map(x => `<option value="${x.id}" ${x.id===t.id?'selected':''}>${esc(x.bidNo)} — ${esc(x.buyer)} (${esc(x.closingDate || 'Verify PDF')})</option>`).join('')}
-              </select>
+          <div class="hero-accent bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5 min-w-0 flex-1">
+              <div class="relative w-14 h-14 shrink-0" title="Zero-DQ Readiness: ${passChk}/${totalChk} passed">
+                <svg viewBox="0 0 56 56" class="w-14 h-14 -rotate-90 ring-gauge">
+                  <circle cx="28" cy="28" r="${rCirc}" fill="none" stroke="var(--border)" stroke-width="5"/>
+                  <circle class="progress" cx="28" cy="28" r="${rCirc}" fill="none" stroke="${ringColor}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${circLen.toFixed(2)}" stroke-dashoffset="${dashOff.toFixed(2)}"/>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center leading-none tabular">
+                  <span class="text-xs font-extrabold text-[var(--foreground)]">${pct}%</span>
+                  <span class="text-[9px] text-[var(--muted-foreground)] mt-0.5">${passChk}/${totalChk}</span>
+                </div>
+              </div>
+              <div class="min-w-0 flex-1">
+                <label class="text-xs text-[var(--muted-foreground)] flex items-center gap-2 mb-1">
+                  <span>Active Real Open GeM Bid</span>
+                  <button onclick="copyBidNo('${esc(t.bidNo)}')" class="text-[var(--link)] hover:underline font-mono text-[11px]" title="Copy Bid No">Copy ⧉</button>
+                </label>
+                <select onchange="state.selectedTenderId=this.value; saveState(); renderMain();" class="w-full max-w-full lg:max-w-xl px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs sm:text-sm font-medium ring-focus">
+                  ${tenders.map(x => `<option value="${x.id}" ${x.id===t.id?'selected':''}>${esc(x.bidNo)} — ${esc(x.buyer)} (${esc(x.closingDate || 'Verify PDF')})</option>`).join('')}
+                </select>
+              </div>
             </div>
-            <div class="flex flex-wrap items-center gap-3 text-xs tabular shrink-0">
+            <div class="flex flex-wrap items-center gap-2.5 text-xs tabular shrink-0">
               <span class="px-2.5 py-1 rounded-full font-semibold ${a.canSubmit ? 'soft-badge-success' : a.allPassing ? 'soft-badge-warning' : 'soft-badge-error'}">${a.canSubmit ? 'CLEARED' : a.allPassing ? 'RUN RE-CHECK' : `BLOCKED (${a.failed})`}</span>
+              <button onclick="openBidDrawer('${t.id}')" class="px-2.5 py-1 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] font-medium">Summary</button>
               ${t.sourceUrl ? `<a href="${esc(t.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] font-medium hover:underline">Open Source ↗</a>` : ''}
             </div>
           </div>
@@ -2214,20 +2492,21 @@
           <div class="grid grid-cols-1 xl:grid-cols-2 gap-3.5 text-xs">
             ${oems.map(o => {
               const isW = watched.includes(o.id);
+              const isCmp = (state.compareOemIds || []).includes(o.id);
               const thrCls = o.threat === 'CRITICAL' ? 'soft-badge-error' : o.threat === 'HIGH' ? 'soft-badge-warning' : 'soft-badge-primary';
               return `
-                <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5 card-interactive">
+                <div class="bg-[var(--card)] border ${isCmp ? 'border-[var(--primary)]' : 'border-[var(--border)]'} rounded-xl p-4 space-y-2.5 card-interactive">
                   <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
                       <div class="flex flex-wrap items-center gap-1.5">
                         <span class="text-sm font-bold text-[var(--foreground)]">${esc(o.brand)}</span>
-                        <span class="px-1.5 py-0.5 rounded font-semibold ${o.type==='Global Brand' ? 'bg-[#0e1f32] text-white' : 'soft-badge-primary'}">${esc(o.type)}</span>
+                        <span class="px-1.5 py-0.5 rounded font-semibold ${o.type==='Global Brand' ? 'bg-[#0e1f32] text-white border border-[var(--border)]' : 'soft-badge-primary'}">${esc(o.type)}</span>
                         <span class="px-1.5 py-0.5 rounded font-semibold ${thrCls}">${esc(o.threat)}</span>
                       </div>
                       <div class="font-medium text-[var(--foreground)] mt-0.5">${esc(o.legal)}</div>
                       <div class="text-[var(--muted-foreground)]">${esc(o.hq)} · <span class="font-mono">${esc(o.cin)}</span></div>
                     </div>
-                    <button onclick="toggleWatchOem('${o.id}')" class="px-2.5 py-1 rounded-lg border shrink-0 font-semibold ${isW ? 'border-[#f4b400] bg-[#fff8e1] text-[#8a6100]' : 'border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)]'}">${isW ? '★ Watching' : '☆ Watch'}</button>
+                    <button onclick="toggleWatchOem('${o.id}')" class="px-2.5 py-1 rounded-lg border shrink-0 font-semibold ${isW ? 'watch-active' : 'border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)]'}">${isW ? '★ Watching' : '☆ Watch'}</button>
                   </div>
 
                   <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2.5 rounded-lg surface-subtle border border-[var(--border)] tabular">
@@ -2249,7 +2528,8 @@
 
                   <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <div class="flex flex-wrap gap-1">${o.tags.map(t => `<span class="px-1.5 py-0.5 rounded border border-[var(--border)] font-semibold">${esc(t)}</span>`).join('')}</div>
-                    <div class="flex items-center gap-2.5">
+                    <div class="flex items-center gap-2">
+                      <button onclick="toggleCompareOem('${o.id}')" class="px-2 py-0.5 rounded border text-[11px] font-medium ${isCmp ? 'soft-badge-primary border-[var(--primary)] font-semibold' : 'border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)]'}">${isCmp ? '✓ Comparing' : '⇄ Compare'}</button>
                       <button onclick="openOemDrawer('${o.id}')" class="px-2 py-0.5 rounded border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] font-semibold">Quick View</button>
                       <a href="${esc(o.website)}" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline font-medium">Website ↗</a>
                       <a href="${esc(o.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline font-medium">Source ↗</a>
@@ -2537,11 +2817,11 @@
       const oems = OEM_PROFILES;
       const gCnt = oems.filter(o => o.type === 'Global Brand').length;
       const lCnt = oems.filter(o => o.type === 'Indian Local OEM').length;
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Real Public Data Brief (v2.5) — 29 Dec 2026</title><style>body{font-family:Inter,sans-serif;padding:32px;color:#161e2d;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:12px;}th,td{padding:7px;border-bottom:1px solid #e2e4e8;text-align:left;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Verified Public Data Executive Brief (v2.5)</h1><p>13,102 Bids · 1,550 Wins (₹95 Cr) · 2,539 Under Evaluation · ${allTenders().length} Real Open GeM Bids (Jan 2027) · ${oems.length} OEM Profiles (${gCnt} Global + ${lCnt} Indian Local) · ${allMoves().length} Tracked Moves · ${allBidders().length} Participating Bidders · ${REAL_GEM_RESULTS.length} Verified Bid Results · ${REAL_SPREADS.length} Verified L1→L2 Spreads</p><h2>Open GeM Bids (${allTenders().length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>Closes</th><th>Value</th><th>EMD</th></tr></thead><tbody>${allTenders().map(t=>`<tr><td>${esc(t.bidNo)}</td><td>${esc(t.buyer)}</td><td>${esc(t.closingDate||'Verify PDF')}</td><td>${esc(t.valueLabel)}</td><td>${esc(t.emdLabel)}</td></tr>`).join('')}</tbody></table><h2>Global Brands &amp; Indian Local OEMs (${oems.length})</h2><table><thead><tr><th>Brand</th><th>Type</th><th>Threat</th><th>GeM Bids</th><th>Win %</th><th>Latest Move</th></tr></thead><tbody>${oems.map(o=>`<tr><td>${esc(o.brand)}</td><td>${esc(o.type)}</td><td>${esc(o.threat)}</td><td>${o.gemBids!=null?o.gemBids.toLocaleString('en-IN'):'Verify'}</td><td>${o.gemWinPct!=null?o.gemWinPct+'%':'Verify'}</td><td>${esc(o.latestDate)} — ${esc(o.latestMove)}</td></tr>`).join('')}</tbody></table><h2>Verified L1 → L2 Winning Spreads (${REAL_SPREADS.length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>YURATECH L1</th><th>Runner-Up (L2)</th><th>Gap vs L1</th></tr></thead><tbody>${REAL_SPREADS.map(s=>`<tr><td>${esc(s.bidNo)}</td><td>${esc(s.buyer)}</td><td>${esc(s.yuraQuote)}</td><td>${esc(s.l2Bidder)} (${esc(s.l2Quote)})</td><td>+${s.pct.toFixed(2)}%</td></tr>`).join('')}</tbody></table><h2>Actual Participating Bidders (${allBidders().length})</h2><table><thead><tr><th>Bidder</th><th>Brands</th><th>Outcome</th><th>Quote</th></tr></thead><tbody>${allBidders().map(b=>`<tr><td>${esc(b.name)}</td><td>${esc(b.brands.join(', '))}</td><td>${esc(b.lastStatus)}</td><td>${esc(b.quote)}</td></tr>`).join('')}</tbody></table></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Real Public Data Brief (v2.6) — 29 Dec 2026</title><style>body{font-family:Inter,sans-serif;padding:32px;color:#161e2d;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:12px;}th,td{padding:7px;border-bottom:1px solid #e2e4e8;text-align:left;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Verified Public Data Executive Brief (v2.6)</h1><p>13,102 Bids · 1,550 Wins (₹95 Cr) · 2,539 Under Evaluation · ${allTenders().length} Real Open GeM Bids (Jan 2027) · ${oems.length} OEM Profiles (${gCnt} Global + ${lCnt} Indian Local) · ${allMoves().length} Tracked Moves · ${allBidders().length} Participating Bidders · ${REAL_GEM_RESULTS.length} Verified Bid Results · ${REAL_SPREADS.length} Verified L1→L2 Spreads</p><h2>Open GeM Bids (${allTenders().length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>Closes</th><th>Value</th><th>EMD</th></tr></thead><tbody>${allTenders().map(t=>`<tr><td>${esc(t.bidNo)}</td><td>${esc(t.buyer)}</td><td>${esc(t.closingDate||'Verify PDF')}</td><td>${esc(t.valueLabel)}</td><td>${esc(t.emdLabel)}</td></tr>`).join('')}</tbody></table><h2>Global Brands &amp; Indian Local OEMs (${oems.length})</h2><table><thead><tr><th>Brand</th><th>Type</th><th>Threat</th><th>GeM Bids</th><th>Win %</th><th>Latest Move</th></tr></thead><tbody>${oems.map(o=>`<tr><td>${esc(o.brand)}</td><td>${esc(o.type)}</td><td>${esc(o.threat)}</td><td>${o.gemBids!=null?o.gemBids.toLocaleString('en-IN'):'Verify'}</td><td>${o.gemWinPct!=null?o.gemWinPct+'%':'Verify'}</td><td>${esc(o.latestDate)} — ${esc(o.latestMove)}</td></tr>`).join('')}</tbody></table><h2>Verified L1 → L2 Winning Spreads (${REAL_SPREADS.length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>YURATECH L1</th><th>Runner-Up (L2)</th><th>Gap vs L1</th></tr></thead><tbody>${REAL_SPREADS.map(s=>`<tr><td>${esc(s.bidNo)}</td><td>${esc(s.buyer)}</td><td>${esc(s.yuraQuote)}</td><td>${esc(s.l2Bidder)} (${esc(s.l2Quote)})</td><td>+${s.pct.toFixed(2)}%</td></tr>`).join('')}</tbody></table><h2>Actual Participating Bidders (${allBidders().length})</h2><table><thead><tr><th>Bidder</th><th>Brands</th><th>Outcome</th><th>Quote</th></tr></thead><tbody>${allBidders().map(b=>`<tr><td>${esc(b.name)}</td><td>${esc(b.brands.join(', '))}</td><td>${esc(b.lastStatus)}</td><td>${esc(b.quote)}</td></tr>`).join('')}</tbody></table></body></html>`;
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
       a.download = 'YURAPC_Real_Data_Brief_2026-12-29.html'; a.click();
-      toast('Downloaded Real Data Board Brief (v2.5)', 'success');
+      toast('Downloaded Real Data Board Brief (v2.6)', 'success');
     }
 
     function renderCmdResults(rawQ = '') {
@@ -2549,9 +2829,11 @@
       const navHits = NAV.map((n, i) => ({ ...n, key: i + 1 })).filter(n => !q || (n.label + ' ' + n.sub).toLowerCase().includes(q));
       const actions = [
         { label: state.theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode', hint: 'Shortcut: T', run: 'closeModal(); toggleTheme();' },
+        { label: 'Print Current View', hint: 'Board-ready @media print', run: 'closeModal(); setTimeout(()=>window.print(), 120);' },
+        { label: 'Toggle Open Bids View (Cards / Table)', hint: 'Dense scan mode', run: "closeModal(); state.bidsView=state.bidsView==='table'?'cards':'table'; switchTab('bids');" },
         { label: 'Export Deadlines Calendar (.ics)', hint: 'RFC-5545 + 24h Zero-DQ alerts', run: 'closeModal(); exportDeadlinesICS();' },
         { label: 'Export Rival Digest HTML', hint: `${OEM_PROFILES.length} OEMs & ${allMoves().length} moves`, run: 'closeModal(); exportRivalDigestHTML();' },
-        { label: 'Export Board Brief HTML (v2.5)', hint: 'Executive summary', run: 'closeModal(); exportRealReportHTML();' },
+        { label: 'Export Board Brief HTML (v2.6)', hint: 'Executive summary', run: 'closeModal(); exportRealReportHTML();' },
         { label: '+ Log Rival / OEM Move', hint: 'Saved locally', run: 'closeModal(); openLogMoveModal();' },
         { label: '+ Parse New RFP PDF / Text', hint: 'Add bid to workspace', run: 'closeModal(); openRfpParserModal();' }
       ].filter(a => !q || (a.label + ' ' + a.hint).toLowerCase().includes(q));
@@ -2599,6 +2881,8 @@
     window.addEventListener('scroll', () => {
       const h = document.documentElement.scrollHeight - window.innerHeight;
       document.getElementById('scroll-progress').style.width = h > 0 ? Math.min(100, (window.scrollY / h) * 100) + '%' : '0%';
+      const topBtn = document.getElementById('back-to-top');
+      if (topBtn) topBtn.classList.toggle('visible', window.scrollY > 400);
     }, { passive: true });
 
     function mergeFeed(data) {
@@ -2631,7 +2915,7 @@
       else if (state.tab === 'certs') root.innerHTML = renderCerts();
       else if (state.tab === 'rivals') root.innerHTML = renderRivals();
     }
-    function renderAll() { renderShell(); renderMain(); }
+    function renderAll() { renderShell(); renderMain(); renderCompareDock(); }
     applyPrefs();
     renderAll();
     syncLiveFeed();
