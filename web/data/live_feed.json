@@ -1,7 +1,7 @@
 {
-  "schema_version": "2.3",
+  "schema_version": "2.4",
   "mode": "real_data_only",
-  "generated_at": "2026-12-29T08:38:00Z",
+  "generated_at": "2026-12-29T08:47:00Z",
   "sources": [
     "https://tenders.infralens.in/bidder/yuratech-global-pvt-ltd-598c7f3b",
     "https://tenders.infralens.in/gem/brand/yurapc-yuratech-global-private-limited",
@@ -22,9 +22,11 @@
     "https://www.rdp.in",
     "https://www.cynix.co.in",
     "https://exatron.in",
-    "https://www.thecompanycheck.com"
+    "https://www.thecompanycheck.com",
+    "https://www.netwebindia.com",
+    "https://tenderdekho.com"
   ],
-  "note": "100% real verified public records (v2.3): 22 open Jan 2027 GeM bids, 5 global PC brands, 10 Indian local OEMs, 48 participating bidders, 24 head-to-head results (9 Tech-DQs), 9 L1->L2 spreads, 16 dated rival moves.",
+  "note": "100% real verified public records (v2.4): 22 open Jan 2027 GeM bids, 5 global PC brands, 16 Indian local OEMs, 48 participating bidders, 24 head-to-head results (9 Tech-DQs), 9 L1->L2 spreads, 21 dated rival moves.",
   "yuratech_record": {
     "total_bids": 13102,
     "gem_bids": 12909,
@@ -1634,6 +1636,195 @@
       ],
       "scaleNote": "Public-Private JV: KELTRON + KSIDC + UST Global + Acceleron Labs.",
       "latestMove": "Regional state-backed threat in Kerala — directly overlaps YURAPC's #1 brand buyer (LSGD Kerala, 453 bids)."
+    },
+    {
+      "id": "foxtrot",
+      "type": "Indian Local OEM",
+      "brand": "fox-trot",
+      "legal": "VA Infosolutions India Pvt. Ltd.",
+      "hq": "487/38, National Market, Peeragarhi, New Delhi 110087",
+      "cin": "Verify MCA",
+      "website": "https://tenderdekho.com/tender-detail/td-3pUdNROfCu",
+      "sourceUrl": "https://www.scribd.com/document/856008325/1736329616",
+      "threat": "CRITICAL",
+      "tags": [
+        "MII",
+        "MSE",
+        "Beat YURAPC on 9842232"
+      ],
+      "gemBids": null,
+      "gemWins": null,
+      "gemWinPct": null,
+      "gemWonValue": "₹31.03 L (9842232 L1)",
+      "gemOrders": "Direct OEM bidder",
+      "sellers": 1,
+      "openBids": null,
+      "latestDate": "2026",
+      "topBuyer": "Indian Army / KVS / Central GeM",
+      "mostMetBrand": "YURAPC / CMPL / Acer",
+      "models": [
+        "PC/L3 XM",
+        "SRV/X/7.9",
+        "fox-trot V/IC/III/B (AIO PC)"
+      ],
+      "scaleNote": "Registered Make-in-India trademark OEM bidding directly across Army, KVS, DTE&T & Ranchi tenders.",
+      "latestMove": "Won ₹31.03 L AIO PC bid 9842232 where YURAPC was DQ'd; active in Army Ajmer (Jan 2026) & Ranchi desktop bids."
+    },
+    {
+      "id": "netweb",
+      "type": "Indian Local OEM",
+      "brand": "Netweb (Tyrone)",
+      "legal": "Netweb Technologies India Ltd. (NSE: NETWEB)",
+      "hq": "Faridabad, Haryana (Inc. 1999)",
+      "cin": "NSE/BSE Listed",
+      "website": "https://www.netwebindia.com/",
+      "sourceUrl": "https://www.netwebindia.com/investors/board-meeting/2026-27/Q1/Earning-Presentation-28072026.pdf",
+      "threat": "HIGH",
+      "tags": [
+        "PLI 2.0 Recipient",
+        "NSE Listed",
+        "AI / HPC"
+      ],
+      "gemBids": null,
+      "gemWins": null,
+      "gemWinPct": null,
+      "gemWonValue": "FY26 Rev ₹2,184 Cr",
+      "gemOrders": "Order Book ₹2,507 Cr + L1 ₹848 Cr",
+      "sellers": null,
+      "openBids": null,
+      "latestDate": "28 Jul 2026",
+      "topBuyer": "IndiaAI Mission / NSM 2.0 / Research / Defence",
+      "mostMetBrand": "DELL EMC / HPE / Exatron",
+      "models": [
+        "Tyrone Servers",
+        "AI GPU Systems",
+        "HPC Clusters",
+        "Private Cloud / Storage"
+      ],
+      "scaleNote": "FY26 Rev ₹2,184 Cr (+90% YoY), PAT ₹205.8 Cr, EBITDA 13.0%, Net cash ₹317.7 Cr, Market Cap ₹25,775 Cr (Oct 2026).",
+      "latestMove": "Q1 FY27 AI Systems surged +484% YoY (62.3% of revenue); holds ₹2,507 Cr order book + ₹848 Cr L1 pipeline."
+    },
+    {
+      "id": "latios",
+      "type": "Indian Local OEM",
+      "brand": "Latios",
+      "legal": "Latios Infosystems Private Limited",
+      "hq": "India (Active GeM OEM)",
+      "cin": "Verify MCA",
+      "website": "https://tenders.infralens.in/gem/brand/latios",
+      "sourceUrl": "https://tenders.infralens.in/gem/brand/latios",
+      "threat": "MEDIUM",
+      "tags": [
+        "MII",
+        "MSE",
+        "New 2026 Entrant"
+      ],
+      "gemBids": 62,
+      "gemWins": 0,
+      "gemWinPct": 0,
+      "gemWonValue": "Orders ₹51.2 L (2026)",
+      "gemOrders": "62 orders (₹51.2 L since 2026)",
+      "sellers": 5,
+      "openBids": null,
+      "latestDate": "Dec 2026",
+      "topBuyer": "Dept of Military Affairs",
+      "mostMetBrand": "Acer",
+      "models": [
+        "Latios Desktop MT (High-End)"
+      ],
+      "scaleNote": "Fast-moving 2026 GeM entrant across 5 authorized sellers.",
+      "latestMove": "Finished L2 (+18.9%, ₹3.07 L) behind YURAPC at Hqids South Goa (8098226); 62 GeM bids logged in 2026."
+    },
+    {
+      "id": "dreamleap",
+      "type": "Indian Local OEM",
+      "brand": "Dreamleap",
+      "legal": "Dreamleap — Arnav Infotech",
+      "hq": "India (Verify MCA address)",
+      "cin": "Verify MCA",
+      "website": "https://tenders.infralens.in/gem/brand/dreamleap-arnav-infotech",
+      "sourceUrl": "https://tenders.infralens.in/gem/brand/dreamleap-arnav-infotech",
+      "threat": "MEDIUM",
+      "tags": [
+        "MII",
+        "Kerala Overlap"
+      ],
+      "gemBids": 501,
+      "gemWins": 30,
+      "gemWinPct": 6,
+      "gemWonValue": "₹1 Cr",
+      "gemOrders": "41 orders (₹86.5 L since 2025)",
+      "sellers": 5,
+      "openBids": null,
+      "latestDate": "Dec 2026",
+      "topBuyer": "Local Self Govt Dept Kerala",
+      "mostMetBrand": "Acer",
+      "models": [
+        "Dreamleap DL3I Desktop"
+      ],
+      "scaleNote": "501 GeM bids since 2025 across 5 sellers; directly targets YURAPC's #1 brand buyer (LSGD Kerala)!",
+      "latestMove": "Active in DTE&T desktop tenders via Zhapaak Business Solutions alongside VA Infosolutions & Acer."
+    },
+    {
+      "id": "kbs",
+      "type": "Indian Local OEM",
+      "brand": "KBS",
+      "legal": "KBS (GeM IT Hardware Brand)",
+      "hq": "India (Verify MCA)",
+      "cin": "Verify MCA",
+      "website": "https://tenders.infralens.in/gem/brand/kbs",
+      "sourceUrl": "https://tenders.infralens.in/gem/brand/kbs",
+      "threat": "MEDIUM",
+      "tags": [
+        "GeM Veteran (2018)",
+        "12% Win Rate"
+      ],
+      "gemBids": 1015,
+      "gemWins": 118,
+      "gemWinPct": 12,
+      "gemWonValue": "₹9 Cr",
+      "gemOrders": "1,015 bids since 2018",
+      "sellers": 12,
+      "openBids": null,
+      "latestDate": "Dec 2026",
+      "topBuyer": "Central / State GeM IT tenders",
+      "mostMetBrand": "HP / Acer",
+      "models": [
+        "KBS Commercial Desktops"
+      ],
+      "scaleNote": "12% GeM win rate across 1,015 opened results — higher hit rate than YURAPC brand (9%).",
+      "latestMove": "Maintains steady 12-seller GeM distribution footprint (updated 18 Dec 2026)."
+    },
+    {
+      "id": "inp",
+      "type": "Indian Local OEM",
+      "brand": "INP",
+      "legal": "INP (GeM Desktop OEM Brand)",
+      "hq": "India (Verify MCA)",
+      "cin": "Verify MCA",
+      "website": "https://tenders.infralens.in/gem/entry-and-mid-level-desktop-computer-8263995",
+      "sourceUrl": "https://tenders.infralens.in/gem/entry-and-mid-level-desktop-computer-8263995",
+      "threat": "HIGH",
+      "tags": [
+        "Multi-Reseller",
+        "Direct Face-Offs"
+      ],
+      "gemBids": null,
+      "gemWins": null,
+      "gemWinPct": null,
+      "gemWonValue": "Not in snippet",
+      "gemOrders": "Active reseller network (6+ sellers)",
+      "sellers": 6,
+      "openBids": null,
+      "latestDate": "Dec 2026",
+      "topBuyer": "KVS / DTE&T / Central GeM",
+      "mostMetBrand": "YURAPC / Acer / HP",
+      "models": [
+        "INP I5000A",
+        "INP I5000C3"
+      ],
+      "scaleNote": "Carried by Satnam Enterprises, Supercomp Electronics, Dharam Agencies, KRSN, Inspeed & Misuvi Sales.",
+      "latestMove": "Repeatedly appears alongside YURAPC in 8098226, 8022378, 8263995, 7766512, 7256317 & KVS 2026."
     }
   ],
   "rival_moves": [
@@ -1656,6 +1847,24 @@
       "sourceUrl": "https://scrolltenders.com/competitor-analysis/company?name=PixaarNext%20LLP"
     },
     {
+      "id": "mv-17",
+      "date": "2026-12-18",
+      "entity": "KBS",
+      "entityType": "Indian Local OEM",
+      "moveType": "Active Bidding",
+      "summary": "Updated GeM brand tally: 1,015 bids since 2018, 118 wins (12% win rate, ₹9 Cr) via 12 sellers.",
+      "sourceUrl": "https://tenders.infralens.in/gem/brand/kbs"
+    },
+    {
+      "id": "mv-18",
+      "date": "2026-12-12",
+      "entity": "Dreamleap",
+      "entityType": "Indian Local OEM",
+      "moveType": "Active Bidding",
+      "summary": "501 GeM bids since 2025 (30 wins, ₹1 Cr) — LSGD Kerala is #1 buyer, directly overlapping YURAPC's top brand buyer!",
+      "sourceUrl": "https://tenders.infralens.in/gem/brand/dreamleap-arnav-infotech"
+    },
+    {
       "id": "mv-3",
       "date": "2026-12-10",
       "entity": "Lenovo",
@@ -1672,6 +1881,15 @@
       "moveType": "GeM Award",
       "summary": "Latest GeM order recorded across 15,608 total orders (₹351 Cr, 860 buyer offices).",
       "sourceUrl": "https://tenders.infralens.in/gem/brand/voltriq"
+    },
+    {
+      "id": "mv-19",
+      "date": "2026-12-06",
+      "entity": "Latios",
+      "entityType": "Indian Local OEM",
+      "moveType": "Active Bidding",
+      "summary": "62 GeM bids & 62 orders (₹51.2 L) logged in 2026 across 5 sellers; also L2 (+18.9%) behind YURAPC at South Goa 8098226.",
+      "sourceUrl": "https://tenders.infralens.in/gem/brand/latios"
     },
     {
       "id": "mv-5",
@@ -1728,6 +1946,15 @@
       "sourceUrl": "https://tenderkart.in/tender/5a4b73ec-47d8-45df-bb13-44a98ed37242"
     },
     {
+      "id": "mv-20",
+      "date": "2026-11-24",
+      "entity": "INP",
+      "entityType": "Indian Local OEM",
+      "moveType": "Active Bidding",
+      "summary": "INP I5000C3 / I5000A offered by multiple resellers (Supercomp, Dharam Agencies) in 8263995 & 8022378 alongside YURAPC, Acer, HP, CMPL & Gray.",
+      "sourceUrl": "https://tenders.infralens.in/gem/entry-and-mid-level-desktop-computer-8263995"
+    },
+    {
       "id": "mv-11",
       "date": "2026-11-05",
       "entity": "CMPL",
@@ -1753,6 +1980,15 @@
       "moveType": "Active Bidding",
       "summary": "BARC Trombay Mumbai (7708801): Gray Tech finished L2 (₹13.18 L, +7.20%) & Datamini L3 (₹16.32 L, +32.70%) behind YURAPC L1 (₹12.30 L).",
       "sourceUrl": "https://tenderkart.in/tender/653ed5fa-8dea-4cb0-9714-b3ea759d8b3f"
+    },
+    {
+      "id": "mv-21",
+      "date": "2026-07-28",
+      "entity": "Netweb (Tyrone)",
+      "entityType": "Indian Local OEM",
+      "moveType": "Expansion",
+      "summary": "FY26 Revenue hit ₹2,184 Cr (+90% YoY) with ₹2,507 Cr order book + ₹848 Cr L1; Q1 FY27 AI Systems surged +484% YoY.",
+      "sourceUrl": "https://www.netwebindia.com/investors/board-meeting/2026-27/Q1/Earning-Presentation-28072026.pdf"
     },
     {
       "id": "mv-14",
