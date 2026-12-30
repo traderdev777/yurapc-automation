@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TenderOS · YURAPC v4.2</title>
+  <title>TenderOS · YURAPC v4.3</title>
   <meta name="description" content="YURAPC® government tender workspace: live GeM pipeline, War Room Kanban, L1 Pricing & Margin Lab, Zero-DQ verification, Weekly Bid Report, and rival intelligence." />
   <meta name="theme-color" content="#0e1f32" />
   <link rel="manifest" href="./manifest.webmanifest" />
@@ -198,7 +198,7 @@
             </svg>
             <span class="hidden sb-show text-sm font-extrabold" style="color:#2670e1;">Y<span style="color:#f4b400;">P</span></span>
           </div>
-          <div class="text-[11px] font-semibold text-[var(--primary)] mt-0.5 sb-hide">TenderOS · v4.2</div>
+          <div class="text-[11px] font-semibold text-[var(--primary)] mt-0.5 sb-hide">TenderOS · v4.3</div>
         </div>
         <button onclick="toggleSidebar()" class="w-7 h-7 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--foreground)] text-xs font-semibold shrink-0" title="Collapse/Expand Sidebar" id="sb-toggle-btn">«</button>
       </div>
@@ -263,7 +263,7 @@
             <span class="hidden sm:inline">Search…</span><span class="sm:hidden font-semibold">⌕</span><span class="kbd hidden sm:inline">⌘K</span>
           </button>
           <button id="theme-toggle-btn" onclick="toggleTheme()" class="w-8 h-8 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs hover:border-[var(--primary)] flex items-center justify-center" title="Toggle Dark / Light Mode (T)" aria-label="Toggle Theme">☾</button>
-          <button onclick="openRfpParserModal()" class="hidden md:inline-flex px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)]">+ Parse RFP</button>
+          <button onclick="openRfpParserModal()" class="hidden md:inline-flex px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)]">+ Parse PDF / RFP</button>
           <button onclick="openImportLiveFeedModal()" class="hidden xl:inline-flex px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)]">Import JSON</button>
           <button onclick="exportRealReportHTML()" class="yura-btn-primary px-2.5 sm:px-3 py-1.5 text-xs font-semibold whitespace-nowrap"><span class="sm:hidden">Brief</span><span class="hidden sm:inline">Board Brief</span></button>
         </div>
@@ -1734,6 +1734,11 @@
         raStepPct: 1.0,
         raFloorMarginPct: 3.0,
         buyerLookupQ: '',
+        mafLocks: [],
+        mafLockSearch: '',
+        orders: [],
+        orderStageFilter: 'ALL',
+        orderSearch: '',
         theme: 'light',
         sidebarCollapsed: false,
         feedSyncedAt: '2026-12-30T05:14:00Z'
@@ -2122,7 +2127,8 @@
         </div>`;
       const footer = `
         <div class="flex flex-wrap items-center gap-2">
-          <button onclick="openEditBidPdfModal('${t.id}')" class="px-3 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] text-xs font-semibold hover:bg-[var(--primary-soft)]">${t._pdfFilled ? '✎ Edit PDF Values' : '+ Fill PDF Values'}</button>
+          <button onclick="closeDrawer(); openRfpParserModal('${t.id}');" class="px-3 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] text-xs font-semibold hover:bg-[var(--primary-soft)]">Parse PDF</button>
+          <button onclick="openEditBidPdfModal('${t.id}')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium hover:border-[var(--primary)]">${t._pdfFilled ? '✎ Edit Values' : '+ Fill Values'}</button>
           <button onclick="copyPreBidPacket('${t.id}')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium hover:border-[var(--primary)]">Copy Cover-1 Draft</button>
           <a href="https://wa.me/?text=${encodeURIComponent(getBidShareText(t))}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium text-[var(--success)] hover:border-[var(--success)]">WhatsApp ↗</a>
           <button onclick="shareBidEmail('${t.id}')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium hover:border-[var(--primary)]">Email</button>
@@ -2422,7 +2428,8 @@
       { id: 'studio', label: 'Zero-DQ Studio', short: 'Audit', title: 'Zero-DQ Bid Studio', sub: '12-point pre-submission verification gate & full portfolio DQ risk matrix' },
       { id: 'certs', label: 'Certs & Vault', short: 'Certs', title: 'Certificates & Expiry Vault', sub: 'Real published yurapc.com certs — expired certs block submission' },
       { id: 'rivals', label: 'Rivals & OEMs', short: 'Rival', title: 'Rivals, Global Brands & Local OEMs', sub: `${OEM_PROFILES.filter(o=>o.type==='Global Brand').length} global brands, ${OEM_PROFILES.filter(o=>o.type==='Indian Local OEM').length} Indian OEMs, ${REAL_BIDDERS.length} participating bidders, ${REAL_GEM_RESULTS.length} GeM results & ${REAL_RIVAL_MOVES.length} tracked moves` },
-      { id: 'partners', label: 'SI & OEM Partners', short: 'Part', title: 'SI & OEM Partners Ecosystem', sub: 'Channel System Integrators, Technology/Component OEM Partners, MAF/GPA validity, BIS & MII supply risk' }
+      { id: 'partners', label: 'SI & OEM Partners', short: 'Part', title: 'SI & OEM Partners Ecosystem', sub: 'Channel System Integrators, MAF Conflict Ledger, Technology/Component OEM Partners, BIS & MII risk' },
+      { id: 'orders', label: 'Orders & Cash', short: 'Cash', title: 'Post-Bid Orders, CRAC & Receivables', sub: 'Track Submitted → GeM Contract (GEMC) → Dispatch → CRAC → Payment → ePBG Release & LD penalties' }
     ];
 
     function switchTab(id) { state.tab = id; saveState(); renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
@@ -2444,7 +2451,7 @@
       const mTitle = document.getElementById('mobile-page-title');
       if (mTitle) mTitle.textContent = m.title;
       const urgentCnt = allTenders().filter(t => t.closingDate && t.daysLeft >= 0 && t.daysLeft <= 4).length;
-      const shortIcons = { overview: '⌘', warroom: '▦', bids: '◎', priority: '▲', pricing: '₹', deadlines: '◷', studio: '✓', certs: '⛨', rivals: '⚔', partners: '◈' };
+      const shortIcons = { overview: '⌘', warroom: '▦', bids: '◎', priority: '▲', pricing: '₹', deadlines: '◷', studio: '✓', certs: '⛨', rivals: '⚔', partners: '◈', orders: '▤' };
       document.getElementById('desktop-nav').innerHTML = NAV.map((n, idx) => {
         const badge = n.id === 'bids' ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-success tabular">${allTenders().length}</span>`
           : n.id === 'warroom' ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-primary tabular">${allTenders().length}</span>`
@@ -2660,18 +2667,31 @@
     // =========================================================================
     // 4D. L1 PRICING & MARGIN LAB (Deterministic Unit Economics + Real Spreads)
     // =========================================================================
+    const ZONE_FREIGHT_PRESETS = {
+      'West': { label: 'West (Home State · MH/GJ)', freight: 450 },
+      'North': { label: 'North (DL/UP/HR/PB)', freight: 950 },
+      'South': { label: 'South (KL/KA/TN/TS)', freight: 1100 },
+      'East': { label: 'East (WB/OD/BR/JH)', freight: 1200 },
+      'Central': { label: 'Central (MP/CG)', freight: 850 },
+      'North-East': { label: 'North-East (AS/ML/TR)', freight: 1850 },
+      'Islands': { label: 'Islands / Remote (A&N/LA)', freight: 2600 },
+      'Custom': { label: 'Custom Freight Input', freight: null }
+    };
     function computePricing(p) {
       const qty = Math.max(1, Number(p.qty) || 1);
       const bom = Math.max(0, Number(p.bom) || 0);
       const logistics = Math.max(0, Number(p.logistics) || 0);
       const amcPct = Math.max(0, Number(p.amcPct) || 0);
+      const doaPct = Math.max(0, Number(p.doaPct) || 0);
       const carryPct = Math.max(0, Number(p.carryPct) || 0);
       const epbgPct = Math.max(0, Number(p.epbgPct) || 0);
+      const epbgMonths = Math.max(0, Number(p.epbgMonths != null ? p.epbgMonths : 0));
       const gstPct = Math.max(0, Number(p.gstPct) || 0);
       const marginPct = Math.min(60, Math.max(-10, Number(p.marginPct) || 0));
 
       const baseCost = bom + logistics;
-      const overheadFactor = 1 + (amcPct + carryPct) / 100;
+      const epbgCarryPct = epbgPct > 0 && epbgMonths > 0 ? (epbgPct * (epbgMonths / 12) * 0.095) : 0; // 9.5% p.a. BG/FD carry estimate
+      const overheadFactor = 1 + (amcPct + doaPct + carryPct + epbgCarryPct) / 100;
       const breakEvenUnit = baseCost * overheadFactor;
       const quoteExclGst = marginPct >= 100 ? breakEvenUnit : breakEvenUnit / Math.max(0.1, 1 - marginPct / 100);
       const quoteInclGst = quoteExclGst * (1 + gstPct / 100);
@@ -2681,14 +2701,30 @@
       const netProfitTotal = netProfitUnit * qty;
       const netMarginPct = quoteExclGst > 0 ? (netProfitUnit / quoteExclGst) * 100 : 0;
       const epbgLock = totalInclGst * (epbgPct / 100);
-      return { qty, bom, logistics, baseCost, breakEvenUnit, quoteExclGst, quoteInclGst, totalExclGst, totalInclGst, netProfitUnit, netProfitTotal, netMarginPct, epbgLock, gstPct, epbgPct };
+      return { qty, bom, logistics, baseCost, doaPct, epbgCarryPct, breakEvenUnit, quoteExclGst, quoteInclGst, totalExclGst, totalInclGst, netProfitUnit, netProfitTotal, netMarginPct, epbgLock, gstPct, epbgPct, epbgMonths };
     }
     function updatePricingField(key, val) {
-      if (!state.pricing) state.pricing = { bidId: 'real-8438129', qty: 10, bom: 0, logistics: 0, amcPct: 3, carryPct: 1.5, epbgPct: 3, gstPct: 18, marginPct: 10 };
-      state.pricing[key] = key === 'bidId' ? val : Number(val || 0);
+      if (!state.pricing) state.pricing = { bidId: 'real-8438129', qty: 10, bom: 0, logistics: 0, zone: 'Custom', warrantyYrs: 3, doaPct: 1.0, epbgMonths: 12, amcPct: 3, carryPct: 1.5, epbgPct: 3, gstPct: 18, marginPct: 10 };
       if (key === 'bidId') {
+        state.pricing.bidId = val;
         const t = allTenders().find(x => x.id === val);
         if (t && t.qty != null && t.qty > 0) state.pricing.qty = t.qty;
+        if (t && t.region && ZONE_FREIGHT_PRESETS[t.region] && (!state.pricing.logistics || state.pricing.zone !== 'Custom')) {
+          state.pricing.zone = t.region;
+          state.pricing.logistics = ZONE_FREIGHT_PRESETS[t.region].freight;
+        }
+      } else if (key === 'zone') {
+        state.pricing.zone = val;
+        if (ZONE_FREIGHT_PRESETS[val] && ZONE_FREIGHT_PRESETS[val].freight != null) {
+          state.pricing.logistics = ZONE_FREIGHT_PRESETS[val].freight;
+        }
+      } else if (key === 'warrantyYrs') {
+        const yrs = Number(val || 3);
+        state.pricing.warrantyYrs = yrs;
+        state.pricing.amcPct = yrs === 1 ? 1 : yrs === 5 ? 5.5 : 3;
+      } else {
+        state.pricing[key] = Number(val || 0);
+        if (key === 'logistics') state.pricing.zone = 'Custom';
       }
       saveState(); renderMain();
     }
@@ -2775,6 +2811,27 @@
                 <label class="block"><span class="text-[var(--muted-foreground)]">Finance / Carry Cost (%)</span><input type="number" min="0" step="0.25" value="${p.carryPct}" onchange="updatePricingField('carryPct', this.value)" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular ring-focus"/></label>
                 <label class="block"><span class="text-[var(--muted-foreground)]">ePBG Guarantee (%)</span><select onchange="updatePricingField('epbgPct', this.value)" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular ring-focus">${[0,3,5,10].map(g=>`<option value="${g}" ${Number(p.epbgPct)===g?'selected':''}>${g}% ePBG</option>`).join('')}</select></label>
                 <label class="block"><span class="text-[var(--muted-foreground)]">Target Net Margin (%)</span><input type="number" min="-10" max="60" step="0.5" value="${p.marginPct}" onchange="updatePricingField('marginPct', this.value)" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular ring-focus"/></label>
+              </div>
+              <div class="pt-3 border-t border-[var(--border)] space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-[var(--foreground)]">Zone Landed-Cost Matrix</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded soft-badge-muted">Editable assumptions</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <label class="block col-span-2"><span class="text-[var(--muted-foreground)]">Delivery Zone (Auto-fills Freight/u)</span>
+                    <select onchange="updatePricingField('zone', this.value)" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus">
+                      ${Object.entries(ZONE_FREIGHT_PRESETS).map(([k, v]) => `<option value="${k}" ${(p.zone||'Custom')===k?'selected':''}>${esc(v.label)}${v.freight!=null ? ' — ₹'+v.freight+'/u' : ''}</option>`).join('')}
+                    </select>
+                  </label>
+                  <label class="block"><span class="text-[var(--muted-foreground)]">Onsite Warranty</span>
+                    <select onchange="updatePricingField('warrantyYrs', this.value)" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus">
+                      ${[[1,'1-Yr (1% reserve)'],[3,'3-Yr (3% reserve)'],[5,'5-Yr (5.5% reserve)']].map(([y, lbl]) => `<option value="${y}" ${Number(p.warrantyYrs||3)===y?'selected':''}>${lbl}</option>`).join('')}
+                    </select>
+                  </label>
+                  <label class="block"><span class="text-[var(--muted-foreground)]">DOA / Spares Buffer (%)</span><input type="number" min="0" step="0.25" value="${p.doaPct != null ? p.doaPct : 0}" onchange="updatePricingField('doaPct', this.value)" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular ring-focus"/></label>
+                  <label class="block col-span-2"><span class="text-[var(--muted-foreground)]">ePBG Lock Duration (months @ 9.5% p.a. est.)</span><input type="number" min="0" max="60" value="${p.epbgMonths != null ? p.epbgMonths : 0}" onchange="updatePricingField('epbgMonths', this.value)" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular ring-focus"/></label>
+                </div>
+                ${c.epbgCarryPct > 0 || c.doaPct > 0 ? `<div class="text-[11px] text-[var(--muted-foreground)]">Active reserve add-ons: DOA <strong>+${c.doaPct.toFixed(2)}%</strong> · ePBG carry <strong>+${c.epbgCarryPct.toFixed(2)}%</strong> (included in Break-Even).</div>` : ''}
               </div>
               ${t ? `<div class="p-2.5 rounded-lg surface-subtle border border-[var(--border)] text-[11px] text-[var(--muted-foreground)]">Selected Bid: <strong class="text-[var(--foreground)]">${esc(t.bidNo)}</strong> · Published Value: <strong class="text-[var(--foreground)]">${esc(t.valueLabel)}</strong> · EMD: <strong class="text-[var(--foreground)]">${esc(t.emdLabel)}</strong></div>` : ''}
             </div>
@@ -3241,12 +3298,12 @@
       const dqCountOv = REAL_GEM_RESULTS.filter(r => /DISQUALIFIED|DQ/i.test(r.outcome || '')).length;
       return `
         <div class="space-y-5 fade-in">
-          <!-- Hero Banner (v4.2) -->
+          <!-- Hero Banner (v4.3) -->
           <div class="executive-hero rounded-2xl p-5 sm:p-6 space-y-5">
             <div class="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
               <div class="space-y-2 max-w-3xl">
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span class="px-2.5 py-0.5 rounded-full badge-gold font-bold tracking-wide">TENDEROS v4.2</span>
+                  <span class="px-2.5 py-0.5 rounded-full badge-gold font-bold tracking-wide">TENDEROS v4.3</span>
                 </div>
                 <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">YURATECH GLOBAL (<span style="color:#60a5fa;">YURA</span><span style="color:#f4b400;">PC</span>®) — Autonomous Bid Operating System</h2>
               </div>
@@ -3774,7 +3831,7 @@
       const lines = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//YURAPC TenderOS//GeM Deadlines v4.2//EN',
+        'PRODID:-//YURAPC TenderOS//GeM Deadlines v4.3//EN',
         'CALSCALE:GREGORIAN',
         'X-WR-CALNAME:YURAPC Real GeM Bid Deadlines (Jan 2027)'
       ];
@@ -4610,7 +4667,7 @@
         th,td{padding:6px 7px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}
         th{background:#f5f6f7;text-transform:uppercase;font-size:9.5px;letter-spacing:.03em;}
       </style></head><body>
-        <h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Rival Quoted-Price &amp; Business Playbook (v4.2)</h1>
+        <h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Rival Quoted-Price &amp; Business Playbook (v4.3)</h1>
         <div class="meta">YURATECH GLOBAL PRIVATE LIMITED (CIN ${esc(VERIFIED_COMPANY.cin)}) · Generated ${esc(todayISO())}</div>
         <div class="kpis">
           <div class="kpi">Quoted Rivals<strong>${quotedBidders.length}</strong>Real ₹ Quotes Logged</div>
@@ -5179,7 +5236,7 @@
 
 
     // =========================================================================
-    // 5C. SI PARTNERS & CHANNEL ECOSYSTEM MODULE (v4.2)
+    // 5C. SI PARTNERS & CHANNEL ECOSYSTEM MODULE (v4.3)
     // =========================================================================
     const PARTNER_TYPES = ['System Integrator', 'Affiliate / Bidder', 'Distributor', 'Reseller / VAR', 'E-Waste / Compliance', 'Service / ASP'];
     const PARTNER_TIERS = ['Platinum', 'Gold', 'Silver', 'Authorised', 'Prospect'];
@@ -5759,7 +5816,7 @@
     function exportPartnersHTML() {
       const list = allPartners();
       const ch = YURAPC_CHANNEL_RECORD;
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC SI Partners Directory (v4.2) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.4;}h1{margin:0 0 4px;}h2{margin:20px 0 8px;border-bottom:2px solid #2670e1;padding-bottom:4px;font-size:15px;}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — SI Partners &amp; Channel Directory (v4.2)</h1><p style="color:#626b7c;font-size:12px;">Generated ${esc(todayISO())} · ${list.length} Detailed Partner Records · Public GeM Channel: ${ch.sellers_quoted} Quoting / ${ch.sellers_supplied} Supplying Sellers (${ch.orders_count} Orders · ₹${ch.order_value_cr} Cr)</p><h2>Partner Records (${list.length})</h2><table><thead><tr><th>Partner</th><th>Type / Tier</th><th>Region</th><th>GSTIN / CIN</th><th>Contact</th><th>MAF</th><th>SKUs</th><th>Score</th></tr></thead><tbody>${list.map(p => `<tr><td><strong>${esc(p.name)}</strong><br/><span style="color:#626b7c;">${esc(p.legalName)}</span></td><td>${esc(p.type)}<br/>${esc(p.tier)} · ${esc(p.status)}</td><td>${esc(p.region)}<br/>${esc((p.states||[]).join(', '))}</td><td>${esc(p.gstin||'—')}<br/>${esc(p.cin||'—')}</td><td>${esc(p.contactName||'—')}<br/>${esc(p.email||p.phone||p.supportLine||'—')}</td><td>${esc(getMafMeta(p).label)}${p.mafRef?' · '+esc(p.mafRef):''}</td><td>${esc((p.skus||[]).join(', '))}</td><td>${computePartnerScore(p)}/100</td></tr>`).join('')}</tbody></table></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC SI Partners Directory (v4.3) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.4;}h1{margin:0 0 4px;}h2{margin:20px 0 8px;border-bottom:2px solid #2670e1;padding-bottom:4px;font-size:15px;}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — SI Partners &amp; Channel Directory (v4.3)</h1><p style="color:#626b7c;font-size:12px;">Generated ${esc(todayISO())} · ${list.length} Detailed Partner Records · Public GeM Channel: ${ch.sellers_quoted} Quoting / ${ch.sellers_supplied} Supplying Sellers (${ch.orders_count} Orders · ₹${ch.order_value_cr} Cr)</p><h2>Partner Records (${list.length})</h2><table><thead><tr><th>Partner</th><th>Type / Tier</th><th>Region</th><th>GSTIN / CIN</th><th>Contact</th><th>MAF</th><th>SKUs</th><th>Score</th></tr></thead><tbody>${list.map(p => `<tr><td><strong>${esc(p.name)}</strong><br/><span style="color:#626b7c;">${esc(p.legalName)}</span></td><td>${esc(p.type)}<br/>${esc(p.tier)} · ${esc(p.status)}</td><td>${esc(p.region)}<br/>${esc((p.states||[]).join(', '))}</td><td>${esc(p.gstin||'—')}<br/>${esc(p.cin||'—')}</td><td>${esc(p.contactName||'—')}<br/>${esc(p.email||p.phone||p.supportLine||'—')}</td><td>${esc(getMafMeta(p).label)}${p.mafRef?' · '+esc(p.mafRef):''}</td><td>${esc((p.skus||[]).join(', '))}</td><td>${computePartnerScore(p)}/100</td></tr>`).join('')}</tbody></table></body></html>`;
       downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `YURAPC_SI_Partners_Directory_${todayISO()}.html`);
       toast('Downloaded SI Partners Directory HTML', 'success');
     }
@@ -6056,7 +6113,8 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
               ${subBtn('directory', `SI Directory (${all.length})`)}
-              ${subBtn('compliance', `MAF & Compliance${mafAlerts ? ` (${mafAlerts}!)` : ''}`)}
+              ${subBtn('compliance', `MAF & Compliance${mafAlerts ? ` (${mafAlerts})` : ''}`)}
+              ${subBtn('maf_ledger', `MAF Ledger & Locks${getMafConflictCount() ? ` (${getMafConflictCount()} ⚠)` : ''}`)}
               ${subBtn('performance', 'SI Deals & Credit')}
               ${subBtn('channel', `GeM Channel (${ch.sellers_quoted}/${ch.sellers_supplied})`)}
               ${subBtn('oem_partners', `OEM Partners (${allOem.length})`)}
@@ -6084,13 +6142,13 @@
             <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-[var(--muted-foreground)]">Logged SI Wins / Bids</div><div class="text-xl font-semibold tabular text-[var(--success)] mt-0.5">${totalWonL > 0 ? fmtLakhs(totalWonL) : '—'}</div><div class="text-[var(--muted-foreground)]">${assignedBidsCnt} Open GeM bids linked</div></div>
           </div>
 
-          ${sub === 'directory' ? directoryView() : sub === 'compliance' ? complianceView() : sub === 'performance' ? performanceView() : sub === 'channel' ? channelView() : sub === 'oem_risk' ? renderOemPartnersSection(true) : renderOemPartnersSection(false)}
+          ${sub === 'directory' ? directoryView() : sub === 'compliance' ? complianceView() : sub === 'maf_ledger' ? renderMafLedgerView() : sub === 'performance' ? performanceView() : sub === 'channel' ? channelView() : sub === 'oem_risk' ? renderOemPartnersSection(true) : renderOemPartnersSection(false)}
         </div>`;
     }
 
 
     // =========================================================================
-    // 5D. OEM & TECHNOLOGY PARTNERS MODULE (v4.2)
+    // 5D. OEM & TECHNOLOGY PARTNERS MODULE (v4.3)
     // =========================================================================
     const OEM_PARTNER_CATEGORIES = ['Silicon / CPU', 'Graphics / GPU', 'OS / Software', 'Motherboard / ODM', 'Memory / Storage', 'Display / Panel', 'Power / SMPS / UPS', 'Chassis / Peripherals', 'E-Waste / Compliance', 'EMS / Contract Mfg'];
     const OEM_PARTNER_TIERS = ['Strategic', 'Primary', 'Secondary', 'Backup', 'Prospect'];
@@ -6483,7 +6541,7 @@
 
     function exportOemPartnersHTML() {
       const list = allOemPartners();
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC OEM Partners Report (v4.2) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.4;}h1{margin:0 0 4px;}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:12px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — OEM &amp; Technology Partners (v4.2)</h1><p style="color:#626b7c;font-size:12px;">Generated ${esc(todayISO())} · ${list.length} OEM / Tech Partner Records</p><table><thead><tr><th>Partner</th><th>Category / Origin</th><th>Products / SKUs</th><th>Agreement / GPA</th><th>BIS / MII</th><th>Risk</th><th>Score</th></tr></thead><tbody>${list.map(p=>`<tr><td><strong>${esc(p.name)}</strong><br/><span style="color:#626b7c;">${esc(p.legalName)}</span></td><td>${esc(p.category)}<br/>${esc(p.origin)}</td><td>${esc(p.productsSupplied)}<br/><strong>${esc((p.skus||[]).join(', '))}</strong></td><td>${esc(getOemAgrMeta(p).label)}</td><td>${esc(p.bisRef||'—')} / ${p.miiPct!=null?p.miiPct+'%':'—'}</td><td>${esc(p.supplyRisk||'Low')}</td><td>${computeOemPartnerScore(p)}/100</td></tr>`).join('')}</tbody></table></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC OEM Partners Report (v4.3) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.4;}h1{margin:0 0 4px;}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:12px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — OEM &amp; Technology Partners (v4.3)</h1><p style="color:#626b7c;font-size:12px;">Generated ${esc(todayISO())} · ${list.length} OEM / Tech Partner Records</p><table><thead><tr><th>Partner</th><th>Category / Origin</th><th>Products / SKUs</th><th>Agreement / GPA</th><th>BIS / MII</th><th>Risk</th><th>Score</th></tr></thead><tbody>${list.map(p=>`<tr><td><strong>${esc(p.name)}</strong><br/><span style="color:#626b7c;">${esc(p.legalName)}</span></td><td>${esc(p.category)}<br/>${esc(p.origin)}</td><td>${esc(p.productsSupplied)}<br/><strong>${esc((p.skus||[]).join(', '))}</strong></td><td>${esc(getOemAgrMeta(p).label)}</td><td>${esc(p.bisRef||'—')} / ${p.miiPct!=null?p.miiPct+'%':'—'}</td><td>${esc(p.supplyRisk||'Low')}</td><td>${computeOemPartnerScore(p)}/100</td></tr>`).join('')}</tbody></table></body></html>`;
       downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `YURAPC_OEM_Partners_${todayISO()}.html`);
       toast('Downloaded OEM Partners Report HTML', 'success');
     }
@@ -6652,38 +6710,575 @@
         </div>`;
     }
 
+
+    // =========================================================================
+    // 5E. SI DEAL-PROTECTION & BID-SPECIFIC MAF CONFLICT LEDGER (v4.3)
+    // =========================================================================
+    function getMafConflicts(locks) {
+      const active = (locks || state.mafLocks || []).filter(l => ['Active', 'Locked', 'Submitted'].includes(l.status));
+      const byBid = {};
+      active.forEach(l => {
+        const k = String(l.bidNo || '').trim().toUpperCase();
+        if (!k) return;
+        (byBid[k] ||= []).push(l);
+      });
+      const conflictBids = new Set(Object.entries(byBid).filter(([, arr]) => new Set(arr.map(x => x.partnerId)).size > 1).map(([k]) => k));
+      return { byBid, conflictBids };
+    }
+    function getMafConflictCount() {
+      return getMafConflicts().conflictBids.size;
+    }
+    function getPartnerMafExposureL(partnerId) {
+      return (state.mafLocks || []).filter(l => l.partnerId === partnerId && ['Active', 'Locked', 'Submitted'].includes(l.status)).reduce((s, l) => s + (Number(l.creditExposureL) || 0), 0);
+    }
+    function openMafLockModal(lockId = null) {
+      const existing = lockId ? (state.mafLocks || []).find(x => x.id === lockId) : null;
+      const partners = allPartners();
+      const tenders = allTenders();
+      const v = x => esc(x != null ? x : '');
+      const defRef = existing?.mafNo || `YURA-MAF-${new Date().getFullYear()}-${String((state.mafLocks || []).length + 1).padStart(3, '0')}`;
+      openModal(existing ? `Edit MAF Lock — ${existing.mafNo}` : 'Issue Bid-Specific MAF Lock', `
+        <div class="space-y-3 text-xs">
+          <p class="text-[var(--muted-foreground)]">Locks one System Integrator partner to a specific GeM bid number to prevent duplicate-MAF disqualification &amp; channel price cannibalization.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="block"><span class="text-[var(--muted-foreground)]">MAF Reference # *</span><input id="ml-ref" value="${v(defRef)}" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono ring-focus"/></label>
+            <label class="block"><span class="text-[var(--muted-foreground)]">Status</span><select id="ml-status" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus">${['Locked','Active','Submitted','Expired','Revoked'].map(s=>`<option ${(existing?.status||'Locked')===s?'selected':''}>${s}</option>`).join('')}</select></label>
+            <label class="block"><span class="text-[var(--muted-foreground)]">SI Partner *</span><select id="ml-partner" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus">${partners.map(p=>`<option value="${esc(p.id)}" ${existing?.partnerId===p.id?'selected':''}>${esc(p.name)}${p.creditLimitLakhs!=null?' (Limit ₹'+p.creditLimitLakhs+'L)':''}</option>`).join('')}</select></label>
+            <label class="block"><span class="text-[var(--muted-foreground)]">GeM Bid Number *</span><input id="ml-bid" list="ml-bid-list" value="${v(existing?.bidNo)}" placeholder="GEM/2026/B/..." class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono ring-focus"/><datalist id="ml-bid-list">${tenders.map(t=>`<option value="${esc(t.bidNo)}">${esc(t.buyer)}</option>`).join('')}</datalist></label>
+            <label class="block"><span class="text-[var(--muted-foreground)]">SKU(s) Covered</span><input id="ml-sku" value="${v(existing?.sku || 'YD100')}" placeholder="YD100, YA100" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus"/></label>
+            <label class="block"><span class="text-[var(--muted-foreground)]">Exposure (₹ Lakhs)</span><input id="ml-exp" type="number" step="0.01" min="0" value="${v(existing?.creditExposureL)}" placeholder="e.g. 12.5" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular ring-focus"/></label>
+            <label class="block"><span class="text-[var(--muted-foreground)]">Issued Date</span><input id="ml-issued" type="date" value="${v(existing?.issuedDate || todayISO())}" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus"/></label>
+            <label class="block"><span class="text-[var(--muted-foreground)]">Valid Until</span><input id="ml-valid" type="date" value="${v(existing?.validUntil)}" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus"/></label>
+            <label class="block sm:col-span-2"><span class="text-[var(--muted-foreground)]">Notes / Deal Conditions</span><textarea id="ml-notes" class="mt-1 w-full h-16 p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus" placeholder="e.g. Exclusive quote protection; 30d credit after CRAC">${v(existing?.notes)}</textarea></label>
+          </div>
+        </div>`,
+        `<div class="flex items-center justify-between w-full gap-2">
+          ${existing ? `<button onclick="deleteMafLock('${esc(existing.id)}')" class="px-3 py-1.5 rounded-lg border border-[var(--error)] text-[var(--error)] text-xs font-medium">Delete</button>` : '<span></span>'}
+          <div class="flex items-center gap-2">
+            <button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs">Cancel</button>
+            <button onclick="saveMafLock(${existing ? `'${esc(existing.id)}'` : 'null'})" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Save MAF Lock</button>
+          </div>
+        </div>`);
+    }
+    function saveMafLock(existingId) {
+      const mafNo = (document.getElementById('ml-ref')?.value || '').trim();
+      const partnerId = document.getElementById('ml-partner')?.value || '';
+      const bidNo = (document.getElementById('ml-bid')?.value || '').trim().toUpperCase();
+      if (!mafNo || !partnerId || !bidNo) { toast('MAF Ref, Partner & GeM Bid No are required', 'warning'); return; }
+      const entry = {
+        id: existingId || `maf-${Date.now()}`,
+        mafNo, partnerId, bidNo,
+        sku: (document.getElementById('ml-sku')?.value || '').trim(),
+        creditExposureL: document.getElementById('ml-exp')?.value !== '' ? Number(document.getElementById('ml-exp').value) : null,
+        issuedDate: document.getElementById('ml-issued')?.value || todayISO(),
+        validUntil: document.getElementById('ml-valid')?.value || '',
+        status: document.getElementById('ml-status')?.value || 'Locked',
+        notes: (document.getElementById('ml-notes')?.value || '').trim(),
+      };
+      if (!Array.isArray(state.mafLocks)) state.mafLocks = [];
+      const others = state.mafLocks.filter(l => l.id !== entry.id && l.bidNo.toUpperCase() === bidNo && l.partnerId !== partnerId && ['Active', 'Locked', 'Submitted'].includes(l.status));
+      if (existingId) {
+        const i = state.mafLocks.findIndex(x => x.id === existingId);
+        if (i >= 0) state.mafLocks[i] = entry; else state.mafLocks.unshift(entry);
+      } else {
+        state.mafLocks.unshift(entry);
+      }
+      saveState(); closeModal(); renderMain();
+      if (others.length && ['Active', 'Locked', 'Submitted'].includes(entry.status)) {
+        toast(`Saved ${mafNo} — CONFLICT: ${others.length + 1} SIs now hold MAFs on ${bidNo}!`, 'warning');
+      } else {
+        toast(`Saved MAF lock ${mafNo} for ${bidNo}`, 'success');
+      }
+    }
+    function deleteMafLock(id) {
+      state.mafLocks = (state.mafLocks || []).filter(x => x.id !== id);
+      saveState(); closeModal(); renderMain();
+      toast('Removed MAF lock entry', 'info');
+    }
+    function copyMafLockDraft(id) {
+      const l = (state.mafLocks || []).find(x => x.id === id); if (!l) return;
+      const p = findPartner(l.partnerId);
+      const t = allTenders().find(x => x.bidNo.toUpperCase() === String(l.bidNo).toUpperCase());
+      const txt = [
+        `MANUFACTURER AUTHORIZATION FORM (BID-SPECIFIC)`,
+        `MAF Reference: ${l.mafNo} | Issued: ${l.issuedDate}${l.validUntil ? ' | Valid Until: ' + l.validUntil : ''}`,
+        ``,
+        `To: The Procurement Officer${t ? ', ' + t.buyer : ''}`,
+        `Bid Reference: ${l.bidNo}`,
+        ``,
+        `We, ${VERIFIED_COMPANY.name} (Brand: ${VERIFIED_COMPANY.brand}, CIN: ${VERIFIED_COMPANY.cin}, GSTIN: ${VERIFIED_COMPANY.gstin}), OEM for ${l.sku || 'YURAPC IT Hardware'}, hereby authorize:`,
+        `Authorized Partner: ${p ? p.legalName || p.name : l.partnerId}`,
+        p && p.gstin ? `Partner GSTIN: ${p.gstin}${p.cin ? ' | CIN: ' + p.cin : ''}` : null,
+        `to quote, negotiate, and supply the referenced YURAPC® product(s) solely against the above tender number.`,
+        `This authorization is valid exclusively for ${l.bidNo} and cannot be transferred.`,
+        ``,
+        `For ${VERIFIED_COMPANY.name}`,
+        `Authorized Signatory | ${VERIFIED_COMPANY.email} | ${VERIFIED_COMPANY.phone}`
+      ].filter(x => x !== null).join('\n');
+      navigator.clipboard?.writeText(txt).then(() => toast(`Copied MAF draft ${l.mafNo}`, 'success')).catch(() => toast('Clipboard blocked', 'warning'));
+    }
+    function exportMafLocksCSV() {
+      const rows = [['MAF Ref', 'Bid No', 'SI Partner', 'SKU', 'Status', 'Issued', 'Valid Until', 'Exposure (INR L)', 'Conflict', 'Notes']];
+      const { conflictBids } = getMafConflicts();
+      (state.mafLocks || []).forEach(l => {
+        const p = findPartner(l.partnerId);
+        rows.push([l.mafNo, l.bidNo, p ? p.name : l.partnerId, l.sku || '', l.status, l.issuedDate || '', l.validUntil || '', l.creditExposureL ?? '', conflictBids.has(String(l.bidNo).toUpperCase()) ? 'YES' : 'NO', l.notes || '']);
+      });
+      const csv = rows.map(r => r.map(safeCsvCell).join(',')).join('\n');
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `YURAPC_MAF_Locks_${todayISO()}.csv`);
+      toast('Exported MAF Lock Ledger CSV', 'success');
+    }
+    function renderMafLedgerView() {
+      const locks = state.mafLocks || [];
+      const { conflictBids } = getMafConflicts(locks);
+      const q = (state.mafLockSearch || '').trim().toLowerCase();
+      const filtered = locks.filter(l => {
+        if (!q) return true;
+        const p = findPartner(l.partnerId);
+        return (l.mafNo + ' ' + l.bidNo + ' ' + (p ? p.name : '') + ' ' + (l.sku || '')).toLowerCase().includes(q);
+      });
+      const totalExpL = locks.filter(l => ['Active', 'Locked', 'Submitted'].includes(l.status)).reduce((s, l) => s + (Number(l.creditExposureL) || 0), 0);
+      return `
+        <div class="space-y-4 text-xs">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-sm font-bold text-[var(--foreground)]">Deal-Protection &amp; Bid-Specific MAF Conflict Ledger</h3>
+                ${conflictBids.size ? `<span class="px-2 py-0.5 rounded soft-badge-error font-semibold">${conflictBids.size} Bid Conflict(s) Detected</span>` : `<span class="px-2 py-0.5 rounded soft-badge-success font-semibold">0 Conflicts</span>`}
+              </div>
+              <p class="text-[var(--muted-foreground)]">Prevents two System Integrators from receiving active MAFs on the same GeM bid ID and tracks partner credit exposure.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button onclick="exportMafLocksCSV()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-medium hover:border-[var(--primary)]">Export CSV</button>
+              <button onclick="openMafLockModal()" class="yura-btn-primary px-3.5 py-1.5 font-semibold">+ Issue MAF Lock</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-[var(--muted-foreground)]">Active / Locked MAFs</div><div class="text-xl font-semibold tabular mt-0.5">${locks.filter(l=>['Active','Locked','Submitted'].includes(l.status)).length}</div><div class="text-[var(--muted-foreground)]">${locks.length} total issued</div></div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-[var(--muted-foreground)]">Same-Bid Conflicts</div><div class="text-xl font-semibold tabular ${conflictBids.size?'text-[var(--error)]':'text-[var(--success)]'} mt-0.5">${conflictBids.size}</div><div class="text-[var(--muted-foreground)]">Multi-SI overlap guard</div></div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-[var(--muted-foreground)]">Open Exposure</div><div class="text-xl font-semibold tabular text-[var(--primary)] mt-0.5">${totalExpL > 0 ? fmtLakhs(totalExpL) : '—'}</div><div class="text-[var(--muted-foreground)]">Across active MAF locks</div></div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+            <input value="${esc(state.mafLockSearch || '')}" oninput="state.mafLockSearch=this.value; renderMain();" placeholder="Search MAF Ref, GeM Bid No, SI Partner or SKU…" class="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus"/>
+          </div>
+          ${!filtered.length ? `
+            <div class="bg-[var(--card)] border border-dashed border-[var(--border)] rounded-2xl p-8 text-center space-y-2">
+              <div class="text-sm font-semibold text-[var(--foreground)]">${locks.length ? 'No matching MAF locks' : 'No Bid-Specific MAF Locks issued yet'}</div>
+              <p class="text-[var(--muted-foreground)] max-w-md mx-auto">Issue your first real MAF Lock linked to an open GeM bid to activate automatic duplicate-SI conflict alerts and credit-limit protection.</p>
+              <button onclick="openMafLockModal()" class="yura-btn-primary px-4 py-2 font-semibold mt-1">+ Issue First MAF Lock</button>
+            </div>` : `
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full min-w-[780px] text-xs">
+                  <thead class="surface-subtle border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase tracking-wide text-[11px]">
+                    <tr><th class="text-left py-2.5 px-3">MAF Ref</th><th class="text-left py-2.5 px-3">GeM Bid No</th><th class="text-left py-2.5 px-3">SI Partner</th><th class="text-left py-2.5 px-3">SKU / Validity</th><th class="text-right py-2.5 px-3">Exposure</th><th class="text-left py-2.5 px-3">Status / Guard</th><th class="text-right py-2.5 px-3">Actions</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-[var(--border)]">
+                    ${filtered.map(l => {
+                      const p = findPartner(l.partnerId);
+                      const isConflict = conflictBids.has(String(l.bidNo).toUpperCase()) && ['Active', 'Locked', 'Submitted'].includes(l.status);
+                      const pExp = getPartnerMafExposureL(l.partnerId);
+                      const overLimit = p && p.creditLimitLakhs != null && pExp > p.creditLimitLakhs;
+                      return `<tr class="hover:bg-[var(--background)]">
+                        <td class="py-3 px-3 font-mono font-semibold whitespace-nowrap">${esc(l.mafNo)}</td>
+                        <td class="py-3 px-3 font-mono whitespace-nowrap">${esc(l.bidNo)}</td>
+                        <td class="py-3 px-3 font-medium">${esc(p ? p.name : l.partnerId)}${overLimit ? `<div class="text-[10px] text-[var(--warning)] font-semibold">⚠ Exposure ${fmtLakhs(pExp)} &gt; Limit ${fmtLakhs(p.creditLimitLakhs)}</div>` : ''}</td>
+                        <td class="py-3 px-3 whitespace-nowrap">${esc(l.sku || '—')}<div class="text-[11px] text-[var(--muted-foreground)]">${esc(l.issuedDate || '')}${l.validUntil ? ' → ' + esc(l.validUntil) : ''}</div></td>
+                        <td class="py-3 px-3 text-right tabular">${l.creditExposureL != null ? fmtLakhs(l.creditExposureL) : '—'}</td>
+                        <td class="py-3 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded font-semibold ${isConflict ? 'soft-badge-error' : l.status === 'Locked' || l.status === 'Active' ? 'soft-badge-success' : l.status === 'Submitted' ? 'soft-badge-primary' : 'soft-badge-muted'}">${isConflict ? '⚠ CONFLICT' : esc(l.status)}</span></td>
+                        <td class="py-3 px-3 text-right whitespace-nowrap"><div class="inline-flex gap-1.5"><button onclick="copyMafLockDraft('${esc(l.id)}')" class="px-2 py-1 rounded border border-[var(--border)] hover:border-[var(--primary)]">Copy Draft</button><button onclick="openMafLockModal('${esc(l.id)}')" class="px-2 py-1 rounded border border-[var(--border)] hover:border-[var(--primary)]">Edit</button></div></td>
+                      </tr>`;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>`}
+        </div>`;
+    }
+
+    // =========================================================================
+    // 5F. POST-BID LIFECYCLE: ORDERS, CRAC & RECEIVABLES TRACKER (v4.3)
+    // =========================================================================
+    const ORDER_STAGES = ['Submitted', 'Tech Qualified', 'Financial Open', 'RA Live', 'GeM Contract (GEMC)', 'Dispatched', 'CRAC Issued', 'Paid / ePBG Released'];
+    function openOrderModal(orderId = null, prefillBidId = null) {
+      const existing = orderId ? (state.orders || []).find(x => x.id === orderId) : null;
+      const preBid = prefillBidId ? allTenders().find(x => x.id === prefillBidId) : null;
+      const v = x => esc(x != null ? x : '');
+      openModal(existing ? `Edit Order / Contract — ${existing.bidNo}` : 'Log Post-Bid Order / GeM Contract', `
+        <div class="space-y-3 text-xs">
+          <p class="text-[var(--muted-foreground)]">Track real submitted bids, GeM contracts (GEMC), dispatch deadlines (LD risk), CRAC sign-offs, receivables aging, and locked ePBG cash.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="block"><span class="text-[var(--muted-foreground)]">GeM Bid No *</span><input id="or-bid" value="${v(existing?.bidNo || preBid?.bidNo)}" placeholder="GEM/2026/B/..." class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono ring-focus"/></label>
+            <label class="block"><span class="text-[var(--muted-foreground)]">GeM Contract (GEMC) No</span><input id="or-gemc" value="${v(existing?.gemcNo)}" placeholder="GEMC-5116877..." class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono ring-focus"/></label>
+            <label class="block sm:col-span-2"><span class="text-[var(--muted-foreground)]">Buyer / Department *</span><input id="or-buyer" value="${v(existing?.buyer || preBid?.buyer)}" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus"/></label>
+            <label class="block"><span class="text-[var(--muted-foreground)]">Lifecycle Stage</span><select id="or-stage" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus">${ORDER_STAGES.map(s=>`<option ${(existing?.stage||'Submitted')===s?'selected':''}>${s}</option>`).join('')}</select></label>
+            <label class="block"><span class="text-[var(--muted-foreground)]">SKU / Qty</span><div class="grid grid-cols-2 gap-1.5 mt-1"><input id="or-sku" value="${v(existing?.sku || (preBid?.skuId||'').replace('sku-','').toUpperCase())}" placeholder="YD100" class="px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus"/><input id="or-qty" type="number" min="0" value="${v(existing?.qty ?? preBid?.qty)}" placeholder="Qty" class="px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular ring-focus"/></div></label>
+            <label class="block"><span class="text-[var(--muted-foreground)]">Contract Value (₹ Lakhs)</span><input id="or-val" type="number" step="0.01" min="0" value="${v(existing?.contractValL ?? (preBid?.valueCr!=null ? (preBid.valueCr*100).toFixed(2) : ''))}" placeholder="e.g. 36.60" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular ring-focus"/></label>
+            <label class="block"><span class="text-[var(--muted-foreground)]">Locked ePBG Amount (₹ Lakhs)</span><input id="or-epbg" type="number" step="0.01" min="0" value="${v(existing?.epbgAmtL)}" placeholder="e.g. 1.10" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular ring-focus"/></label>
+            <label class="block"><span class="text-[var(--muted-foreground)]">Delivery Due Date (LD Guard)</span><input id="or-deliv" type="date" value="${v(existing?.dispatchDueDate)}" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus"/></label>
+            <label class="block"><span class="text-[var(--muted-foreground)]">Invoice / Payment Due Date</span><input id="or-paydue" type="date" value="${v(existing?.paymentDueDate)}" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus"/></label>
+            <label class="block"><span class="text-[var(--muted-foreground)]">CRAC Issued Date</span><input id="or-crac" type="date" value="${v(existing?.cracDate)}" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus"/></label>
+            <label class="block"><span class="text-[var(--muted-foreground)]">ePBG Release Date</span><input id="or-epbgrel" type="date" value="${v(existing?.epbgReleaseDate)}" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus"/></label>
+            <label class="block sm:col-span-2"><span class="text-[var(--muted-foreground)]">Notes / Dispatch &amp; Payment Status</span><textarea id="or-notes" class="mt-1 w-full h-16 p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus" placeholder="e.g. Consignee verified serial numbers; awaiting GeM CRAC approval">${v(existing?.notes)}</textarea></label>
+          </div>
+        </div>`,
+        `<div class="flex items-center justify-between w-full gap-2">
+          ${existing ? `<button onclick="deleteOrder('${esc(existing.id)}')" class="px-3 py-1.5 rounded-lg border border-[var(--error)] text-[var(--error)] text-xs font-medium">Delete</button>` : '<span></span>'}
+          <div class="flex items-center gap-2">
+            <button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs">Cancel</button>
+            <button onclick="saveOrder(${existing ? `'${esc(existing.id)}'` : 'null'})" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Save Record</button>
+          </div>
+        </div>`);
+    }
+    function saveOrder(existingId) {
+      const bidNo = (document.getElementById('or-bid')?.value || '').trim().toUpperCase();
+      const buyer = (document.getElementById('or-buyer')?.value || '').trim();
+      if (!bidNo || !buyer) { toast('GeM Bid No and Buyer are required', 'warning'); return; }
+      const numOrNull = id => { const v = document.getElementById(id)?.value; return v !== '' && v != null ? Number(v) : null; };
+      const rec = {
+        id: existingId || `ord-${Date.now()}`,
+        bidNo,
+        gemcNo: (document.getElementById('or-gemc')?.value || '').trim().toUpperCase(),
+        buyer,
+        stage: document.getElementById('or-stage')?.value || 'Submitted',
+        sku: (document.getElementById('or-sku')?.value || '').trim().toUpperCase(),
+        qty: numOrNull('or-qty'),
+        contractValL: numOrNull('or-val'),
+        epbgAmtL: numOrNull('or-epbg'),
+        dispatchDueDate: document.getElementById('or-deliv')?.value || '',
+        paymentDueDate: document.getElementById('or-paydue')?.value || '',
+        cracDate: document.getElementById('or-crac')?.value || '',
+        epbgReleaseDate: document.getElementById('or-epbgrel')?.value || '',
+        notes: (document.getElementById('or-notes')?.value || '').trim(),
+        updatedAt: todayISO()
+      };
+      if (!Array.isArray(state.orders)) state.orders = [];
+      if (existingId) {
+        const i = state.orders.findIndex(x => x.id === existingId);
+        if (i >= 0) state.orders[i] = rec; else state.orders.unshift(rec);
+      } else {
+        state.orders.unshift(rec);
+      }
+      saveState(); closeModal(); renderMain();
+      toast(`Saved order record for ${bidNo}`, 'success');
+    }
+    function deleteOrder(id) {
+      state.orders = (state.orders || []).filter(x => x.id !== id);
+      saveState(); closeModal(); renderMain();
+      toast('Deleted order record', 'info');
+    }
+    function importSubmittedBidsToOrders() {
+      const existingNos = new Set((state.orders || []).map(o => o.bidNo.toUpperCase()));
+      let added = 0;
+      allTenders().forEach(t => {
+        const wf = state.workflows && state.workflows[t.id];
+        if (wf && wf.submitted && !existingNos.has(t.bidNo.toUpperCase())) {
+          (state.orders ||= []).unshift({
+            id: `ord-${Date.now()}-${added}`,
+            bidNo: t.bidNo, gemcNo: '', buyer: t.buyer, stage: 'Submitted',
+            sku: (t.skuId || '').replace('sku-', '').toUpperCase(), qty: t.qty ?? null,
+            contractValL: t.valueCr != null ? Number((t.valueCr * 100).toFixed(2)) : null,
+            epbgAmtL: null, dispatchDueDate: '', paymentDueDate: '', cracDate: '', epbgReleaseDate: '',
+            notes: `Imported from Zero-DQ Studio receipt ${wf.submittedRef || ''}`.trim(), updatedAt: todayISO()
+          });
+          added++;
+        }
+      });
+      saveState(); renderMain();
+      toast(added ? `Imported ${added} submitted bid(s) into Orders & Cash` : 'No new submitted bids in Zero-DQ Studio yet', added ? 'success' : 'info');
+    }
+    function exportOrdersCSV() {
+      const rows = [['Bid No', 'GEMC No', 'Buyer', 'Stage', 'SKU', 'Qty', 'Contract (INR L)', 'Locked ePBG (INR L)', 'Delivery Due', 'Payment Due', 'CRAC Date', 'ePBG Release', 'Notes']];
+      (state.orders || []).forEach(o => {
+        rows.push([o.bidNo, o.gemcNo || '', o.buyer, o.stage, o.sku || '', o.qty ?? '', o.contractValL ?? '', o.epbgAmtL ?? '', o.dispatchDueDate || '', o.paymentDueDate || '', o.cracDate || '', o.epbgReleaseDate || '', o.notes || '']);
+      });
+      const csv = rows.map(r => r.map(safeCsvCell).join(',')).join('\n');
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `YURAPC_Orders_Cash_${todayISO()}.csv`);
+      toast('Exported Orders & Cash CSV', 'success');
+    }
+    function renderOrders() {
+      const orders = state.orders || [];
+      const activeOrders = orders.filter(o => o.stage !== 'Paid / ePBG Released');
+      const totalValL = activeOrders.reduce((s, o) => s + (Number(o.contractValL) || 0), 0);
+      const lockedEpbgL = activeOrders.reduce((s, o) => s + (Number(o.epbgAmtL) || 0), 0);
+      const pendingCracL = orders.filter(o => ['GeM Contract (GEMC)', 'Dispatched'].includes(o.stage)).reduce((s, o) => s + (Number(o.contractValL) || 0), 0);
+      const overdueCount = activeOrders.filter(o => o.dispatchDueDate && computeDaysLeft(o.dispatchDueDate, 999) < 0 && ['Submitted', 'Tech Qualified', 'Financial Open', 'RA Live', 'GeM Contract (GEMC)'].includes(o.stage)).length;
+      const aging = { d30: 0, d60: 0, d90: 0 };
+      activeOrders.forEach(o => {
+        if (!o.paymentDueDate) return;
+        const overdueDays = -computeDaysLeft(o.paymentDueDate, 999);
+        const val = Number(o.contractValL) || 0;
+        if (overdueDays > 60) aging.d90 += val;
+        else if (overdueDays > 30) aging.d60 += val;
+        else if (overdueDays > 0) aging.d30 += val;
+      });
+      const sf = state.orderStageFilter || 'ALL';
+      const q = (state.orderSearch || '').trim().toLowerCase();
+      const filtered = orders.filter(o => {
+        if (sf !== 'ALL' && o.stage !== sf) return false;
+        if (q && !(o.bidNo + ' ' + (o.gemcNo || '') + ' ' + o.buyer + ' ' + (o.sku || '')).toLowerCase().includes(q)) return false;
+        return true;
+      });
+      return `
+        <div class="space-y-5 fade-in text-xs">
+          <div class="executive-hero rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="relative z-10 space-y-1 max-w-2xl">
+              <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                <span class="px-2 py-0.5 rounded-full badge-gold font-semibold">POST-BID LIFECYCLE</span>
+                <span class="text-slate-300">Convert ${YURATECH_RECORD.underEval.toLocaleString('en-IN')} bids under evaluation into collected cash</span>
+              </div>
+              <h2 class="text-lg sm:text-xl font-bold text-white">Orders, CRAC Sign-Offs &amp; Receivables Tracker</h2>
+              <p class="text-xs text-slate-300">Log real submitted bids &amp; GeM contracts (GEMC) to monitor LD delivery deadlines, CRAC pendency, overdue receivables &amp; locked ePBG cash.</p>
+            </div>
+            <div class="relative z-10 flex flex-wrap gap-2 shrink-0">
+              <button onclick="importSubmittedBidsToOrders()" class="px-3 py-2 rounded-xl glass-chip text-white hover:bg-white/15 font-medium">Import Submitted Bids</button>
+              <button onclick="exportOrdersCSV()" class="px-3 py-2 rounded-xl glass-chip text-white hover:bg-white/15 font-medium">Export CSV</button>
+              <button onclick="openOrderModal()" class="px-4 py-2 rounded-xl bg-[#f4b400] text-[#0e1f32] hover:bg-[#ffca2c] font-bold shadow-lg">+ Log Order / GEMC</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-[var(--muted-foreground)]">Active Order Pipeline</div><div class="text-xl font-semibold tabular text-[var(--primary)] mt-0.5">${totalValL > 0 ? fmtLakhs(totalValL) : '—'}</div><div class="text-[var(--muted-foreground)]">${activeOrders.length} active · ${orders.length} logged</div></div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-[var(--muted-foreground)]">Pending CRAC / Dispatch</div><div class="text-xl font-semibold tabular text-[var(--warning)] mt-0.5">${pendingCracL > 0 ? fmtLakhs(pendingCracL) : '—'}</div><div class="text-[var(--muted-foreground)]">Awaiting buyer sign-off</div></div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-[var(--muted-foreground)]">Locked ePBG Cash</div><div class="text-xl font-semibold tabular mt-0.5">${lockedEpbgL > 0 ? fmtLakhs(lockedEpbgL) : '—'}</div><div class="text-[var(--muted-foreground)]">Track bank guarantee release</div></div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-[var(--muted-foreground)]">LD Delivery Risk</div><div class="text-xl font-semibold tabular ${overdueCount?'text-[var(--error)]':'text-[var(--success)]'} mt-0.5">${overdueCount}</div><div class="text-[var(--muted-foreground)]">Overdue dispatch deadlines</div></div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex items-center justify-between"><div><div class="text-[var(--muted-foreground)]">Overdue 1–30 Days</div><div class="font-bold text-base tabular mt-0.5">${aging.d30 > 0 ? fmtLakhs(aging.d30) : '₹0'}</div></div><span class="px-2 py-0.5 rounded soft-badge-warning font-semibold">30d</span></div>
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex items-center justify-between"><div><div class="text-[var(--muted-foreground)]">Overdue 31–60 Days</div><div class="font-bold text-base tabular mt-0.5">${aging.d60 > 0 ? fmtLakhs(aging.d60) : '₹0'}</div></div><span class="px-2 py-0.5 rounded soft-badge-error font-semibold">60d</span></div>
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex items-center justify-between"><div><div class="text-[var(--muted-foreground)]">Overdue 60+ Days</div><div class="font-bold text-base tabular mt-0.5">${aging.d90 > 0 ? fmtLakhs(aging.d90) : '₹0'}</div></div><span class="px-2 py-0.5 rounded soft-badge-error font-semibold">Escalate</span></div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex flex-col sm:flex-row gap-2.5">
+            <input value="${esc(state.orderSearch || '')}" oninput="state.orderSearch=this.value; renderMain();" placeholder="Search Bid No, GEMC No, Buyer or SKU…" class="flex-1 px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus"/>
+            <select onchange="state.orderStageFilter=this.value; renderMain();" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus">
+              <option value="ALL" ${sf==='ALL'?'selected':''}>All Stages (${orders.length})</option>
+              ${ORDER_STAGES.map(s => `<option value="${esc(s)}" ${sf===s?'selected':''}>${esc(s)} (${orders.filter(o=>o.stage===s).length})</option>`).join('')}
+            </select>
+          </div>
+
+          ${!filtered.length ? `
+            <div class="bg-[var(--card)] border border-dashed border-[var(--border)] rounded-2xl p-10 text-center space-y-2">
+              <div class="text-sm font-semibold text-[var(--foreground)]">${orders.length ? 'No orders match your filter' : 'No post-bid orders logged yet (zero fake records)'}</div>
+              <p class="text-[var(--muted-foreground)] max-w-lg mx-auto">Add real won/submitted contracts or click <strong>Import Submitted Bids</strong> after clearing Zero-DQ Studio to track LD penalty dates, CRAC approvals, receivables &amp; ePBG release.</p>
+              <button onclick="openOrderModal()" class="yura-btn-primary px-4 py-2 font-semibold mt-2">+ Log First Order / GEMC</button>
+            </div>` : `
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full min-w-[880px] text-xs">
+                  <thead class="surface-subtle border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase tracking-wide text-[11px]">
+                    <tr><th class="text-left py-2.5 px-3">Bid / GEMC</th><th class="text-left py-2.5 px-3">Buyer</th><th class="text-left py-2.5 px-3">Stage</th><th class="text-right py-2.5 px-3">Value / ePBG</th><th class="text-left py-2.5 px-3">Delivery Due</th><th class="text-left py-2.5 px-3">Payment / CRAC</th><th class="text-right py-2.5 px-3">Action</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-[var(--border)]">
+                    ${filtered.map(o => {
+                      const dDel = o.dispatchDueDate ? computeDaysLeft(o.dispatchDueDate, null) : null;
+                      const dPay = o.paymentDueDate ? computeDaysLeft(o.paymentDueDate, null) : null;
+                      return `<tr class="hover:bg-[var(--background)]">
+                        <td class="py-3 px-3 font-mono whitespace-nowrap"><strong>${esc(o.bidNo)}</strong>${o.gemcNo ? `<div class="text-[11px] text-[var(--muted-foreground)]">${esc(o.gemcNo)}</div>` : ''}</td>
+                        <td class="py-3 px-3"><div class="font-medium">${esc(o.buyer)}</div><div class="text-[11px] text-[var(--muted-foreground)]">${esc(o.sku || '—')}${o.qty!=null?' · '+o.qty+'u':''}</div></td>
+                        <td class="py-3 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded font-semibold ${o.stage==='Paid / ePBG Released'?'soft-badge-success':o.stage==='CRAC Issued'||o.stage==='Dispatched'?'soft-badge-primary':'soft-badge-warning'}">${esc(o.stage)}</span></td>
+                        <td class="py-3 px-3 text-right tabular whitespace-nowrap"><strong>${o.contractValL!=null?fmtLakhs(o.contractValL):'—'}</strong>${o.epbgAmtL!=null?`<div class="text-[11px] text-[var(--muted-foreground)]">ePBG ${fmtLakhs(o.epbgAmtL)}</div>`:''}</td>
+                        <td class="py-3 px-3 tabular whitespace-nowrap">${o.dispatchDueDate ? `<span class="${dDel!=null&&dDel<0&&o.stage!=='Paid / ePBG Released'?'text-[var(--error)] font-semibold':dDel!=null&&dDel<=7?'text-[var(--warning)] font-semibold':''}">${esc(o.dispatchDueDate)}${dDel!=null?' ('+(dDel<0?Math.abs(dDel)+'d late':dDel+'d')+')':''}</span>` : '—'}</td>
+                        <td class="py-3 px-3 tabular whitespace-nowrap">${o.paymentDueDate ? `<span class="${dPay!=null&&dPay<0&&o.stage!=='Paid / ePBG Released'?'text-[var(--error)] font-semibold':''}">Due ${esc(o.paymentDueDate)}</span>` : '—'}${o.cracDate?`<div class="text-[11px] text-[var(--success)]">CRAC ${esc(o.cracDate)}</div>`:''}</td>
+                        <td class="py-3 px-3 text-right whitespace-nowrap"><button onclick="openOrderModal('${esc(o.id)}')" class="px-2.5 py-1 rounded border border-[var(--border)] hover:border-[var(--primary)]">Edit</button></td>
+                      </tr>`;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>`}
+        </div>`;
+    }
+
     // =========================================================================
     // 6. PARSERS, EXPORTS, CMD+K & LIVE FEED SYNC
     // =========================================================================
-    function openRfpParserModal() {
-      openModal('Parse Real GeM / CPPP Tender Notice', `
-        <div class="space-y-3 text-xs">
-          <p class="text-[var(--muted-foreground)]">Paste text copied directly from any GeM PDF. TenderOS extracts the bid no., buyer, qty, category &amp; EMD.</p>
-          <textarea id="rfp-txt" placeholder="GEM/2026/B/XXXXXXX&#10;Organisation: ...&#10;Item: Entry and Mid Level Desktop Computer&#10;Quantity: 25&#10;EMD Amount: 45000&#10;Bid End Date: 15-01-2027" class="w-full h-36 p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono ring-focus"></textarea>
-        </div>`,
-        `<button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs">Cancel</button>
-         <button onclick="parseAndAddRfp()" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Add Real Bid</button>`);
+    let _pdfJsPromise = null;
+    let _lastParsedPdf = null;
+    let _pdfTargetBidId = null;
+    function loadPdfJs() {
+      if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+      if (_pdfJsPromise) return _pdfJsPromise;
+      _pdfJsPromise = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+        s.onload = () => {
+          if (window.pdfjsLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            resolve(window.pdfjsLib);
+          } else reject(new Error('pdf.js failed to load'));
+        };
+        s.onerror = () => reject(new Error('Offline or CDN blocked — paste text directly'));
+        document.head.appendChild(s);
+      });
+      return _pdfJsPromise;
     }
-
-    function parseAndAddRfp() {
-      const raw = (document.getElementById('rfp-txt').value || '').trim();
-      if (raw.length < 15) { toast('Paste a real GeM tender notice', 'warning'); return; }
-      const bidNo = (raw.match(/GEM\/\d{4}\/[A-Z]\/\d{6,8}/i) || [`USER/${Date.now().toString().slice(-5)}`])[0].toUpperCase();
-      const qtyM = raw.match(/(?:quantity|qty)\s*[:\-]?\s*(\d+)/i);
-      const emdM = raw.match(/emd\s*(?:amount)?\s*[:\-]?\s*(?:₹|rs\.?)?\s*([\d,]+)/i);
+    async function handleGemPdfUpload(input) {
+      const file = input?.files?.[0];
+      if (!file) return;
+      const st = document.getElementById('pdf-parse-status');
+      if (st) st.textContent = `Reading ${file.name}…`;
+      try {
+        const lib = await loadPdfJs();
+        const buf = await file.arrayBuffer();
+        const doc = await lib.getDocument({ data: buf }).promise;
+        const maxPages = Math.min(doc.numPages, 25);
+        const chunks = [];
+        for (let i = 1; i <= maxPages; i++) {
+          const pg = await doc.getPage(i);
+          const tc = await pg.getTextContent();
+          chunks.push(tc.items.map(it => it.str).join(' '));
+        }
+        const txt = chunks.join('\n');
+        const ta = document.getElementById('rfp-txt');
+        if (ta) ta.value = txt;
+        if (st) st.textContent = `Extracted ${doc.numPages} page(s) (${txt.length.toLocaleString('en-IN')} chars). Inspecting clauses…`;
+        previewParsedRfp();
+      } catch (err) {
+        if (st) st.textContent = `PDF parse unavailable (${err.message}). Copy & paste text from the PDF below.`;
+        toast('Could not load PDF engine — paste text directly', 'warning');
+      }
+    }
+    function parseGemPdfText(raw) {
+      const bidNo = (raw.match(/GEM\/\d{4}\/[A-Z]\/\d{6,8}/i) || [''])[0].toUpperCase();
+      const qtyM = raw.match(/(?:total\s+quantity|quantity|qty)\s*[:\-]?\s*(\d{1,6})/i);
+      const emdM = raw.match(/emd\s*(?:amount)?\s*(?:\(?\s*₹|rs\.?\s*\)?)?[:\-]?\s*(?:₹|rs\.?)?\s*([\d,]+(?:\.\d+)?)/i);
+      const valM = raw.match(/(?:estimated\s+bid\s+value|estimated\s+value|bid\s+value)\s*[:\-]?\s*(?:₹|rs\.?)?\s*([\d,]+(?:\.\d+)?)/i);
+      const epbgM = raw.match(/epbg\s*(?:percentage|%)?\s*[:\-]?\s*(\d{1,2}(?:\.\d+)?)\s*%/i);
+      const delivM = raw.match(/(?:delivery\s+period|delivery\s+days?)\s*[:\-]?\s*(\d{1,3})\s*(?:days?)?/i);
+      const turnM = raw.match(/(?:minimum\s+average\s+annual\s+turnover(?:\s+of\s+the\s+bidder)?|bidder\s+turnover)\s*[:\-]?\s*([\d.]+)\s*(lakh|lakhs|cr|crore)?/i);
+      const dateM = raw.match(/(?:bid\s+end\s+date(?:\/time)?|closing\s+date)\s*[:\-]?\s*(\d{2})[\-\/](\d{2})[\-\/](\d{4})/i);
+      const buyerM = raw.match(/(?:organisation\s+name|department\s+name|ministry\/state\s+name)\s*[:\-]?\s*([^\n]{4,80})/i);
       const cat = /workstation/i.test(raw) ? 'Workstations' : /all[\s-]?in[\s-]?one|\baio\b/i.test(raw) ? 'All-in-One PCs' : /tablet/i.test(raw) ? 'Tablets' : /monitor/i.test(raw) ? 'Monitors' : 'Desktops';
       const skuId = cat === 'Workstations' ? 'sku-yw100' : cat === 'All-in-One PCs' ? 'sku-ya100' : cat === 'Tablets' ? 'sku-yt100' : cat === 'Monitors' ? 'sku-ym100' : 'sku-yd100';
-      const emdVal = emdM ? Number(emdM[1].replace(/,/g, '')) / 1e5 : null;
+      const mseNo = /(?:mse\s+exemption\s+for\s+years?\s+of\s+experience\s+and\s+turnover\s*[:\-]?\s*no|no\s+mse|mse\s+relaxation\s*[:\-]?\s*no)/i.test(raw);
+      const emdFree = /emd\s*(?:required)?\s*[:\-]?\s*no/i.test(raw);
+      let emdLakhs = emdFree ? 0 : (emdM ? Number(emdM[1].replace(/,/g, '')) / 1e5 : null);
+      if (emdLakhs != null && isNaN(emdLakhs)) emdLakhs = null;
+      let valueCr = valM ? Number(valM[1].replace(/,/g, '')) / 1e7 : null;
+      if (valueCr != null && (isNaN(valueCr) || valueCr < 0.0005)) valueCr = null;
+      let minTurnoverCr = null;
+      if (turnM) {
+        const n = Number(turnM[1]);
+        const unit = (turnM[2] || '').toLowerCase();
+        minTurnoverCr = unit.startsWith('cr') ? n : n / 100;
+      }
+      const closingDate = dateM ? `${dateM[3]}-${dateM[2]}-${dateM[1]}` : null;
+      const traps = [];
+      const brandHits = raw.match(/\b(HP|Hewlett[\s-]Packard|Dell|Lenovo|Acer|Apple|Asus|Samsung|Fujitsu)\b/gi);
+      if (brandHits) traps.push(`Brand-Lock Risk: Mentions ${[...new Set(brandHits.map(b => b.toUpperCase()))].join(', ')} — verify brand-neutral equivalence.`);
+      if (/datasheet|brochure/i.test(raw) && brandHits) traps.push('OEM Datasheet Trap: Potential single-brand datasheet requirement.');
+      if (/pre[\s-]?bid\s+meeting/i.test(raw)) traps.push('Pre-Bid Clause: Verify whether physical attendance is mandatory.');
+      if (/sample\s+(?:submission|required|clause)/i.test(raw)) traps.push('Sample Requirement: Check physical sample submission deadline.');
+      if (/hard\s*disk|hdd.*non[\s-]?return/i.test(raw)) traps.push('Hard-Disk Non-Return Clause: Factor spare drive cost into BOM.');
+      if (mseNo) traps.push('NO MSE/Startup Relaxation flagged — arrange cash EMD / turnover proofs.');
+      if (/iso\s*27001/i.test(raw)) traps.push('ISO 27001 required — verify active certificate PDF in Cert Vault.');
+      if (/epr|e[\s-]?waste/i.test(raw)) traps.push('EPR / E-Waste clause detected — confirm Greenzon EPR certificate.');
+      return {
+        bidNo: bidNo || `USER/${Date.now().toString().slice(-5)}`,
+        buyer: buyerM ? buyerM[1].trim() : '',
+        category: cat, skuId,
+        qty: qtyM ? Number(qtyM[1]) : null,
+        emdLakhs, valueCr,
+        epbgPct: epbgM ? Number(epbgM[1]) : null,
+        deliveryDays: delivM ? Number(delivM[1]) : null,
+        minTurnoverCr, closingDate,
+        msmeEmdExempt: !mseNo,
+        traps,
+        rawPreview: raw.split('\n').map(s => s.trim()).filter(Boolean)[0] || ''
+      };
+    }
+    function previewParsedRfp() {
+      const raw = (document.getElementById('rfp-txt')?.value || '').trim();
+      const box = document.getElementById('pdf-preview-box');
+      if (!box) return;
+      if (raw.length < 15) { box.innerHTML = ''; _lastParsedPdf = null; return; }
+      const p = parseGemPdfText(raw);
+      _lastParsedPdf = p;
+      const matchExisting = allTenders().find(t => t.bidNo.toUpperCase() === p.bidNo.toUpperCase());
+      box.innerHTML = `
+        <div class="p-3 rounded-xl border border-[var(--border)] surface-subtle space-y-2 text-[11px]">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <strong class="font-mono text-xs">${esc(p.bidNo)}</strong>
+            ${matchExisting ? `<span class="px-2 py-0.5 rounded soft-badge-primary font-semibold">Matches Existing Bid</span>` : `<span class="px-2 py-0.5 rounded soft-badge-success font-semibold">New Bid Ready</span>`}
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 tabular">
+            <div><span class="text-[var(--muted-foreground)] block">Category</span><strong>${esc(p.category)}</strong></div>
+            <div><span class="text-[var(--muted-foreground)] block">Qty</span><strong>${p.qty != null ? p.qty : '—'}</strong></div>
+            <div><span class="text-[var(--muted-foreground)] block">Value</span><strong>${p.valueCr != null ? '₹'+(p.valueCr*100).toFixed(2)+' L' : '—'}</strong></div>
+            <div><span class="text-[var(--muted-foreground)] block">EMD</span><strong>${p.emdLakhs != null ? (p.emdLakhs===0?'₹0 Exempt':'₹'+Math.round(p.emdLakhs*1e5).toLocaleString('en-IN')) : '—'}</strong></div>
+            <div><span class="text-[var(--muted-foreground)] block">Closes</span><strong>${esc(p.closingDate || '—')}</strong></div>
+            <div><span class="text-[var(--muted-foreground)] block">ePBG / Delivery</span><strong>${p.epbgPct!=null?p.epbgPct+'%':'—'} / ${p.deliveryDays!=null?p.deliveryDays+'d':'—'}</strong></div>
+            <div><span class="text-[var(--muted-foreground)] block">Min Turnover</span><strong>${p.minTurnoverCr!=null?'₹'+p.minTurnoverCr.toFixed(2)+' Cr':'—'}</strong></div>
+            <div><span class="text-[var(--muted-foreground)] block">MSE Exempt</span><strong class="${p.msmeEmdExempt?'text-[var(--success)]':'text-[var(--error)]'}">${p.msmeEmdExempt?'Allowed / Verify':'NO Relaxation'}</strong></div>
+          </div>
+          ${p.traps.length ? `<div class="p-2 rounded-lg soft-badge-error space-y-0.5"><div class="font-semibold">⚠ ${p.traps.length} Clause / DQ Trap(s) Detected</div>${p.traps.map(tr => `<div>• ${esc(tr)}</div>`).join('')}</div>` : `<div class="p-2 rounded-lg soft-badge-success font-medium">No obvious brand-lock or NO-MSE traps detected in scanned text (still verify PDF annexures).</div>`}
+        </div>`;
+    }
+    function copyParsedTrapQuery() {
+      if (!_lastParsedPdf) { toast('Parse a PDF or paste text first', 'warning'); return; }
+      const p = _lastParsedPdf;
+      const txt = `Pre-Bid Clarification / Risk Summary — ${p.bidNo}\nBuyer: ${p.buyer || 'Verify PDF'}\nExtracted Traps:\n${(p.traps.length ? p.traps : ['None detected — confirm annexures']).map(x => '- ' + x).join('\n')}`;
+      navigator.clipboard?.writeText(txt).then(() => toast('Copied clause risk summary', 'success')).catch(() => toast('Clipboard blocked', 'warning'));
+    }
+    function openRfpParserModal(targetBidId = null) {
+      _pdfTargetBidId = targetBidId;
+      _lastParsedPdf = null;
+      const tgt = targetBidId ? allTenders().find(t => t.id === targetBidId) : null;
+      openModal(tgt ? `GeM PDF Parser — ${tgt.bidNo}` : 'GeM Bid-PDF Parser & DQ Trap Scanner', `
+        <div class="space-y-3 text-xs">
+          <div class="p-3 rounded-xl border border-dashed border-[var(--primary)] bg-[var(--background)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="font-semibold text-[var(--foreground)]">Drop or Select Official GeM Bid PDF</div>
+              <div id="pdf-parse-status" class="text-[11px] text-[var(--muted-foreground)]">Parsed locally in your browser (pdf.js) — file never leaves your device.</div>
+            </div>
+            <label class="yura-btn-primary px-3 py-1.5 font-semibold cursor-pointer shrink-0 text-center">Choose PDF<input type="file" accept="application/pdf,.pdf" class="hidden" onchange="handleGemPdfUpload(this)"/></label>
+          </div>
+          <textarea id="rfp-txt" oninput="previewParsedRfp()" placeholder="Or paste text copied from any GeM PDF…&#10;GEM/2026/B/XXXXXXX&#10;Organisation Name: ...&#10;Total Quantity: 25&#10;EMD Amount: 45000&#10;Estimated Bid Value: 1500000&#10;Bid End Date: 15-01-2027" class="w-full h-32 p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono ring-focus"></textarea>
+          <div id="pdf-preview-box"></div>
+        </div>`,
+        `<div class="flex flex-wrap items-center justify-between w-full gap-2">
+          <button onclick="copyParsedTrapQuery()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs hover:border-[var(--primary)]">Copy Risk Summary</button>
+          <div class="flex items-center gap-2">
+            <button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs">Cancel</button>
+            <button onclick="parseAndAddRfp()" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">${tgt ? 'Apply to Bid' : 'Add / Update Bid'}</button>
+          </div>
+        </div>`);
+    }
+    function parseAndAddRfp() {
+      const raw = (document.getElementById('rfp-txt')?.value || '').trim();
+      if (raw.length < 15) { toast('Upload a GeM PDF or paste tender text first', 'warning'); return; }
+      const p = parseGemPdfText(raw);
+      const tgt = (_pdfTargetBidId ? allTenders().find(t => t.id === _pdfTargetBidId) : null) || allTenders().find(t => t.bidNo.toUpperCase() === p.bidNo.toUpperCase());
+      if (tgt) {
+        if (!state.bidOverrides) state.bidOverrides = {};
+        const patch = { ...(state.bidOverrides[tgt.id] || {}) };
+        if (p.closingDate) patch.closingDate = p.closingDate;
+        if (p.qty != null) patch.qty = p.qty;
+        if (p.valueCr != null) { patch.valueCr = p.valueCr; patch.valueLabel = `₹${(p.valueCr * 100).toFixed(2)} L`; }
+        if (p.emdLakhs != null) { patch.emdLakhs = p.emdLakhs; patch.emdLabel = p.emdLakhs === 0 ? 'Not Required (₹0)' : `₹${Math.round(p.emdLakhs * 1e5).toLocaleString('en-IN')}`; }
+        if (p.minTurnoverCr != null) patch.minTurnoverCr = p.minTurnoverCr;
+        patch.msmeEmdExempt = p.msmeEmdExempt;
+        if (p.traps.length) patch.riskNote = p.traps.join(' | ');
+        state.bidOverrides[tgt.id] = patch;
+        saveState(); closeModal(); state.selectedTenderId = tgt.id; renderAll();
+        toast(`Applied PDF extraction to ${tgt.bidNo}${p.traps.length ? ` (${p.traps.length} trap(s) flagged)` : ''}`, p.traps.length ? 'warning' : 'success');
+        return;
+      }
       state.userTenders.unshift({
-        id: `usr-${Date.now()}`, bidNo, title: raw.split('\n')[0].slice(0, 90),
-        buyer: 'User-Pasted Real RFP', portal: 'GeM', category: cat, region: 'Pan-India',
-        qty: qtyM ? Number(qtyM[1]) : null, valueCr: null, valueLabel: 'Verify PDF',
-        emdLakhs: emdVal, emdLabel: emdVal != null ? `₹${(emdVal * 1e5).toLocaleString('en-IN')}` : 'Verify PDF',
-        closingDate: null, daysLeft: 14, skuId, minTurnoverCr: null, minLocalContentPct: 50,
-        msmeEmdExempt: !/no\s+mse/i.test(raw), requiredCerts: ['iso9001', 'bis_crs'],
-        pastAwardNote: 'Added directly by user from pasted GeM PDF notice.', riskNote: 'Verify all ATC clauses inside official PDF.', sourceUrl: ''
+        id: `usr-${Date.now()}`, bidNo: p.bidNo, title: p.rawPreview.slice(0, 90) || p.category,
+        buyer: p.buyer || 'User-Parsed GeM PDF', portal: 'GeM', category: p.category, region: 'Pan-India',
+        qty: p.qty, valueCr: p.valueCr, valueLabel: p.valueCr != null ? `₹${(p.valueCr * 100).toFixed(2)} L` : 'Verify PDF',
+        emdLakhs: p.emdLakhs, emdLabel: p.emdLakhs != null ? (p.emdLakhs === 0 ? 'Not Required (₹0)' : `₹${Math.round(p.emdLakhs * 1e5).toLocaleString('en-IN')}`) : 'Verify PDF',
+        closingDate: p.closingDate, daysLeft: p.closingDate ? computeDaysLeft(p.closingDate, null) : null, skuId: p.skuId,
+        minTurnoverCr: p.minTurnoverCr, minLocalContentPct: 50,
+        msmeEmdExempt: p.msmeEmdExempt, requiredCerts: ['iso9001', 'bis_crs'],
+        pastAwardNote: `Parsed via TenderOS PDF Scanner${p.deliveryDays != null ? ' · Delivery ' + p.deliveryDays + 'd' : ''}${p.epbgPct != null ? ' · ePBG ' + p.epbgPct + '%' : ''}.`,
+        riskNote: p.traps.length ? p.traps.join(' | ') : 'Verify all ATC clauses inside official PDF.', sourceUrl: ''
       });
-      saveState(); closeModal(); state.tab = 'bids'; renderAll(); toast(`Added ${bidNo} to Open GeM Bids`, 'success');
+      saveState(); closeModal(); state.tab = 'bids'; renderAll();
+      toast(`Added ${p.bidNo} to Open GeM Bids${p.traps.length ? ` (${p.traps.length} trap(s) flagged)` : ''}`, 'success');
     }
 
     function openPasteResultModal() {
@@ -6743,14 +7338,14 @@
       const oems = OEM_PROFILES;
       const gCnt = oems.filter(o => o.type === 'Global Brand').length;
       const lCnt = oems.filter(o => o.type === 'Indian Local OEM').length;
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Board Brief (v4.2) — ${esc(todayISO())}</title><style>body{font-family:Inter,sans-serif;padding:32px;color:#161e2d;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:12px;}th,td{padding:7px;border-bottom:1px solid #e2e4e8;text-align:left;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Executive Bid Brief (v4.2)</h1><p>${YURATECH_RECORD.totalBids.toLocaleString('en-IN')} Bids · ${YURATECH_RECORD.totalWins.toLocaleString('en-IN')} Wins (₹${YURATECH_RECORD.totalValueCr} Cr) · ${YURATECH_RECORD.underEval.toLocaleString('en-IN')} Under Evaluation · ${allTenders().length} Open GeM Bids (Jan 2027) · ${oems.length} OEM Profiles (${gCnt} Global + ${lCnt} Indian Local) · ${allMoves().length} Tracked Moves · ${allBidders().length} Participating Bidders · ${REAL_GEM_RESULTS.length} Verified Bid Results · ${REAL_SPREADS.length} Verified L1→L2 Spreads · ${allPartners().length} SI Partners · ${allOemPartners().length} OEM Partners</p><h2>Open GeM Bids (${allTenders().length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>Closes</th><th>Value</th><th>EMD</th></tr></thead><tbody>${allTenders().map(t=>`<tr><td>${esc(t.bidNo)}</td><td>${esc(t.buyer)}</td><td>${esc(t.closingDate||'Verify PDF')}</td><td>${esc(t.valueLabel)}</td><td>${esc(t.emdLabel)}</td></tr>`).join('')}</tbody></table><h2>Global Brands &amp; Indian Local OEMs (${oems.length})</h2><table><thead><tr><th>Brand</th><th>Type</th><th>Threat</th><th>GeM Bids</th><th>Win %</th><th>Latest Move</th></tr></thead><tbody>${oems.map(o=>`<tr><td>${esc(o.brand)}</td><td>${esc(o.type)}</td><td>${esc(o.threat)}</td><td>${o.gemBids!=null?o.gemBids.toLocaleString('en-IN'):'Verify'}</td><td>${o.gemWinPct!=null?o.gemWinPct+'%':'Verify'}</td><td>${esc(o.latestDate)} — ${esc(o.latestMove)}</td></tr>`).join('')}</tbody></table><h2>Verified L1 → L2 Winning Spreads (${REAL_SPREADS.length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>YURATECH L1</th><th>Runner-Up (L2)</th><th>Gap vs L1</th></tr></thead><tbody>${REAL_SPREADS.map(s=>`<tr><td>${esc(s.bidNo)}</td><td>${esc(s.buyer)}</td><td>${esc(s.yuraQuote)}</td><td>${esc(s.l2Bidder)} (${esc(s.l2Quote)})</td><td>+${s.pct.toFixed(2)}%</td></tr>`).join('')}</tbody></table><h2>Actual Participating Bidders (${allBidders().length})</h2><table><thead><tr><th>Bidder</th><th>Brands</th><th>Outcome</th><th>Quote</th></tr></thead><tbody>${allBidders().map(b=>`<tr><td>${esc(b.name)}</td><td>${esc(b.brands.join(', '))}</td><td>${esc(b.lastStatus)}</td><td>${esc(b.quote)}</td></tr>`).join('')}</tbody></table><h2>SI &amp; OEM Partners (${allPartners().length} SI · ${allOemPartners().length} OEM)</h2><table><thead><tr><th>Partner</th><th>Group / Category</th><th>Status / Risk</th><th>Key Compliance / Note</th></tr></thead><tbody>${allPartners().map(p=>`<tr><td>${esc(p.name)}</td><td>SI · ${esc(p.type)}</td><td>${esc(p.status)} · ${esc(p.tier)}</td><td>MAF: ${esc(getMafMeta(p).label)} · ${esc(p.gstin||'—')}</td></tr>`).join('')}${allOemPartners().map(p=>`<tr><td>${esc(p.name)}</td><td>OEM · ${esc(p.category)}</td><td>${esc(p.status)} · ${esc(p.supplyRisk||'—')} risk</td><td>${esc(getOemAgrMeta(p).label)} · ${esc(p.bisStatus||'—')}</td></tr>`).join('')}</tbody></table></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Board Brief (v4.3) — ${esc(todayISO())}</title><style>body{font-family:Inter,sans-serif;padding:32px;color:#161e2d;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:12px;}th,td{padding:7px;border-bottom:1px solid #e2e4e8;text-align:left;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Executive Bid Brief (v4.3)</h1><p>${YURATECH_RECORD.totalBids.toLocaleString('en-IN')} Bids · ${YURATECH_RECORD.totalWins.toLocaleString('en-IN')} Wins (₹${YURATECH_RECORD.totalValueCr} Cr) · ${YURATECH_RECORD.underEval.toLocaleString('en-IN')} Under Evaluation · ${allTenders().length} Open GeM Bids (Jan 2027) · ${oems.length} OEM Profiles (${gCnt} Global + ${lCnt} Indian Local) · ${allMoves().length} Tracked Moves · ${allBidders().length} Participating Bidders · ${REAL_GEM_RESULTS.length} Verified Bid Results · ${REAL_SPREADS.length} Verified L1→L2 Spreads · ${allPartners().length} SI Partners · ${allOemPartners().length} OEM Partners</p><h2>Open GeM Bids (${allTenders().length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>Closes</th><th>Value</th><th>EMD</th></tr></thead><tbody>${allTenders().map(t=>`<tr><td>${esc(t.bidNo)}</td><td>${esc(t.buyer)}</td><td>${esc(t.closingDate||'Verify PDF')}</td><td>${esc(t.valueLabel)}</td><td>${esc(t.emdLabel)}</td></tr>`).join('')}</tbody></table><h2>Global Brands &amp; Indian Local OEMs (${oems.length})</h2><table><thead><tr><th>Brand</th><th>Type</th><th>Threat</th><th>GeM Bids</th><th>Win %</th><th>Latest Move</th></tr></thead><tbody>${oems.map(o=>`<tr><td>${esc(o.brand)}</td><td>${esc(o.type)}</td><td>${esc(o.threat)}</td><td>${o.gemBids!=null?o.gemBids.toLocaleString('en-IN'):'Verify'}</td><td>${o.gemWinPct!=null?o.gemWinPct+'%':'Verify'}</td><td>${esc(o.latestDate)} — ${esc(o.latestMove)}</td></tr>`).join('')}</tbody></table><h2>Verified L1 → L2 Winning Spreads (${REAL_SPREADS.length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>YURATECH L1</th><th>Runner-Up (L2)</th><th>Gap vs L1</th></tr></thead><tbody>${REAL_SPREADS.map(s=>`<tr><td>${esc(s.bidNo)}</td><td>${esc(s.buyer)}</td><td>${esc(s.yuraQuote)}</td><td>${esc(s.l2Bidder)} (${esc(s.l2Quote)})</td><td>+${s.pct.toFixed(2)}%</td></tr>`).join('')}</tbody></table><h2>Actual Participating Bidders (${allBidders().length})</h2><table><thead><tr><th>Bidder</th><th>Brands</th><th>Outcome</th><th>Quote</th></tr></thead><tbody>${allBidders().map(b=>`<tr><td>${esc(b.name)}</td><td>${esc(b.brands.join(', '))}</td><td>${esc(b.lastStatus)}</td><td>${esc(b.quote)}</td></tr>`).join('')}</tbody></table><h2>SI &amp; OEM Partners (${allPartners().length} SI · ${allOemPartners().length} OEM)</h2><table><thead><tr><th>Partner</th><th>Group / Category</th><th>Status / Risk</th><th>Key Compliance / Note</th></tr></thead><tbody>${allPartners().map(p=>`<tr><td>${esc(p.name)}</td><td>SI · ${esc(p.type)}</td><td>${esc(p.status)} · ${esc(p.tier)}</td><td>MAF: ${esc(getMafMeta(p).label)} · ${esc(p.gstin||'—')}</td></tr>`).join('')}${allOemPartners().map(p=>`<tr><td>${esc(p.name)}</td><td>OEM · ${esc(p.category)}</td><td>${esc(p.status)} · ${esc(p.supplyRisk||'—')} risk</td><td>${esc(getOemAgrMeta(p).label)} · ${esc(p.bisStatus||'—')}</td></tr>`).join('')}</tbody></table></body></html>`;
       downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `YURAPC_Board_Brief_${todayISO()}.html`);
-      toast('Downloaded Board Brief (v4.2)', 'success');
+      toast('Downloaded Board Brief (v4.3)', 'success');
     }
 
     function renderCmdResults(rawQ = '') {
       const q = String(rawQ || '').trim().toLowerCase();
-      const navHits = NAV.map((n, i) => ({ ...n, key: i === 9 ? '0' : String(i + 1) })).filter(n => !q || (n.label + ' ' + n.sub).toLowerCase().includes(q));
+      const navHits = NAV.map((n, i) => ({ ...n, key: n.id === 'orders' ? 'O' : i === 9 ? '0' : String(i + 1) })).filter(n => !q || (n.label + ' ' + n.sub).toLowerCase().includes(q));
       const actions = [
         { label: state.theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode', hint: 'Shortcut: T', run: 'closeModal(); toggleTheme();' },
         { label: 'Print Current View', hint: 'Board-ready @media print', run: 'closeModal(); setTimeout(()=>window.print(), 120);' },
@@ -6759,10 +7354,13 @@
         { label: 'Export Weekly Report HTML', hint: 'Wins, losses, reasons & plan', run: 'closeModal(); exportWeeklyReportHTML();' },
         { label: 'Export Rival Quoted Prices CSV', hint: '31 real ₹ quotes & counter-plays', run: 'closeModal(); exportQuotedPricesCSV();' },
         { label: 'Export War-Room Pipeline CSV', hint: 'Stages, owners & quotes', run: 'closeModal(); exportWarRoomCSV();' },
+        { label: 'Parse GeM Bid PDF & Scan Traps', hint: 'Client-side pdf.js', run: 'closeModal(); openRfpParserModal();' },
+        { label: '+ Issue Bid-Specific MAF Lock', hint: 'Deal-protection guard', run: 'closeModal(); openMafLockModal();' },
+        { label: '+ Log Post-Bid Order / GEMC', hint: 'Shortcut: O', run: 'closeModal(); openOrderModal();' },
         { label: 'Export Cert Vault CSV', hint: `${REAL_CERTS.length} published yurapc.com certs`, run: 'closeModal(); exportCertsCSV();' },
         { label: 'Export Deadlines Calendar (.ics)', hint: 'RFC-5545 + 24h Zero-DQ alerts', run: 'closeModal(); exportDeadlinesICS();' },
         { label: 'Export Rival Price & Playbook HTML', hint: `${OEM_PROFILES.length} OEMs, ${allMoves().length} moves & quotes`, run: 'closeModal(); exportRivalDigestHTML();' },
-        { label: 'Export Board Brief HTML (v4.2)', hint: 'Executive summary', run: 'closeModal(); exportRealReportHTML();' },
+        { label: 'Export Board Brief HTML (v4.3)', hint: 'Executive summary', run: 'closeModal(); exportRealReportHTML();' },
         { label: 'Export Workspace Backup (JSON)', hint: 'Save vault, war-room & BOMs', run: 'closeModal(); exportWorkspaceBackup();' },
         { label: 'Restore Workspace Backup (JSON)', hint: 'Import saved state', run: 'closeModal(); openRestoreBackupModal();' },
         { label: '+ Log Rival / OEM Move', hint: 'Saved locally', run: 'closeModal(); openLogMoveModal();' },
@@ -6802,6 +7400,7 @@
         ['⌘K / Ctrl+K', 'Open Global Search & Quick Actions'],
         ['1 – 9', 'Jump to Modules 1–9 (Overview → Rivals)'],
         ['0', 'Jump to SI & OEM Partners'],
+        ['O', 'Jump to Orders & Cash (Post-Bid Tracker)'],
         ['T', 'Toggle Dark / Light Mode'],
         ['?', 'Show This Keyboard Shortcuts Guide'],
         ['Esc', 'Close Active Modal or Drawer']
@@ -6833,6 +7432,7 @@
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === '?') { openShortcutsModal(); return; }
       if (e.key.toLowerCase() === 't') { toggleTheme(); return; }
+      if (e.key.toLowerCase() === 'o') { switchTab('orders'); return; }
       if (e.key === '0' && NAV[9]) { switchTab(NAV[9].id); return; }
       const n = parseInt(e.key, 10);
       if (n >= 1 && n <= 9 && NAV[n - 1]) { switchTab(NAV[n - 1].id); }
@@ -6944,6 +7544,7 @@
       else if (state.tab === 'certs') root.innerHTML = renderCerts();
       else if (state.tab === 'rivals') root.innerHTML = renderRivals();
       else if (state.tab === 'partners') root.innerHTML = renderPartners();
+      else if (state.tab === 'orders') root.innerHTML = renderOrders();
     }
     function renderAll() { renderShell(); renderMain(); renderCompareDock(); }
     applyPrefs();
