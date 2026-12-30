@@ -1,0 +1,35 @@
+name: Weekly TenderOS Executive Digest
+
+on:
+  schedule:
+    # Every Monday at 08:00 IST (02:30 UTC) — free GitHub Actions tier
+    - cron: "30 2 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  weekly-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Send Monday Weekly Bid Digest
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO || 'traderdev25007@gmail.com' }}
+        run: |
+          if [ -z "$GMAIL_USER" ] || [ -z "$GMAIL_APP_PASSWORD" ]; then
+            echo "GMAIL_USER / GMAIL_APP_PASSWORD not set — printing dry-run preview."
+            python3 -m app.email_connector --weekly-digest --dry-run
+            exit 0
+          fi
+          python3 -m app.email_connector --weekly-digest

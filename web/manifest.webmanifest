@@ -1,0 +1,19 @@
+{
+  "name": "TenderOS · YURAPC",
+  "short_name": "TenderOS",
+  "description": "YURATECH GLOBAL (YURAPC®) government tender bidding, Zero-DQ verification, L1 pricing, rival intelligence & partner OS.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0e1f32",
+  "theme_color": "#0e1f32",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

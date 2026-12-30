@@ -134,6 +134,29 @@ class TestEmailConnector(unittest.TestCase):
             skipped = run_sync_and_alert(dry_run=False)
             self.assertEqual(skipped["status"], "skipped_no_credentials")
 
+    def test_weekly_digest_email_and_escaping(self) -> None:
+        from datetime import datetime, timedelta, timezone
+        from app.email_connector import build_weekly_digest_email, run_weekly_digest
+
+        soon = (datetime.now(timezone.utc).date() + timedelta(days=2)).isoformat()
+        feed = {
+            "live_tenders": [
+                {"bidNo": "GEM/2027/B/1111111", "buyer": "<script>alert(1)</script> Buyer", "closingDate": soon, "emdLabel": "₹50,000"}
+            ],
+            "si_partners": [{"id": "si-1"}],
+            "oem_partners": [{"id": "op-1", "name": "Microsoft", "category": "OS / Software", "supplyRisk": "High", "agreementStatus": "Verify"}],
+            "verified_l1_l2_spreads": [{"pct": 14.1}],
+            "rival_moves": [{"date": soon, "entity": "Acer", "summary": "Bid activity"}],
+        }
+        subj, plain, html_body = build_weekly_digest_email(feed)
+        self.assertIn("1 Bids Closing in 7 Days", subj)
+        self.assertIn("Microsoft", plain)
+        self.assertNotIn("<script>", html_body)
+        self.assertIn("&lt;script&gt;", html_body)
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(run_weekly_digest(dry_run=True)["status"], "dry_run")
+            self.assertEqual(run_weekly_digest(dry_run=False)["status"], "skipped_no_credentials")
+
 
 if __name__ == "__main__":
     unittest.main()

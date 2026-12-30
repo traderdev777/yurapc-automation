@@ -551,12 +551,131 @@ def run_sync_and_alert(
     }
 
 
+def build_weekly_digest_email(
+    feed: dict[str, Any],
+    recipient: str = DEFAULT_ALERT_TO,
+    dashboard_url: str = DEFAULT_DASHBOARD_URL,
+) -> tuple[str, str, str]:
+    """Build Monday weekly executive digest email from live_feed.json."""
+    today = datetime.now(timezone.utc).date()
+    closing_7d: list[tuple[int, dict[str, Any]]] = []
+    for t in (feed.get("live_tenders") or []):
+        cd = str(t.get("closingDate") or "").strip()
+        try:
+            due = datetime.strptime(cd, "%Y-%m-%d").date()
+            delta = (due - today).days
+            if 0 <= delta <= 7:
+                closing_7d.append((delta, t))
+        except ValueError:
+            continue
+    closing_7d.sort(key=lambda x: x[0])
+
+    spreads = feed.get("verified_l1_l2_spreads") or []
+    moves = feed.get("rival_moves") or []
+    si_partners = feed.get("si_partners") or []
+    oem_partners = feed.get("oem_partners") or []
+    high_risk_oems = [o for o in oem_partners if str(o.get("supplyRisk") or "") == "High"]
+
+    date_label = today.strftime("%d %b %Y")
+    subject = f"TenderOS Weekly Digest ({date_label}): {len(closing_7d)} Bids Closing in 7 Days"
+
+    plain_lines = [
+        f"TenderOS YURAPC — Weekly Executive Digest ({date_label})",
+        f"Recipient: {recipient}",
+        f"Open bids closing in next 7 days: {len(closing_7d)}",
+        f"SI Partners tracked: {len(si_partners)} | OEM Partners tracked: {len(oem_partners)} ({len(high_risk_oems)} high-risk/GPA verify)",
+        f"Verified L1->L2 spreads: {len(spreads)} | Latest rival moves tracked: {len(moves)}",
+        "",
+        "CLOSING IN NEXT 7 DAYS:",
+    ]
+    for delta, t in closing_7d[:12]:
+        plain_lines.append(
+            f"  - {t.get('bidNo')} | {t.get('buyer')} | Due {t.get('closingDate')} ({delta}d) | EMD: {t.get('emdLabel') or 'Verify PDF'}"
+        )
+    if not closing_7d:
+        plain_lines.append("  - No open bids closing in the next 7 days. Review feed for new tenders.")
+    if high_risk_oems:
+        plain_lines.append("")
+        plain_lines.append("OEM RISK / GPA CHECK:")
+        for o in high_risk_oems:
+            ag_st = str(o.get("agreementStatus") or "GPA/LOA").strip()
+            note = "verify GPA/LOA" if ag_st.lower() == "verify" else f"agreement: {ag_st}"
+            plain_lines.append(f"  - {o.get('name')} ({o.get('category')}): {note}")
+    if moves:
+        plain_lines.append("")
+        plain_lines.append("LATEST RIVAL MOVES:")
+        for m in moves[:5]:
+            plain_lines.append(f"  - [{m.get('date')}] {m.get('entity')}: {str(m.get('summary') or '')[:140]}")
+    plain_lines.extend(["", f"Open Dashboard: {dashboard_url}"])
+    plain_text = "\n".join(plain_lines)
+
+    safe_url = html.escape(dashboard_url)
+    rows_html = "".join(
+        f"<tr>"
+        f"<td style='padding:7px;border-bottom:1px solid #e2e4e8;font-family:monospace;font-weight:700;'>{html.escape(str(t.get('bidNo') or ''))}</td>"
+        f"<td style='padding:7px;border-bottom:1px solid #e2e4e8;'>{html.escape(str(t.get('buyer') or ''))}</td>"
+        f"<td style='padding:7px;border-bottom:1px solid #e2e4e8;'>{html.escape(str(t.get('closingDate') or ''))} ({delta}d)</td>"
+        f"<td style='padding:7px;border-bottom:1px solid #e2e4e8;'>{html.escape(str(t.get('emdLabel') or 'Verify PDF'))}</td>"
+        f"</tr>"
+        for delta, t in closing_7d[:12]
+    ) or "<tr><td colspan='4' style='padding:10px;color:#626b7c;'>No open bids closing in the next 7 days.</td></tr>"
+
+    moves_html = "".join(
+        f"<li style='margin-bottom:4px;'><strong>{html.escape(str(m.get('entity') or ''))}</strong> ({html.escape(str(m.get('date') or ''))}): {html.escape(str(m.get('summary') or '')[:160])}</li>"
+        for m in moves[:5]
+    )
+
+    html_body = (
+        f"<div style='font-family:Inter,Arial,sans-serif;max-width:720px;margin:0 auto;color:#141c2b;'>"
+        f"<div style='background:#0e1f32;color:#fff;padding:18px 22px;border-top:4px solid #f4b400;border-radius:10px 10px 0 0;'>"
+        f"<h2 style='margin:0;'>YURAPC® TenderOS — Weekly Executive Digest</h2>"
+        f"<p style='margin:4px 0 0;font-size:12px;color:#cbd5e1;'>{html.escape(date_label)} · 7-Day Closing Queue, Partners &amp; Rival Radar</p>"
+        f"</div>"
+        f"<div style='padding:18px 22px;border:1px solid #dfe4ea;border-top:none;border-radius:0 0 10px 10px;font-size:12.5px;line-height:1.45;'>"
+        f"<p><strong>Closing ≤7d:</strong> {len(closing_7d)} bids &nbsp;|&nbsp; <strong>SI Partners:</strong> {len(si_partners)} &nbsp;|&nbsp; "
+        f"<strong>OEM Partners:</strong> {len(oem_partners)} ({len(high_risk_oems)} high-risk/GPA) &nbsp;|&nbsp; <strong>Spreads:</strong> {len(spreads)}</p>"
+        f"<h3 style='margin:14px 0 6px;font-size:13.5px;border-bottom:2px solid #2670e1;padding-bottom:3px;'>Open GeM Bids Closing in Next 7 Days</h3>"
+        f"<table style='width:100%;border-collapse:collapse;font-size:11.5px;'>"
+        f"<thead><tr style='background:#f4f7fb;text-align:left;'><th style='padding:7px;'>Bid No</th><th style='padding:7px;'>Buyer</th><th style='padding:7px;'>Closes</th><th style='padding:7px;'>EMD</th></tr></thead>"
+        f"<tbody>{rows_html}</tbody></table>"
+        f"{f'<h3 style=\"margin:14px 0 6px;font-size:13.5px;border-bottom:2px solid #2670e1;padding-bottom:3px;\">Latest Rival Moves</h3><ul style=\"padding-left:18px;font-size:11.5px;\">{moves_html}</ul>' if moves_html else ''}"
+        f"<p style='margin-top:16px;'><a href='{safe_url}' style='background:#2670e1;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:700;font-size:12.5px;'>Open TenderOS Dashboard →</a></p>"
+        f"</div></div>"
+    )
+    return subject, plain_text, html_body
+
+
+def run_weekly_digest(feed_path: Path | None = None, dry_run: bool = False) -> dict[str, Any]:
+    """Send Monday weekly digest email via Gmail SMTP when configured."""
+    path = feed_path or DEFAULT_FEED_PATH
+    gmail_user = os.getenv("GMAIL_USER", "").strip()
+    app_password = os.getenv("GMAIL_APP_PASSWORD", "").strip()
+    alert_to_raw = os.getenv("ALERT_EMAIL_TO", DEFAULT_ALERT_TO).strip() or DEFAULT_ALERT_TO
+    recipients = [x.strip() for x in alert_to_raw.split(",") if x.strip()]
+    smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
+    smtp_port = int(os.getenv("SMTP_PORT", "465") or "465")
+    dashboard_url = os.getenv("DASHBOARD_URL", DEFAULT_DASHBOARD_URL).strip() or DEFAULT_DASHBOARD_URL
+
+    feed = load_live_feed(path)
+    subject, plain_text, html_body = build_weekly_digest_email(feed, recipients[0], dashboard_url)
+    if dry_run:
+        return {"status": "dry_run", "recipients": recipients, "subject": subject, "preview": plain_text}
+    if not gmail_user or not app_password:
+        return {"status": "skipped_no_credentials", "message": "GMAIL_USER / GMAIL_APP_PASSWORD not set."}
+    send_alert_email(gmail_user, app_password, recipients, subject, plain_text, html_body, smtp_host, smtp_port)
+    return {"status": "ok", "email_sent": True, "recipients": recipients, "subject": subject}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Free Gmail IMAP tender sync & SMTP alert sender")
     parser.add_argument("--dry-run", action="store_true", help="Preview alert email without sending or connecting")
     parser.add_argument("--send-test", action="store_true", help="Force sending a test alert email")
+    parser.add_argument("--weekly-digest", action="store_true", help="Build/send Monday weekly executive digest")
     args = parser.parse_args()
-    result = run_sync_and_alert(dry_run=args.dry_run, send_test=args.send_test)
+    if args.weekly_digest:
+        result = run_weekly_digest(dry_run=args.dry_run)
+    else:
+        result = run_sync_and_alert(dry_run=args.dry_run, send_test=args.send_test)
     if args.dry_run:
         print(f"SUBJECT: {result['subject']}")
         print(f"TO: {', '.join(result['recipients'])}")
