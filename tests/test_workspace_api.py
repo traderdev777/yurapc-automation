@@ -1,0 +1,110 @@
+"""Integration tests for v4.4 shared workspace, MAF conflict ledger, orders & bid overrides APIs."""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import threading
+import unittest
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from app.api import TenderOSService
+from app.server import build_handler
+
+
+class TestWorkspaceApi(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.db_path = Path(self._tmp.name) / "ws.db"
+        self.service = TenderOSService(self.db_path)
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), build_handler(self.service))
+        self.port = self.server.server_address[1]
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
+        self._tmp.cleanup()
+
+    def _req(self, method: str, path: str, body: dict | None = None) -> tuple[int, dict]:
+        data = json.dumps(body).encode("utf-8") if body is not None else None
+        req = Request(
+            f"http://127.0.0.1:{self.port}{path}",
+            data=data,
+            method=method,
+            headers={"Content-Type": "application/json"} if data is not None else {},
+        )
+        try:
+            with urlopen(req, timeout=5) as resp:
+                return resp.status, json.loads(resp.read().decode("utf-8"))
+        except HTTPError as err:
+            return err.code, json.loads(err.read().decode("utf-8"))
+
+    def test_maf_lock_conflict_detection_and_delete(self) -> None:
+        st, r1 = self._req(
+            "PUT",
+            "/api/maf-locks/ml-1",
+            {"mafNo": "YURA-MAF-2026-001", "partnerId": "si-niyura", "bidNo": "GEM/2026/B/8447904", "status": "Locked"},
+        )
+        self.assertEqual(st, 200)
+        self.assertEqual(r1["conflict_bids"], [])
+
+        # Second SI on same bid triggers conflict
+        st, r2 = self._req(
+            "PUT",
+            "/api/maf-locks/ml-2",
+            {"mafNo": "YURA-MAF-2026-002", "partnerId": "si-greenzon", "bidNo": "GEM/2026/B/8447904", "status": "Active"},
+        )
+        self.assertEqual(st, 200)
+        self.assertEqual(r2["conflict_bids"], ["GEM/2026/B/8447904"])
+
+        # Missing required fields returns 400
+        st, _ = self._req("PUT", "/api/maf-locks/bad", {"mafNo": "", "bidNo": ""})
+        self.assertEqual(st, 400)
+
+        # Delete resolves conflict
+        st, r3 = self._req("DELETE", "/api/maf-locks/ml-2")
+        self.assertEqual(st, 200)
+        self.assertTrue(r3["deleted"])
+        self.assertEqual(r3["conflict_bids"], [])
+
+    def test_orders_and_bid_overrides_workspace_snapshot(self) -> None:
+        st, _ = self._req(
+            "PUT",
+            "/api/orders/ord-1",
+            {"bidNo": "GEM/2026/B/8404739", "buyer": "Police Dept A&N", "stage": "Dispatched", "contractValL": 36.6},
+        )
+        self.assertEqual(st, 200)
+
+        st, _ = self._req(
+            "PUT",
+            "/api/bid-overrides/real-8447904",
+            {"qty": 2, "valueCr": 0.012, "msmeEmdExempt": True},
+        )
+        self.assertEqual(st, 200)
+
+        st, ws = self._req("GET", "/api/workspace")
+        self.assertEqual(st, 200)
+        self.assertEqual(len(ws["orders"]), 1)
+        self.assertEqual(ws["orders"][0]["gemcNo"] if "gemcNo" in ws["orders"][0] else ws["orders"][0]["bidNo"], "GEM/2026/B/8404739")
+        self.assertEqual(ws["bid_overrides"]["real-8447904"]["qty"], 2)
+
+        st, d1 = self._req("DELETE", "/api/orders/ord-1")
+        self.assertEqual(st, 200)
+        self.assertTrue(d1["deleted"])
+
+        st, d2 = self._req("DELETE", "/api/bid-overrides/real-8447904")
+        self.assertEqual(st, 200)
+        self.assertTrue(d2["deleted"])
+
+        st, h = self._req("GET", "/api/health")
+        self.assertEqual(st, 200)
+        self.assertEqual(h["version"], "2.0.0")
+
+
+if __name__ == "__main__":
+    unittest.main()

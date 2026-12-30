@@ -59,6 +59,21 @@ class TenderStore:
                     notes TEXT DEFAULT '',
                     updated_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS maf_locks (
+                    id TEXT PRIMARY KEY,
+                    payload TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS orders (
+                    id TEXT PRIMARY KEY,
+                    payload TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS bid_overrides (
+                    bid_id TEXT PRIMARY KEY,
+                    payload TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
                 """
             )
 
@@ -187,3 +202,62 @@ class TenderStore:
             ).fetchall()
             return {r["cert_id"]: dict(r) for r in rows}
 
+    def upsert_maf_lock(self, lock_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        now = datetime.now(timezone.utc).isoformat()
+        rec = {**payload, "id": lock_id.strip(), "updated_at": now}
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO maf_locks (id, payload, updated_at) VALUES (?, ?, ?)",
+                (rec["id"], json.dumps(rec), now),
+            )
+        return rec
+
+    def list_maf_locks(self) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT payload FROM maf_locks ORDER BY updated_at DESC").fetchall()
+            return [json.loads(r["payload"]) for r in rows]
+
+    def delete_maf_lock(self, lock_id: str) -> bool:
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM maf_locks WHERE id = ?", (lock_id.strip(),))
+            return cur.rowcount > 0
+
+    def upsert_order(self, order_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        now = datetime.now(timezone.utc).isoformat()
+        rec = {**payload, "id": order_id.strip(), "updated_at": now}
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO orders (id, payload, updated_at) VALUES (?, ?, ?)",
+                (rec["id"], json.dumps(rec), now),
+            )
+        return rec
+
+    def list_orders(self) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT payload FROM orders ORDER BY updated_at DESC").fetchall()
+            return [json.loads(r["payload"]) for r in rows]
+
+    def delete_order(self, order_id: str) -> bool:
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM orders WHERE id = ?", (order_id.strip(),))
+            return cur.rowcount > 0
+
+    def upsert_bid_override(self, bid_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        now = datetime.now(timezone.utc).isoformat()
+        rec = {**payload, "updated_at": now}
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO bid_overrides (bid_id, payload, updated_at) VALUES (?, ?, ?)",
+                (bid_id.strip(), json.dumps(rec), now),
+            )
+        return rec
+
+    def list_bid_overrides(self) -> dict[str, dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT bid_id, payload FROM bid_overrides").fetchall()
+            return {r["bid_id"]: json.loads(r["payload"]) for r in rows}
+
+    def delete_bid_override(self, bid_id: str) -> bool:
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM bid_overrides WHERE bid_id = ?", (bid_id.strip(),))
+            return cur.rowcount > 0

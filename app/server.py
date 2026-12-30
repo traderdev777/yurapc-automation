@@ -27,7 +27,7 @@ def build_handler(service: TenderOSService):
             self.send_response(code)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Access-Control-Allow-Origin", "*")
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
             self.send_header("Content-Length", str(len(raw)))
             self.end_headers()
@@ -58,7 +58,15 @@ def build_handler(service: TenderOSService):
             elif path == "/api/live-feed":
                 self._send_json(200, service.get_live_feed())
             elif path == "/api/health":
-                self._send_json(200, {"status": "ok", "service": "tenderos-stdlib"})
+                self._send_json(200, {"status": "ok", "service": "tenderos-stdlib", "version": "2.0.0"})
+            elif path == "/api/workspace":
+                self._send_json(200, service.get_workspace_snapshot())
+            elif path == "/api/maf-locks":
+                self._send_json(200, service.get_maf_locks())
+            elif path == "/api/orders":
+                self._send_json(200, service.get_orders())
+            elif path == "/api/bid-overrides":
+                self._send_json(200, service.get_bid_overrides())
             elif path == "/api/profile":
                 self._send_json(200, service.get_profile().to_dict())
             elif path == "/api/certificates/recommendations":
@@ -93,23 +101,49 @@ def build_handler(service: TenderOSService):
 
         def do_PUT(self) -> None:
             path = urlparse(self.path).path
-            if path == "/api/profile":
-                self._send_json(200, service.update_profile(self._read_json()).to_dict())
-            elif path.startswith("/api/vault/"):
-                cid = path.split("/", 3)[3]
-                body = self._read_json()
-                self._send_json(
-                    200,
-                    service.update_vault_doc(
-                        cid,
-                        str(body.get("cert_no", "")),
-                        str(body.get("issuer", "")),
-                        str(body.get("issued_on", "")),
-                        str(body.get("expires_on", "")),
-                        str(body.get("file_ref", "")),
-                        str(body.get("notes", "")),
-                    ),
-                )
+            try:
+                if path == "/api/profile":
+                    self._send_json(200, service.update_profile(self._read_json()).to_dict())
+                elif path.startswith("/api/vault/"):
+                    cid = path.split("/", 3)[3]
+                    body = self._read_json()
+                    self._send_json(
+                        200,
+                        service.update_vault_doc(
+                            cid,
+                            str(body.get("cert_no", "")),
+                            str(body.get("issuer", "")),
+                            str(body.get("issued_on", "")),
+                            str(body.get("expires_on", "")),
+                            str(body.get("file_ref", "")),
+                            str(body.get("notes", "")),
+                        ),
+                    )
+                elif path.startswith("/api/maf-locks/"):
+                    lid = path.split("/", 3)[3]
+                    self._send_json(200, service.upsert_maf_lock(lid, self._read_json()))
+                elif path.startswith("/api/orders/"):
+                    oid = path.split("/", 3)[3]
+                    self._send_json(200, service.upsert_order(oid, self._read_json()))
+                elif path.startswith("/api/bid-overrides/"):
+                    bid_id = path.split("/", 3)[3]
+                    self._send_json(200, service.upsert_bid_override(bid_id, self._read_json()))
+                else:
+                    self._send_json(404, {"error": f"Unknown endpoint: {path}"})
+            except (KeyError, ValueError) as exc:
+                self._send_json(400, {"error": str(exc)})
+
+        def do_DELETE(self) -> None:
+            path = urlparse(self.path).path
+            if path.startswith("/api/maf-locks/"):
+                lid = path.split("/", 3)[3]
+                self._send_json(200, service.delete_maf_lock(lid))
+            elif path.startswith("/api/orders/"):
+                oid = path.split("/", 3)[3]
+                self._send_json(200, service.delete_order(oid))
+            elif path.startswith("/api/bid-overrides/"):
+                bid_id = path.split("/", 3)[3]
+                self._send_json(200, service.delete_bid_override(bid_id))
             else:
                 self._send_json(404, {"error": f"Unknown endpoint: {path}"})
 

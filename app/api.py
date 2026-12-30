@@ -303,13 +303,72 @@ class TenderOSService:
         receipt["audit_total_checks"] = audit["total_checks"]
         return receipt
 
+    def _compute_maf_conflicts(self, locks: list[dict[str, Any]]) -> list[str]:
+        by_bid: dict[str, set[str]] = {}
+        for lock in locks:
+            if lock.get("status", "Locked") not in ("Active", "Locked", "Submitted"):
+                continue
+            bid = str(lock.get("bidNo", "")).strip().upper()
+            partner = str(lock.get("partnerId", "")).strip()
+            if bid and partner:
+                by_bid.setdefault(bid, set()).add(partner)
+        return sorted(bid for bid, partners in by_bid.items() if len(partners) > 1)
+
+    def get_maf_locks(self) -> dict[str, Any]:
+        items = self.store.list_maf_locks()
+        return {"items": items, "conflict_bids": self._compute_maf_conflicts(items)}
+
+    def upsert_maf_lock(self, lock_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        if not str(payload.get("mafNo", "")).strip() or not str(payload.get("bidNo", "")).strip():
+            raise ValueError("mafNo and bidNo are required")
+        if not str(payload.get("partnerId", "")).strip():
+            raise ValueError("partnerId is required")
+        rec = self.store.upsert_maf_lock(lock_id, payload)
+        items = self.store.list_maf_locks()
+        return {"item": rec, "conflict_bids": self._compute_maf_conflicts(items)}
+
+    def delete_maf_lock(self, lock_id: str) -> dict[str, Any]:
+        deleted = self.store.delete_maf_lock(lock_id)
+        items = self.store.list_maf_locks()
+        return {"deleted": deleted, "conflict_bids": self._compute_maf_conflicts(items)}
+
+    def get_orders(self) -> dict[str, Any]:
+        return {"items": self.store.list_orders()}
+
+    def upsert_order(self, order_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        if not str(payload.get("bidNo", "")).strip() or not str(payload.get("buyer", "")).strip():
+            raise ValueError("bidNo and buyer are required")
+        return {"item": self.store.upsert_order(order_id, payload)}
+
+    def delete_order(self, order_id: str) -> dict[str, Any]:
+        return {"deleted": self.store.delete_order(order_id)}
+
+    def get_bid_overrides(self) -> dict[str, dict[str, Any]]:
+        return self.store.list_bid_overrides()
+
+    def upsert_bid_override(self, bid_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        return {"bid_id": bid_id.strip(), "override": self.store.upsert_bid_override(bid_id, payload)}
+
+    def delete_bid_override(self, bid_id: str) -> dict[str, Any]:
+        return {"deleted": self.store.delete_bid_override(bid_id)}
+
+    def get_workspace_snapshot(self) -> dict[str, Any]:
+        maf = self.get_maf_locks()
+        return {
+            "vault": self.get_cert_vault(),
+            "maf_locks": maf["items"],
+            "maf_conflicts": maf["conflict_bids"],
+            "orders": self.store.list_orders(),
+            "bid_overrides": self.store.list_bid_overrides(),
+        }
+
 
 def create_fastapi_app(db_path: str | Path = "tenderos.db"):
     """Create the FastAPI application (requires `fastapi` installed)."""
     import os
     from fastapi import FastAPI, HTTPException
 
-    app = FastAPI(title="TenderOS API", version="1.8.0")
+    app = FastAPI(title="TenderOS API", version="2.0.0")
     svc = TenderOSService(os.getenv("TENDEROS_DB_PATH", str(db_path)))
 
     @app.get("/api/health")
