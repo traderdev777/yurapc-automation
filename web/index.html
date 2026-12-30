@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TenderOS · YURAPC v4.8</title>
+  <title>TenderOS · YURAPC v4.9</title>
   <meta name="description" content="YURAPC® government tender workspace: live GeM pipeline, War Room Kanban, L1 Pricing & Margin Lab, Zero-DQ verification, Weekly Bid Report, and rival intelligence." />
   <meta name="theme-color" content="#0e1f32" />
   <link rel="manifest" href="./manifest.webmanifest" />
@@ -198,7 +198,7 @@
             </svg>
             <span class="hidden sb-show text-sm font-extrabold" style="color:#2670e1;">Y<span style="color:#f4b400;">P</span></span>
           </div>
-          <div class="text-[11px] font-semibold text-[var(--primary)] mt-0.5 sb-hide">TenderOS · v4.8</div>
+          <div class="text-[11px] font-semibold text-[var(--primary)] mt-0.5 sb-hide">TenderOS · v4.9</div>
         </div>
         <button onclick="toggleSidebar()" class="w-7 h-7 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--foreground)] text-xs font-semibold shrink-0" title="Collapse/Expand Sidebar" id="sb-toggle-btn">«</button>
       </div>
@@ -429,6 +429,60 @@
       { id: 'epr_ewaste', code: 'CPCB E-Waste EPR', name: 'E-Waste Mgmt Rules 2022', siteStatus: 'Check Rules 2022', issuer: 'CPCB India', risk: 'UPGRADE', action: 'Verify active CPCB EPR registration under Rules 2022 (not older 2016 policy).' },
       { id: 'zed', code: 'MSME ZED', name: 'Zero Defect Zero Effect', siteStatus: 'Pledged', issuer: 'Listed on yurapc.com as Pledge', risk: 'WARN', action: 'Complete Bronze/Silver/Gold certification from Pledge stage.' },
       { id: 'dpiit', code: 'DPIIT Startup / MSE', name: 'Startup & Udyam Registration', siteStatus: 'Verified on GeM', issuer: 'DPIIT / MoMSME', risk: 'OK', action: 'Note: several bids (8436140, 8415834, 8411962) explicitly disable MSE/Startup relaxation!' }
+    ];
+
+    const CORP_COMPLIANCE_PROFILE = {
+      legalName: 'YURATECH GLOBAL PRIVATE LIMITED',
+      cin: 'U72100MH2019PTC331014',
+      gstin: '27AABCY1647F1ZC',
+      panDerived: 'AABCY1647F',
+      roc: 'ROC Mumbai (Active)',
+      incorporated: '26 Sep 2019',
+      nicCode: '7210 — Hardware Consultancy',
+      authCapital: '₹1.00 Cr',
+      paidUpCapital: '₹1.00 L',
+      fy25RevCr: 55.52,
+      dpiitCapCr: 100,
+      lastAgm: '30 Sep 2025',
+      lastFinFiled: 'FY 2024-25 (31 Mar 2025)',
+      auditor: 'Sachin Hukumchand Chordiya (FRN 130492)',
+      directors: ['Nitin Ashok Kanse (DIN 07772852)', 'Mayura Nitin Kanse'],
+      regAddress: 'C/O Nitin Ashok Kanse, Palms Appt. II, Flat-113, Royal Palms Estate, Aarey Milk Colony, Goregaon, Mumbai 400065, Maharashtra',
+      openCharge: '₹0.50 Cr · Bharat Co-Operative Bank (Mumbai) Ltd · Charge ID 100400055 (Reg. 09 Dec 2020, Mod. 03 May 2025)',
+      sources: [
+        { label: 'TheCompanyCheck (MCA/GST)', url: 'https://www.thecompanycheck.com/company/yuratech-global-private-limited/U72100MH2019PTC331014' },
+        { label: 'Tracxn (FY25 Filings)', url: 'https://tracxn.com/d/legal-entities/india/yuratech-global-private-limited/__jj1O55_P99q9ADEPf3c1VbEypKPHcTZtlPSZQJHF99Y' },
+        { label: 'ZaubaCorp (ROC)', url: 'https://www.zaubacorp.com/YURATECH-GLOBAL-PRIVATE-LIMITED-U72100MH2019PTC331014' },
+        { label: 'IndianSalahkar (Due Dates)', url: 'https://indiansalahkar.com/company/yuratech-global-private-limited-U72100MH2019PTC331014' }
+      ]
+    };
+
+    const STATUTORY_COMPLIANCES = [
+      { id: 'mgt7a_fy26', group: 'MCA / ROC', title: 'Form MGT-7 / MGT-7A (FY 2025-26)', law: 'Sec 92(4), Companies Act 2013', dueDate: '2026-11-29', cadence: 'Annual', defaultStatus: 'VERIFY', sourceNote: 'Verify filing vs generic 60-day post-AGM due date (31d past 29 Nov 2026).', sourceUrl: 'https://indiansalahkar.com/company/yuratech-global-private-limited-U72100MH2019PTC331014' },
+      { id: 'gst_returns', group: 'Tax & GST', title: 'GSTR-1 & GSTR-3B (27AABCY1647F1ZC)', law: 'CGST Act · Active MH Registration', dueDate: '2027-01-20', cadence: 'Monthly', defaultStatus: 'VERIFY', sourceNote: '1 active GST registration verified. Keep ARN receipts ready for GeM/PSU tenders.', sourceUrl: 'https://www.thecompanycheck.com/company/yuratech-global-private-limited/U72100MH2019PTC331014' },
+      { id: 'dsc_class3', group: 'Portal Access', title: 'Class 3 DSC (Signing + Encryption)', law: 'GeM / CPPP / MCA V3 Portal', dueDate: '', cadence: '1–2 Yrs', defaultStatus: 'VERIFY', sourceNote: 'Log USB token expiry date so bid submissions never stall on closing day.', sourceUrl: '' },
+      { id: 'msme1', group: 'MCA / ROC', title: 'Form MSME-1 (Delayed Vendor Dues >45d)', law: 'MSME Order, Companies Act 2013', dueDate: '2027-04-30', cadence: 'Half-Yearly', defaultStatus: 'PENDING', sourceNote: 'Mandatory half-yearly disclosure for payments pending >45 days to MSE suppliers.', sourceUrl: 'https://www.zaubacorp.com/YURATECH-GLOBAL-PRIVATE-LIMITED-U72100MH2019PTC331014' },
+      { id: 'dpt3_fy27', group: 'MCA / ROC', title: 'Form DPT-3 (Return of Deposits FY 2026-27)', law: 'Rule 16, Deposits Rules', dueDate: '2027-06-30', cadence: 'Annual', defaultStatus: 'PENDING', sourceNote: 'Covers deposits & non-deposit borrowings/director loans as of 31 Mar 2027.', sourceUrl: 'https://indiansalahkar.com/company/yuratech-global-private-limited-U72100MH2019PTC331014' },
+      { id: 'agm_fy27', group: 'MCA / ROC', title: 'Annual General Meeting (FY 2026-27)', law: 'Sec 96(1), Companies Act 2013', dueDate: '2027-09-30', cadence: 'Annual', defaultStatus: 'PENDING', sourceNote: 'Last recorded AGM: 30 Sep 2025. Next statutory deadline 30 Sep 2027.', sourceUrl: 'https://www.thecompanycheck.com/company/yuratech-global-private-limited/U72100MH2019PTC331014' },
+      { id: 'dir3_kyc', group: 'MCA / ROC', title: 'DIR-3 KYC (2 Directors)', law: 'Rule 12A, Director KYC Rules', dueDate: '2027-09-30', cadence: 'Annual', defaultStatus: 'PENDING', sourceNote: 'Nitin Ashok Kanse (DIN 07772852) & Mayura Nitin Kanse.', sourceUrl: 'https://www.thecompanycheck.com/people-profile/nitin-ashok-kanse/07772852' },
+      { id: 'aoc4_fy27', group: 'MCA / ROC', title: 'Form AOC-4 (Financial Statements FY 2026-27)', law: 'Sec 137, Companies Act 2013', dueDate: '2027-10-30', cadence: 'Annual', defaultStatus: 'PENDING', sourceNote: 'Audited balance sheet & P&L; Auditor: Sachin Hukumchand Chordiya (FRN 130492).', sourceUrl: 'https://www.thecompanycheck.com/company/yuratech-global-private-limited/U72100MH2019PTC331014' },
+      { id: 'itr6_fy27', group: 'Tax & GST', title: 'ITR-6 Corporate Tax Return (FY 2026-27)', law: 'Sec 139(1), Income-tax Act', dueDate: '2027-10-31', cadence: 'Annual', defaultStatus: 'PENDING', sourceNote: 'Keep 3-yr ITR acknowledgements & CA turnover certs bundled for GeM Cover-1.', sourceUrl: 'https://indiansalahkar.com/company/yuratech-global-private-limited-U72100MH2019PTC331014' },
+      { id: 'mgt7a_fy27', group: 'MCA / ROC', title: 'Form MGT-7 / MGT-7A (FY 2026-27)', law: 'Sec 92(4), Companies Act 2013', dueDate: '2027-11-29', cadence: 'Annual', defaultStatus: 'PENDING', sourceNote: 'Annual return within 60 days of AGM.', sourceUrl: 'https://indiansalahkar.com/company/yuratech-global-private-limited-U72100MH2019PTC331014' },
+      { id: 'bank_charge', group: 'Banking & Charges', title: 'Open Charge ID 100400055 (₹0.50 Cr)', law: 'Sec 77–82, MCA Index of Charges', dueDate: '', cadence: 'Active', defaultStatus: 'FILED', sourceNote: 'Bharat Co-Operative Bank (Mumbai) Ltd · Reg. 09 Dec 2020, Mod. 03 May 2025.', sourceUrl: 'https://www.thecompanycheck.com/company/yuratech-global-private-limited/U72100MH2019PTC331014' },
+      { id: 'trademark_yurapc', group: 'Brand & IP', title: 'YURAPC® Trademark & GeM Brand Panel', law: 'Trade Marks Act / GeM OEM Panel', dueDate: '', cadence: '10 Yrs', defaultStatus: 'VERIFY', sourceNote: 'Log TM-A/Certificate no. & GeM OEM assessment validity (501 brand orders active).', sourceUrl: '' }
+    ];
+
+    const TENDER_REG_RULES = [
+      { id: 'mii', mandate: 'PPP-MII Order 2017 (Class-1 ≥50%)', authority: 'DPIIT / MeitY', yuraStatus: 'WARN', note: 'YD100/YA100/YW100/YM100 state MII; YT100 origin unstated — attach CA cert on Tablet bids.', matchFn: t => (t.minLocalContentPct || 0) >= 50 || (t.requiredCerts || []).includes('mii_class1'), filterChip: 'ALL', filterLabel: 'Review Bids' },
+      { id: 'land_border', mandate: 'GFR Rule 144(xi) Land-Border Declaration', authority: 'Dept. of Expenditure (MoF)', yuraStatus: 'OK', note: 'Standard mandatory Cover-1 undertaking for all Indian public procurement bids.', matchFn: () => true, filterChip: 'ALL', filterLabel: 'All Open Bids' },
+      { id: 'bis', mandate: 'BIS IS 13252 (Part 1) CRS Registration', authority: 'BIS India / MeitY', yuraStatus: 'OK', note: 'Published on yurapc.com — verify exact R-number covers offered SKU model suffix.', matchFn: t => (t.requiredCerts || []).includes('bis_crs'), filterChip: 'ALL', filterLabel: 'Check Studio' },
+      { id: 'iso27001', mandate: 'ISO/IEC 27001:2022 (Upgrade from 2013)', authority: 'IAF Accredited CB', yuraStatus: 'UPGRADE', note: 'yurapc.com lists legacy 2013 edition — upgrade urgently to avoid security/banking DQ.', matchFn: () => true, filterChip: 'HIGH_DQ', filterLabel: 'High-DQ Bids' },
+      { id: 'epr', mandate: 'CPCB E-Waste EPR (Rules 2022)', authority: 'CPCB / MoEFCC', yuraStatus: 'UPGRADE', note: 'Confirm registration is active under E-Waste Management Rules 2022 (not 2016).', matchFn: () => true, filterChip: 'ALL', filterLabel: 'Verify Vault' },
+      { id: 'mse_emd', mandate: 'MSE / Udyam EMD Exemption Eligibility', authority: 'MoMSME / GeM GTC', yuraStatus: 'OK', note: 'Disabled on select bids (e.g. 8436140, 8444216, 8415834) — budget liquid EMD cash.', matchFn: t => !t.msmeEmdExempt, filterChip: 'ALL', filterLabel: 'Non-Exempt' },
+      { id: 'zero_emd', mandate: 'Zero-EMD / Exempt Fast-Track Bids', authority: 'GeM Buyer Policy', yuraStatus: 'OK', note: 'No working-capital lockup on EMD; prioritize fast Zero-DQ submission.', matchFn: t => t.emdLakhs === 0 || t.msmeEmdExempt, filterChip: 'ZERO_EMD', filterLabel: 'Filter Zero-EMD' },
+      { id: 'yt100_mii', mandate: 'Tablet Bids Requiring YT100 Origin Proof', authority: 'GeM Buyer ATC', yuraStatus: 'WARN', note: 'YT100 datasheet omits origin — obtain CA local-content certificate prior to closing.', matchFn: t => t.category === 'Tablets', filterChip: 'ALL', filterLabel: 'Tablet Bids' },
+      { id: 'ms_gpa', mandate: 'Windows OS / Microsoft GPA Check', authority: 'Microsoft / Buyer ATC', yuraStatus: 'WARN', note: 'Verify authorized Microsoft OEM/GPA status before quoting Win11 Pro bundled desktops.', matchFn: t => /win\s*11|windows|pro\b/i.test(`${t.title || ''} ${t.riskNote || ''}`), filterChip: 'ALL', filterLabel: 'OEM Partners' },
+      { id: 'prebid', mandate: 'Mandatory Pre-Bid / High-DQ Clauses', authority: 'GeM ATC / Corrigendum', yuraStatus: 'UPGRADE', note: 'Bids flagging pre-bid attendance, corrigendum extensions, or brand-lock clauses.', matchFn: t => /pre-bid|corrigendum|high dq|hp oem|critical/i.test(`${t.riskNote || ''} ${t.pastAwardNote || ''}`), filterChip: 'HIGH_DQ', filterLabel: 'Filter High-DQ' }
     ];
 
     // Open GeM tenders (refreshed from ./data/live_feed.json)
@@ -1665,6 +1719,9 @@
             if (!Array.isArray(s.selectedBidIds)) s.selectedBidIds = [];
             if (!Array.isArray(s.compareOemIds)) s.compareOemIds = [];
             if (!s.certsFilter) s.certsFilter = 'ALL';
+            if (!s.complianceSubTab) s.complianceSubTab = 'vault';
+            if (!s.complianceTracker || typeof s.complianceTracker !== 'object') s.complianceTracker = {};
+            if (!s.complianceDeclBidId) s.complianceDeclBidId = 'real-8438129';
             if (!s.resultsFilter) s.resultsFilter = 'ALL';
             if (typeof s.resultsSearch !== 'string') s.resultsSearch = '';
             if (!s.priceFilter) s.priceFilter = 'ALL';
@@ -1692,6 +1749,9 @@
         selectedBidIds: [],
         compareOemIds: [],
         certsFilter: 'ALL',
+        complianceSubTab: 'vault',
+        complianceTracker: {},
+        complianceDeclBidId: 'real-8438129',
         resultsFilter: 'ALL',
         resultsSearch: '',
         priceFilter: 'ALL',
@@ -2492,7 +2552,7 @@
       { id: 'pricing', label: 'Pricing & Margin', short: 'Price', title: 'L1 Pricing & Margin Lab', sub: `Deterministic unit economics benchmarked against ${REAL_SPREADS.length} verified public L1→L2 spreads` },
       { id: 'deadlines', label: 'Deadlines & EMD', short: 'Due', title: 'Deadlines & EMD Cash-Flow', sub: 'Real closing schedule, disclosed non-exempt EMD cash & .ics calendar export' },
       { id: 'studio', label: 'Zero-DQ Studio', short: 'Audit', title: 'Zero-DQ Bid Studio', sub: '12-point pre-submission verification gate & full portfolio DQ risk matrix' },
-      { id: 'certs', label: 'Certs & Vault', short: 'Certs', title: 'Certificates & Expiry Vault', sub: 'Real published yurapc.com certs — expired certs block submission' },
+      { id: 'certs', label: 'Compliances', short: 'Legal', title: 'Compliances & Certificates Hub', sub: 'MCA/ROC statutory filings, GST/DPIIT, 14 published yurapc.com certs, GeM regulatory matrix & Cover-1 declarations' },
       { id: 'rivals', label: 'Rivals & OEMs', short: 'Rival', title: 'Rivals, Global Brands & Local OEMs', sub: `${OEM_PROFILES.filter(o=>o.type==='Global Brand').length} global brands, ${OEM_PROFILES.filter(o=>o.type==='Indian Local OEM').length} Indian OEMs, ${REAL_BIDDERS.length} participating bidders, ${REAL_GEM_RESULTS.length} GeM results & ${REAL_RIVAL_MOVES.length} tracked moves` },
       { id: 'partners', label: 'SI & OEM Partners', short: 'Part', title: 'SI & OEM Partners Ecosystem', sub: 'Channel System Integrators, MAF Conflict Ledger, Technology/Component OEM Partners, BIS & MII risk' },
       { id: 'orders', label: 'Orders & Cash', short: 'Cash', title: 'Post-Bid Orders, CRAC & Receivables', sub: 'Track Submitted → GeM Contract (GEMC) → Dispatch → CRAC → Payment → ePBG Release & LD penalties' }
@@ -2517,11 +2577,17 @@
       const mTitle = document.getElementById('mobile-page-title');
       if (mTitle) mTitle.textContent = m.title;
       const urgentCnt = allTenders().filter(t => t.closingDate && t.daysLeft >= 0 && t.daysLeft <= 4).length;
+      const compAlertCnt = STATUTORY_COMPLIANCES.filter(item => {
+        const rec = (state.complianceTracker && state.complianceTracker[item.id]) || {};
+        const st = rec.status || item.defaultStatus;
+        return st === 'VERIFY' || st === 'OVERDUE';
+      }).length + REAL_CERTS.filter(c => ['LEGACY_2013', 'EXPIRED', 'EXPIRING_SOON'].includes(getVaultStatus(c).status)).length;
       const shortIcons = { overview: '⌘', warroom: '▦', bids: '◎', priority: '▲', pricing: '₹', deadlines: '◷', studio: '✓', certs: '⛨', rivals: '⚔', partners: '◈', orders: '▤' };
       document.getElementById('desktop-nav').innerHTML = NAV.map((n, idx) => {
         const badge = n.id === 'bids' ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-success tabular">${allTenders().length}</span>`
           : n.id === 'warroom' ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-primary tabular">${allTenders().length}</span>`
           : n.id === 'deadlines' ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-warning tabular">${urgentCnt}</span>`
+          : n.id === 'certs' && compAlertCnt > 0 ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-warning tabular">${compAlertCnt}</span>`
           : n.id === 'rivals' ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-error tabular">${allBidders().length}</span>`
           : n.id === 'partners' ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-primary tabular">${allPartners().length + allOemPartners().length}</span>` : '';
         return `<button onclick="switchTab('${n.id}')" title="${esc(n.label)} (${idx === 9 ? '0' : idx + 1})" class="w-full px-3 py-2 rounded-lg text-xs flex items-center gap-2.5 transition-colors ${state.tab === n.id ? 'nav-active' : 'text-[var(--muted-foreground)] hover:bg-[var(--content)] hover:text-[var(--foreground)]'}"><span class="w-4 text-center text-[13px] leading-none shrink-0 opacity-85" aria-hidden="true">${shortIcons[n.id] || '•'}</span><span class="sb-hide truncate">${n.label}</span>${badge}</button>`;
@@ -3197,8 +3263,8 @@
       const wRes = getWeeklyPeriodResults(state.weeklyPeriod || 'THIS_WEEK');
       const wWon = wRes.filter(r => /WON/i.test(r.outcome)).length;
       const wDq = wRes.filter(r => /DISQUALIFIED|DQ/i.test(r.outcome)).length;
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Executive Packet (v4.8) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:30px;color:#141c2b;line-height:1.45;}h1{margin:0 0 6px;}h2{margin:22px 0 8px;border-bottom:2px solid #2670e1;padding-bottom:4px;font-size:15px;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px;}th,td{padding:6px 8px;border-bottom:1px solid #e2e4e8;text-align:left;}th{background:#f4f7fb;font-size:10px;text-transform:uppercase;}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0;}.kpi{border:1px solid #e2e4e8;border-radius:8px;padding:10px;}.kpi b{display:block;font-size:18px;margin-top:4px;}</style></head><body>
-      <h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Executive Weekly Packet (v4.8)</h1>
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Executive Packet (v4.9) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:30px;color:#141c2b;line-height:1.45;}h1{margin:0 0 6px;}h2{margin:22px 0 8px;border-bottom:2px solid #2670e1;padding-bottom:4px;font-size:15px;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px;}th,td{padding:6px 8px;border-bottom:1px solid #e2e4e8;text-align:left;}th{background:#f4f7fb;font-size:10px;text-transform:uppercase;}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0;}.kpi{border:1px solid #e2e4e8;border-radius:8px;padding:10px;}.kpi b{display:block;font-size:18px;margin-top:4px;}</style></head><body>
+      <h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Executive Weekly Packet (v4.9)</h1>
       <p style="color:#626b7c;font-size:12px;">Generated ${esc(todayISO())} · ${VERIFIED_COMPANY.name} · CIN ${esc(VERIFIED_COMPANY.cin)} · FY25 ₹${VERIFIED_COMPANY.fy25RevenueCr} Cr</p>
       <div class="grid">
         <div class="kpi"><span>7-Day Closing Queue</span><b>${urgent.length} bids</b></div>
@@ -3398,12 +3464,12 @@
       const dqCountOv = REAL_GEM_RESULTS.filter(r => /DISQUALIFIED|DQ/i.test(r.outcome || '')).length;
       return `
         <div class="space-y-5 fade-in">
-          <!-- Hero Banner (v4.8) -->
+          <!-- Hero Banner (v4.9) -->
           <div class="executive-hero rounded-2xl p-5 sm:p-6 space-y-5">
             <div class="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
               <div class="space-y-2 max-w-3xl">
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span class="px-2.5 py-0.5 rounded-full badge-gold font-bold tracking-wide">TENDEROS v4.8</span>
+                  <span class="px-2.5 py-0.5 rounded-full badge-gold font-bold tracking-wide">TENDEROS v4.9</span>
                 </div>
                 <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">YURATECH GLOBAL (<span style="color:#60a5fa;">YURA</span><span style="color:#f4b400;">PC</span>®) — Autonomous Bid Operating System</h2>
               </div>
@@ -4009,7 +4075,7 @@
       const lines = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//YURAPC TenderOS//GeM Deadlines v4.8//EN',
+        'PRODID:-//YURAPC TenderOS//GeM Deadlines v4.9//EN',
         'CALSCALE:GREGORIAN',
         'X-WR-CALNAME:YURAPC Real GeM Bid Deadlines (Jan 2027)'
       ];
@@ -4536,11 +4602,155 @@
       toast('Exported Cert Vault CSV', 'success');
     }
 
+    function getComplianceRec(id) {
+      const base = STATUTORY_COMPLIANCES.find(x => x.id === id);
+      const ov = (state.complianceTracker && state.complianceTracker[id]) || {};
+      const status = ov.status || (base ? base.defaultStatus : 'PENDING');
+      const dueDate = ov.dueDate !== undefined ? ov.dueDate : (base ? base.dueDate : '');
+      const refNo = ov.refNo || '';
+      const notes = ov.notes || '';
+      return { status, dueDate, refNo, notes };
+    }
+    function complianceStatusMeta(st) {
+      if (st === 'FILED' || st === 'VERIFIED') return { label: st === 'VERIFIED' ? 'Verified' : 'Filed / Active', cls: 'soft-badge-success' };
+      if (st === 'OVERDUE') return { label: 'Overdue', cls: 'soft-badge-error' };
+      if (st === 'VERIFY') return { label: 'Verify Status', cls: 'soft-badge-warning' };
+      return { label: 'Upcoming', cls: 'soft-badge-primary' };
+    }
+    function openComplianceModal(cid) {
+      const item = STATUTORY_COMPLIANCES.find(x => x.id === cid); if (!item) return;
+      const rec = getComplianceRec(cid);
+      openModal(`Update Compliance — ${item.title}`, `
+        <div class="space-y-3 text-xs">
+          <div class="p-2.5 rounded-lg surface-subtle border border-[var(--border)] text-[var(--muted-foreground)]">
+            <strong class="text-[var(--foreground)]">${esc(item.group)}</strong> · ${esc(item.law)}<br/>
+            ${esc(item.sourceNote)}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block"><span class="text-[var(--muted-foreground)] font-medium">Filing / Verification Status</span>
+              <select id="cp-status" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus">
+                ${[['VERIFY','Verify Status'],['PENDING','Upcoming / Pending'],['FILED','Filed / Active'],['VERIFIED','Verified Ready'],['OVERDUE','Overdue']].map(([v,l]) => `<option value="${v}" ${rec.status===v?'selected':''}>${l}</option>`).join('')}
+              </select>
+            </label>
+            <label class="block"><span class="text-[var(--muted-foreground)] font-medium">Due / Expiry Date</span>
+              <input id="cp-due" type="date" value="${esc(rec.dueDate||'')}" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular ring-focus"/>
+            </label>
+            <label class="block sm:col-span-2"><span class="text-[var(--muted-foreground)] font-medium">SRN / ARN / Certificate Reference</span>
+              <input id="cp-ref" value="${esc(rec.refNo||'')}" placeholder="e.g. SRN / GSTR-3B ARN / DSC Serial" class="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono ring-focus"/>
+            </label>
+            <label class="block sm:col-span-2"><span class="text-[var(--muted-foreground)] font-medium">Internal Notes / CA Action</span>
+              <textarea id="cp-notes" class="mt-1 w-full h-20 p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus" placeholder="e.g. CA shared draft PDF; pending director DSC sign">${esc(rec.notes||'')}</textarea>
+            </label>
+          </div>
+        </div>`,
+        `<button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs">Cancel</button>
+         <button onclick="saveComplianceItem('${cid}')" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Save Compliance</button>`);
+    }
+    function saveComplianceItem(cid) {
+      if (!state.complianceTracker || typeof state.complianceTracker !== 'object') state.complianceTracker = {};
+      state.complianceTracker[cid] = {
+        status: document.getElementById('cp-status')?.value || 'VERIFY',
+        dueDate: (document.getElementById('cp-due')?.value || '').trim(),
+        refNo: (document.getElementById('cp-ref')?.value || '').trim(),
+        notes: (document.getElementById('cp-notes')?.value || '').trim()
+      };
+      saveState(); closeModal(); renderAll();
+      toast('Updated statutory compliance record', 'success');
+    }
+    function copyCorpText(val, label = 'Value') {
+      navigator.clipboard?.writeText(String(val)).catch(() => {});
+      toast(`Copied ${label}`, 'success');
+    }
+    function buildComplianceDeclarations(bidId) {
+      const t = allTenders().find(x => x.id === bidId) || allTenders()[0];
+      const p = CORP_COMPLIANCE_PROFILE;
+      const bidRef = t ? `${t.bidNo} (${t.buyer})` : '[GeM Bid Number / Buyer]';
+      const isTab = t && t.category === 'Tablets';
+      return [
+        {
+          id: 'decl_mii',
+          title: 'PPP-MII Class-1 Local Content Self-Declaration',
+          badge: isTab ? 'WARN: YT100 CA Cert' : 'Standard Cover-1',
+          badgeCls: isTab ? 'soft-badge-warning' : 'soft-badge-success',
+          text: `To,\nThe Tender Inviting Authority\nRef: ${bidRef}\n\nSubject: Self-Declaration of Local Content (PPP-MII Order 2017, as amended)\n\nWe, ${p.legalName} (CIN: ${p.cin}, GSTIN: ${p.gstin}), Registered Office: ${p.regAddress}, hereby declare that the offered YURAPC® product(s) meet Class-1 Local Supplier criteria (minimum 50% local content) manufactured/integrated in India.\n${isTab ? '\n[ACTION REQUIRED: YT100 datasheet omits MII origin online — attach Statutory Auditor / CA certificate confirming exact % local content before submission.]\n' : ''}\nFor ${p.legalName}\nAuthorized Signatory / Director (${p.directors[0]})\nDate: ${todayISO()} | Place: Mumbai`
+        },
+        {
+          id: 'decl_144xi',
+          title: 'GFR Rule 144(xi) Land-Border Non-Sharing Declaration',
+          badge: 'Mandatory All Bids',
+          badgeCls: 'soft-badge-primary',
+          text: `To,\nThe Tender Inviting Authority\nRef: ${bidRef}\n\nSubject: Compliance Certificate under Rule 144(xi) of GFR 2017\n\n"I have read the clause regarding restrictions on procurement from a bidder of a country which shares a land border with India; I certify that ${p.legalName} (CIN: ${p.cin}, GSTIN: ${p.gstin}) is not from such a country or, if from such a country, has been registered with the Competent Authority. I hereby certify that this bidder fulfills all requirements in this regard and is eligible to be considered."\n\nFor ${p.legalName}\nAuthorized Signatory | Date: ${todayISO()} | Place: Mumbai`
+        },
+        {
+          id: 'decl_noblack',
+          title: 'Non-Blacklisting / No-Debarment Undertaking',
+          badge: 'Cover-1 Standard',
+          badgeCls: 'soft-badge-success',
+          text: `To,\nThe Tender Inviting Authority\nRef: ${bidRef}\n\nSubject: Undertaking Regarding Non-Blacklisting / Non-Debarment\n\nWe, ${p.legalName} (CIN: ${p.cin}, GSTIN: ${p.gstin}, Incorporated: ${p.incorporated}), hereby confirm that the company has not been blacklisted, debarred, or banned by any Central/State Government Department, PSU, Defence Organization, or Autonomous Body as of ${todayISO()}.\n\nFor ${p.legalName}\nAuthorized Signatory | Date: ${todayISO()} | Place: Mumbai`
+        },
+        {
+          id: 'decl_oem',
+          title: 'OEM Status & NIC Classification Clarification Note',
+          badge: 'NIC 7210 Advisory',
+          badgeCls: 'soft-badge-warning',
+          text: `To,\nThe Technical Evaluation Committee\nRef: ${bidRef}\n\nSubject: Clarification on OEM Status & Brand Panel Credentials\n\n${p.legalName} (CIN: ${p.cin}, GSTIN: ${p.gstin}) is an active DPIIT-recognized Startup and registered GeM OEM for brand YURAPC® (501+ brand orders completed across Indian Railways, Dept. of Space, Defence, and Education). Note: MCA legacy NIC code ${p.nicCode} reflects incorporation classification; hardware assembly, BIS CRS registration, and OEM panel authorization are active on GeM. Supporting BIS R-number, ISO certificates, and GeM OEM Assessment are enclosed.\n\nFor ${p.legalName}\nAuthorized Signatory | Date: ${todayISO()}`
+        },
+        {
+          id: 'decl_mse',
+          title: 'MSE / DPIIT Startup EMD & Experience Relaxation Note',
+          badge: t && !t.msmeEmdExempt ? 'Disabled on This Bid' : 'Eligible Check',
+          badgeCls: t && !t.msmeEmdExempt ? 'soft-badge-error' : 'soft-badge-success',
+          text: `To,\nThe Tender Inviting Authority\nRef: ${bidRef}\n\nSubject: Request for MSE / DPIIT Startup Relaxation Benefit (if applicable)\n\n${p.legalName} (CIN: ${p.cin}, GSTIN: ${p.gstin}) is a DPIIT-recognized Startup and Udyam-registered MSE (FY25 revenue ₹${p.fy25RevCr} Cr). ${t && !t.msmeEmdExempt ? 'NOTE: Public snippet indicates MSE/Startup relaxation is DISABLED on this bid — confirm EMD payment instrument before closing.' : 'We enclose our valid Udyam / DPIIT recognition certificate for applicable EMD exemption and prior-turnover/experience relaxation under GeM GTC.'}\n\nFor ${p.legalName}\nAuthorized Signatory | Date: ${todayISO()}`
+        }
+      ];
+    }
+    function copyComplianceDecl(declId) {
+      const d = buildComplianceDeclarations(state.complianceDeclBidId).find(x => x.id === declId);
+      if (!d) return;
+      copyCorpText(d.text, d.title);
+    }
+    function exportCompliancesCSV() {
+      const rows = [['Section', 'Code / Title', 'Authority / Law', 'Due / Expiry', 'Ref / SRN', 'Status', 'Action / Note']];
+      REAL_CERTS.forEach(c => {
+        const e = state.certVault[c.id] || {};
+        rows.push(['Certificate', c.code, c.issuer, e.expiresOn || '', e.certNo || '', getVaultStatus(c).label, c.action]);
+      });
+      STATUTORY_COMPLIANCES.forEach(s => {
+        const r = getComplianceRec(s.id);
+        rows.push(['Statutory', s.title, s.law, r.dueDate || '', r.refNo || '', complianceStatusMeta(r.status).label, r.notes || s.sourceNote]);
+      });
+      TENDER_REG_RULES.forEach(rule => {
+        const hit = allTenders().filter(rule.matchFn).length;
+        rows.push(['Tender Rule', rule.mandate, rule.authority, '', `${hit}/${allTenders().length} bids`, rule.yuraStatus, rule.note]);
+      });
+      downloadBlob(new Blob([rows.map(r => r.map(safeCsvCell).join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' }), `YURAPC_Compliances_Full_${todayISO()}.csv`);
+      toast('Exported Full Compliances CSV', 'success');
+    }
+    function exportCompliancesHTML() {
+      const p = CORP_COMPLIANCE_PROFILE;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Compliances Dossier (v4.9) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.45;}h1{margin:0 0 4px;}h2{margin:20px 0 8px;border-bottom:2px solid #2670e1;padding-bottom:4px;font-size:15px;}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Compliances &amp; Certificates Dossier (v4.9)</h1><p style="color:#626b7c;font-size:12px;">${esc(p.legalName)} · CIN ${esc(p.cin)} · GSTIN ${esc(p.gstin)} · Generated ${esc(todayISO())}</p><p style="font-size:11px;"><strong>ROC:</strong> ${esc(p.roc)} · <strong>FY25 Rev:</strong> ₹${p.fy25RevCr} Cr (DPIIT cap ₹${p.dpiitCapCr} Cr) · <strong>Auditor:</strong> ${esc(p.auditor)}<br/><strong>Directors:</strong> ${esc(p.directors.join(', '))}<br/><strong>Open Charge:</strong> ${esc(p.openCharge)}</p><h2>Statutory &amp; Corporate Filings (${STATUTORY_COMPLIANCES.length})</h2><table><thead><tr><th>Group</th><th>Compliance Item</th><th>Due Date</th><th>Ref / SRN</th><th>Status</th><th>Notes</th></tr></thead><tbody>${STATUTORY_COMPLIANCES.map(s => { const r = getComplianceRec(s.id); return `<tr><td>${esc(s.group)}</td><td><strong>${esc(s.title)}</strong><br/><span style="color:#626b7c;">${esc(s.law)}</span></td><td>${esc(r.dueDate||'—')}</td><td>${esc(r.refNo||'—')}</td><td>${esc(complianceStatusMeta(r.status).label)}</td><td>${esc(r.notes||s.sourceNote)}</td></tr>`; }).join('')}</tbody></table><h2>Certificates &amp; Vault (${REAL_CERTS.length})</h2><table><thead><tr><th>Code</th><th>Name</th><th>Ref / R-No</th><th>Expiry</th><th>Status</th><th>Action</th></tr></thead><tbody>${REAL_CERTS.map(c => { const e = state.certVault[c.id]||{}; return `<tr><td><strong>${esc(c.code)}</strong></td><td>${esc(c.name)}</td><td>${esc(e.certNo||'—')}</td><td>${esc(e.expiresOn||'—')}</td><td>${esc(getVaultStatus(c).label)}</td><td>${esc(c.action)}</td></tr>`; }).join('')}</tbody></table></body></html>`;
+      downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8;' }), `YURAPC_Compliances_Dossier_${todayISO()}.html`);
+      toast('Downloaded Compliances Dossier HTML (v4.9)', 'success');
+    }
+    function jumpFromComplianceRule(ruleId) {
+      const r = TENDER_REG_RULES.find(x => x.id === ruleId);
+      if (!r) return;
+      if (r.id === 'bis') { switchTab('studio'); return; }
+      if (r.id === 'epr') { state.complianceSubTab = 'vault'; saveState(); renderMain(); return; }
+      if (r.id === 'ms_gpa') { state.partnerSubTab = 'oem_partners'; switchTab('partners'); return; }
+      state.filters = { search: '', category: r.id === 'yt100_mii' ? 'Tablets' : 'ALL', region: 'ALL', disclosedOnly: false, missingPdfOnly: false, lifecycle: 'ALL', chip: r.filterChip || 'ALL' };
+      switchTab('bids');
+    }
+
     function renderCerts() {
+      const sub = state.complianceSubTab || 'vault';
       const enriched = REAL_CERTS.map(c => ({ c, e: state.certVault[c.id] || {}, st: getVaultStatus(c) }));
       const loggedCnt = enriched.filter(x => Boolean(x.e.expiresOn || x.e.certNo)).length;
       const riskCnt = enriched.filter(x => ['LEGACY_2013', 'EXPIRED', 'EXPIRING_SOON'].includes(x.st.status)).length;
       const verifyCnt = enriched.filter(x => x.c.risk === 'UPGRADE' || x.c.risk === 'WARN').length;
+      const statEnriched = STATUTORY_COMPLIANCES.map(item => ({ item, rec: getComplianceRec(item.id) }));
+      const statAlertCnt = statEnriched.filter(x => x.rec.status === 'VERIFY' || x.rec.status === 'OVERDUE').length;
+      const statDoneCnt = statEnriched.filter(x => x.rec.status === 'FILED' || x.rec.status === 'VERIFIED').length;
       const flt = state.certsFilter || 'ALL';
       const list = enriched.filter(({ c, e, st }) => {
         if (flt === 'ACTION') return c.risk === 'UPGRADE' || c.risk === 'WARN' || ['LEGACY_2013', 'VERIFY'].includes(st.status);
@@ -4548,46 +4758,32 @@
         if (flt === 'LOGGED') return Boolean(e.expiresOn || e.certNo);
         return true;
       });
+      const subBtn = (id, label) => `<button onclick="state.complianceSubTab='${id}'; saveState(); renderMain();" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${sub === id ? 'yura-btn-primary' : 'border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--foreground)]'}">${label}</button>`;
+      const p = CORP_COMPLIANCE_PROFILE;
+      const dpiitPct = Math.min(100, Math.round((p.fy25RevCr / p.dpiitCapCr) * 100));
 
-      return `
-        <div class="space-y-4 fade-in">
-          <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 text-xs">
-            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
-              <div class="text-[var(--muted-foreground)]">Published yurapc.com Certs</div>
-              <div class="text-2xl font-semibold tabular mt-1">${REAL_CERTS.length}</div>
-              <div class="text-[var(--muted-foreground)] mt-0.5">Verified public credential list</div>
-            </div>
-            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
-              <div class="text-[var(--muted-foreground)]">Vault Expiry / Ref Logged</div>
-              <div class="text-2xl font-semibold tabular text-[var(--primary)] mt-1">${loggedCnt} / ${REAL_CERTS.length}</div>
-              <div class="text-[var(--muted-foreground)] mt-0.5">Saved locally in browser</div>
-            </div>
-            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
-              <div class="text-[var(--muted-foreground)]">Upgrade / Verify Items</div>
-              <div class="text-2xl font-semibold tabular text-[var(--warning)] mt-1">${verifyCnt}</div>
-              <div class="text-[var(--muted-foreground)] mt-0.5">Includes ISO 27001:2013 → 2022</div>
-            </div>
-            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
-              <div class="text-[var(--muted-foreground)]">Zero-DQ Blockers / ≤60d</div>
-              <div class="text-2xl font-semibold tabular ${riskCnt > 0 ? 'text-[var(--error)]' : 'text-[var(--success)]'} mt-1">${riskCnt}</div>
-              <div class="text-[var(--muted-foreground)] mt-0.5">Blocks submission in Studio</div>
-            </div>
+      let panelHtml = '';
+      if (sub === 'vault') {
+        const exp30 = enriched.filter(x => x.e.expiresOn && computeDaysLeft(x.e.expiresOn, 999) <= 30).length;
+        const exp60 = enriched.filter(x => x.e.expiresOn && computeDaysLeft(x.e.expiresOn, 999) > 30 && computeDaysLeft(x.e.expiresOn, 999) <= 60).length;
+        const exp90 = enriched.filter(x => x.e.expiresOn && computeDaysLeft(x.e.expiresOn, 999) > 60 && computeDaysLeft(x.e.expiresOn, 999) <= 90).length;
+        const blockedNow = allTenders().filter(t => !runAudit(t, getWf(t)).allPassing).length;
+        const totalBidsC = allTenders().length;
+        const impactFor = c => {
+          if (/bis|iso27001|epr|iso9001|rohs|ce|fcc|ul/i.test(c.id)) return { label: `All ${totalBidsC} bids`, cls: c.risk === 'UPGRADE' ? 'soft-badge-error' : 'soft-badge-primary' };
+          if (/udyam|msme|dpiit/i.test(c.id)) {
+            const exCnt = allTenders().filter(t => t.msmeEmdExempt).length;
+            return { label: `${exCnt} MSE-exempt bids`, cls: 'soft-badge-success' };
+          }
+          return { label: 'Category-specific', cls: 'border border-[var(--border)] text-[var(--muted-foreground)]' };
+        };
+        panelHtml = `
+          <div class="p-3 rounded-xl border border-[var(--border)] surface-subtle grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs tabular">
+            <div><span class="text-[var(--muted-foreground)] block text-[11px]">Expired / ≤ 30d</span><strong class="${exp30?'text-[var(--error)]':'text-[var(--success)]'}">${exp30} cert(s)</strong></div>
+            <div><span class="text-[var(--muted-foreground)] block text-[11px]">31–60d Renewal</span><strong class="${exp60?'text-[var(--warning)]':''}">${exp60} cert(s)</strong></div>
+            <div><span class="text-[var(--muted-foreground)] block text-[11px]">61–90d Renewal</span><strong>${exp90} cert(s)</strong></div>
+            <div><span class="text-[var(--muted-foreground)] block text-[11px]">Open Bids Currently Blocked</span><strong class="${blockedNow?'text-[var(--error)]':'text-[var(--success)]'}">${blockedNow} / ${totalBidsC}</strong></div>
           </div>
-
-          ${(() => {
-            const exp30 = enriched.filter(x => x.e.expiresOn && computeDaysLeft(x.e.expiresOn, 999) <= 30).length;
-            const exp60 = enriched.filter(x => x.e.expiresOn && computeDaysLeft(x.e.expiresOn, 999) > 30 && computeDaysLeft(x.e.expiresOn, 999) <= 60).length;
-            const exp90 = enriched.filter(x => x.e.expiresOn && computeDaysLeft(x.e.expiresOn, 999) > 60 && computeDaysLeft(x.e.expiresOn, 999) <= 90).length;
-            const blockedNow = allTenders().filter(t => !runAudit(t, getWf(t)).allPassing).length;
-            return `
-              <div class="p-3 rounded-xl border border-[var(--border)] surface-subtle grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs tabular">
-                <div><span class="text-[var(--muted-foreground)] block text-[11px]">Expired / ≤ 30d</span><strong class="${exp30?'text-[var(--error)]':'text-[var(--success)]'}">${exp30} cert(s)</strong></div>
-                <div><span class="text-[var(--muted-foreground)] block text-[11px]">31–60d Renewal</span><strong class="${exp60?'text-[var(--warning)]':''}">${exp60} cert(s)</strong></div>
-                <div><span class="text-[var(--muted-foreground)] block text-[11px]">61–90d Renewal</span><strong>${exp90} cert(s)</strong></div>
-                <div><span class="text-[var(--muted-foreground)] block text-[11px]">Open Bids Currently Blocked</span><strong class="${blockedNow?'text-[var(--error)]':'text-[var(--success)]'}">${blockedNow} / ${allTenders().length}</strong></div>
-              </div>`;
-          })()}
-
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div class="flex flex-wrap items-center gap-1.5">
               ${[['ALL', `All (${REAL_CERTS.length})`], ['ACTION', `Action Needed (${verifyCnt})`], ['EXPIRY', `Expiring / Blocked (${riskCnt})`], ['LOGGED', `Logged (${loggedCnt})`]].map(([k, lbl]) => `
@@ -4596,7 +4792,6 @@
             </div>
             <button onclick="exportCertsCSV()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] font-medium hover:border-[var(--primary)]">↓ Export Vault CSV</button>
           </div>
-
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto">
             <table class="w-full text-left border-collapse min-w-[740px] text-xs">
               <thead>
@@ -4611,19 +4806,9 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-[var(--border)]">
-                ${(() => {
-                  const totalBidsC = allTenders().length;
-                  const impactFor = c => {
-                    if (/bis|iso27001|epr|iso9001|rohs|ce|fcc|ul/i.test(c.id)) return { label: `All ${totalBidsC} bids`, cls: c.risk === 'UPGRADE' ? 'soft-badge-error' : 'soft-badge-primary' };
-                    if (/udyam|msme|dpiit/i.test(c.id)) {
-                      const exCnt = allTenders().filter(t => t.msmeEmdExempt).length;
-                      return { label: `${exCnt} MSE-exempt bids`, cls: 'soft-badge-success' };
-                    }
-                    return { label: 'Category-specific', cls: 'border border-[var(--border)] text-[var(--muted-foreground)]' };
-                  };
-                  return list.length === 0 ? `<tr><td colspan="7" class="py-8 text-center text-[var(--muted-foreground)]">No certificates match this filter.</td></tr>` : list.map(({ c, e, st }) => {
-                    const imp = impactFor(c);
-                    return `
+                ${list.length === 0 ? `<tr><td colspan="7" class="py-8 text-center text-[var(--muted-foreground)]">No certificates match this filter.</td></tr>` : list.map(({ c, e, st }) => {
+                  const imp = impactFor(c);
+                  return `
                   <tr class="hover:bg-[var(--background)]">
                     <td class="py-3 px-4"><div class="font-semibold">${esc(c.code)}</div><div class="text-[var(--muted-foreground)]">${esc(c.name)}</div></td>
                     <td class="py-3 px-3 font-mono">${esc(e.certNo || '—')}</td>
@@ -4633,11 +4818,206 @@
                     <td class="py-3 px-3 text-[var(--muted-foreground)] max-w-[260px]">${esc(c.action)}</td>
                     <td class="py-3 px-4 text-right whitespace-nowrap"><button onclick="openVaultModal('${c.id}')" class="text-[var(--link)] font-medium hover:underline">Update →</button></td>
                   </tr>`;
-                  }).join('');
-                })()}
+                }).join('')}
               </tbody>
             </table>
+          </div>`;
+      } else if (sub === 'statutory') {
+        panelHtml = `
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+            <div class="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h2 class="text-sm font-semibold">${esc(p.legalName)}</h2>
+                  <div class="text-[var(--muted-foreground)]">${esc(p.roc)} · Incorporated ${esc(p.incorporated)} · Last AGM: ${esc(p.lastAgm)}</div>
+                </div>
+                <span class="px-2 py-0.5 rounded soft-badge-success font-semibold">MCA Active</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <button onclick="copyCorpText('${p.cin}','CIN')" class="text-left p-2.5 rounded-lg border border-[var(--border)] surface-subtle hover:border-[var(--primary)]">
+                  <div class="text-[11px] text-[var(--muted-foreground)]">CIN (Click to copy)</div>
+                  <div class="font-mono font-semibold mt-0.5">${esc(p.cin)}</div>
+                </button>
+                <button onclick="copyCorpText('${p.gstin}','GSTIN')" class="text-left p-2.5 rounded-lg border border-[var(--border)] surface-subtle hover:border-[var(--primary)]">
+                  <div class="text-[11px] text-[var(--muted-foreground)]">GSTIN · Maharashtra</div>
+                  <div class="font-mono font-semibold mt-0.5">${esc(p.gstin)}</div>
+                </button>
+                <button onclick="copyCorpText('${p.panDerived}','PAN')" class="text-left p-2.5 rounded-lg border border-[var(--border)] surface-subtle hover:border-[var(--primary)]">
+                  <div class="text-[11px] text-[var(--muted-foreground)]">PAN (from GSTIN)</div>
+                  <div class="font-mono font-semibold mt-0.5">${esc(p.panDerived)}</div>
+                </button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[var(--muted-foreground)] pt-1">
+                <div><strong class="text-[var(--foreground)]">Directors:</strong> ${esc(p.directors.join(' · '))}</div>
+                <div><strong class="text-[var(--foreground)]">Auditor:</strong> ${esc(p.auditor)}</div>
+                <div><strong class="text-[var(--foreground)]">Capital:</strong> Auth ${esc(p.authCapital)} · Paid-up ${esc(p.paidUpCapital)}</div>
+                <div><strong class="text-[var(--foreground)]">Last Financials:</strong> ${esc(p.lastFinFiled)}</div>
+                <div class="sm:col-span-2"><strong class="text-[var(--foreground)]">Registered Office:</strong> ${esc(p.regAddress)}</div>
+                <div class="sm:col-span-2"><strong class="text-[var(--foreground)]">Open Charge:</strong> ${esc(p.openCharge)}</div>
+              </div>
+              <div class="flex flex-wrap gap-2 pt-1">
+                ${p.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded border border-[var(--border)] text-[11px] text-[var(--link)] hover:border-[var(--primary)]">${esc(s.label)} ↗</a>`).join('')}
+              </div>
+            </div>
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+              <h2 class="text-sm font-semibold">Tender-Eligibility Advisories</h2>
+              <div class="p-2.5 rounded-lg border border-[var(--warning)]/40 soft-badge-warning space-y-1">
+                <div class="font-semibold">DPIIT Startup ₹100 Cr Ceiling</div>
+                <div class="text-[11px] opacity-90">FY25 revenue ₹${p.fy25RevCr} Cr (${dpiitPct}% of ₹${p.dpiitCapCr} Cr cap). Plan post-Startup turnover &amp; EMD liquidity ahead of crossing ₹100 Cr.</div>
+                <div class="w-full h-1.5 rounded-full bg-[var(--background)] overflow-hidden mt-1"><div class="h-full bg-[var(--warning)]" style="width:${dpiitPct}%"></div></div>
+              </div>
+              <div class="p-2.5 rounded-lg border border-[var(--border)] surface-subtle space-y-1">
+                <div class="font-semibold">NIC Code 7210 vs OEM Bids</div>
+                <div class="text-[11px] text-[var(--muted-foreground)]">MCA lists <strong>${esc(p.nicCode)}</strong> (not NIC 2620/3000 manufacturing). Attach GeM OEM Assessment &amp; BIS CRS on strict OEM tenders.</div>
+              </div>
+              <div class="p-2.5 rounded-lg border border-[var(--border)] surface-subtle space-y-1">
+                <div class="font-semibold">FY 2025-26 MGT-7 / 7A Check</div>
+                <div class="text-[11px] text-[var(--muted-foreground)]">Public tracker flags 29 Nov 2026 generic post-AGM due date. Confirm SRN with CS/Auditor &amp; log it below.</div>
+              </div>
+            </div>
           </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[760px] text-xs">
+              <thead>
+                <tr class="surface-subtle border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase">
+                  <th class="py-2.5 px-4 font-medium">Filing / Obligation</th>
+                  <th class="py-2.5 px-3 font-medium">Group / Cadence</th>
+                  <th class="py-2.5 px-3 font-medium">Due Date</th>
+                  <th class="py-2.5 px-3 font-medium">Ref / SRN</th>
+                  <th class="py-2.5 px-3 font-medium">Status</th>
+                  <th class="py-2.5 px-3 font-medium">Note / Action</th>
+                  <th class="py-2.5 px-4 font-medium text-right">Update</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--border)]">
+                ${statEnriched.map(({ item, rec }) => {
+                  const meta = complianceStatusMeta(rec.status);
+                  const dl = rec.dueDate ? computeDaysLeft(rec.dueDate, 999) : null;
+                  const dueCls = dl !== null && dl < 0 && !['FILED','VERIFIED'].includes(rec.status) ? 'text-[var(--error)] font-semibold' : (dl !== null && dl <= 30 && !['FILED','VERIFIED'].includes(rec.status) ? 'text-[var(--warning)] font-semibold' : '');
+                  return `
+                    <tr class="hover:bg-[var(--background)]">
+                      <td class="py-3 px-4"><div class="font-semibold">${esc(item.title)}</div><div class="text-[11px] text-[var(--muted-foreground)]">${esc(item.law)}</div></td>
+                      <td class="py-3 px-3 whitespace-nowrap">${esc(item.group)}<div class="text-[11px] text-[var(--muted-foreground)]">${esc(item.cadence)}</div></td>
+                      <td class="py-3 px-3 tabular whitespace-nowrap ${dueCls}">${esc(rec.dueDate || 'Log date')}${dl !== null && !['FILED','VERIFIED'].includes(rec.status) ? `<div class="text-[10px]">${dl < 0 ? Math.abs(dl)+'d past' : dl+'d left'}</div>` : ''}</td>
+                      <td class="py-3 px-3 font-mono">${esc(rec.refNo || '—')}</td>
+                      <td class="py-3 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded font-semibold ${meta.cls}">${esc(meta.label)}</span></td>
+                      <td class="py-3 px-3 text-[var(--muted-foreground)] max-w-[260px]">${esc(rec.notes || item.sourceNote)}${item.sourceUrl ? ` <a href="${esc(item.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline">↗</a>` : ''}</td>
+                      <td class="py-3 px-4 text-right whitespace-nowrap"><button onclick="openComplianceModal('${item.id}')" class="text-[var(--link)] font-medium hover:underline">Edit →</button></td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      } else if (sub === 'matrix') {
+        const tenders = allTenders();
+        panelHtml = `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto">
+            <div class="p-4 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div>
+                <h2 class="text-sm font-semibold">Indian Public Procurement Regulatory Matrix (${TENDER_REG_RULES.length} Mandates × ${tenders.length} Live Bids)</h2>
+                <p class="text-[var(--muted-foreground)]">Live cross-check of GeM &amp; GFR compliance clauses against your open Jan 2027 bid queue.</p>
+              </div>
+              <button onclick="switchTab('studio')" class="yura-btn-primary px-3 py-1.5 text-xs font-semibold">Open Zero-DQ Studio →</button>
+            </div>
+            <table class="w-full text-left border-collapse min-w-[760px] text-xs">
+              <thead>
+                <tr class="surface-subtle border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase">
+                  <th class="py-2.5 px-4 font-medium">Regulatory Mandate</th>
+                  <th class="py-2.5 px-3 font-medium">Authority</th>
+                  <th class="py-2.5 px-3 font-medium text-right">Bids Impacted</th>
+                  <th class="py-2.5 px-3 font-medium">YURAPC Status</th>
+                  <th class="py-2.5 px-3 font-medium">Action Guidance</th>
+                  <th class="py-2.5 px-4 font-medium text-right">Jump</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--border)]">
+                ${TENDER_REG_RULES.map(r => {
+                  const cnt = tenders.filter(r.matchFn).length;
+                  const sCls = r.yuraStatus === 'UPGRADE' ? 'soft-badge-error' : r.yuraStatus === 'WARN' ? 'soft-badge-warning' : 'soft-badge-success';
+                  return `
+                    <tr class="hover:bg-[var(--background)]">
+                      <td class="py-3 px-4 font-semibold">${esc(r.mandate)}</td>
+                      <td class="py-3 px-3 text-[var(--muted-foreground)] whitespace-nowrap">${esc(r.authority)}</td>
+                      <td class="py-3 px-3 text-right tabular font-bold">${cnt} / ${tenders.length}</td>
+                      <td class="py-3 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded font-semibold ${sCls}">${esc(r.yuraStatus)}</span></td>
+                      <td class="py-3 px-3 text-[var(--muted-foreground)] max-w-[290px]">${esc(r.note)}</td>
+                      <td class="py-3 px-4 text-right whitespace-nowrap"><button onclick="jumpFromComplianceRule('${r.id}')" class="px-2.5 py-1 rounded border border-[var(--border)] hover:border-[var(--primary)] font-medium">${esc(r.filterLabel)} →</button></td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      } else {
+        const declBidId = state.complianceDeclBidId || (allTenders()[0] && allTenders()[0].id) || '';
+        const decls = buildComplianceDeclarations(declBidId);
+        panelHtml = `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <label class="flex flex-wrap items-center gap-2 min-w-0">
+              <span class="font-semibold text-[var(--muted-foreground)] whitespace-nowrap">Populate drafts for bid:</span>
+              <select onchange="state.complianceDeclBidId=this.value; saveState(); renderMain();" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] max-w-full sm:max-w-[380px] ring-focus">
+                ${allTenders().map(t => `<option value="${esc(t.id)}" ${t.id === declBidId ? 'selected' : ''}>${esc(t.bidNo)} — ${esc(t.buyer.slice(0, 42))}</option>`).join('')}
+              </select>
+            </label>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="exportCompliancesCSV()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] font-medium hover:border-[var(--primary)]">↓ Full CSV</button>
+              <button onclick="exportCompliancesHTML()" class="yura-btn-primary px-3 py-1.5 font-semibold">↓ Printable Dossier</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+            ${decls.map(d => `
+              <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5 flex flex-col">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="font-semibold text-sm leading-snug">${esc(d.title)}</div>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-semibold shrink-0 ${d.badgeCls}">${esc(d.badge)}</span>
+                </div>
+                <pre class="flex-1 p-3 rounded-lg border border-[var(--border)] surface-subtle font-mono text-[11px] whitespace-pre-wrap leading-relaxed overflow-x-auto">${esc(d.text)}</pre>
+                <div class="flex justify-end">
+                  <button onclick="copyComplianceDecl('${d.id}')" class="yura-btn-primary px-3 py-1.5 text-[11px] font-semibold">Copy Declaration</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>`;
+      }
+
+      return `
+        <div class="space-y-4 fade-in">
+          <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 text-xs">
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+              <div class="text-[var(--muted-foreground)]">Certificates &amp; Vault</div>
+              <div class="text-2xl font-semibold tabular mt-1">${loggedCnt} / ${REAL_CERTS.length}</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">${verifyCnt} upgrade/verify · ${riskCnt} blocker(s)</div>
+            </div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+              <div class="text-[var(--muted-foreground)]">Statutory Filings Tracked</div>
+              <div class="text-2xl font-semibold tabular text-[var(--primary)] mt-1">${statDoneCnt} / ${STATUTORY_COMPLIANCES.length}</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">${statAlertCnt} need verification / review</div>
+            </div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+              <div class="text-[var(--muted-foreground)]">MCA / GST / DPIIT Status</div>
+              <div class="text-2xl font-semibold tabular text-[var(--success)] mt-1">Active</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5 font-mono truncate">${esc(p.gstin)}</div>
+            </div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+              <div class="text-[var(--muted-foreground)]">DPIIT ₹100 Cr Cap Used</div>
+              <div class="text-2xl font-semibold tabular text-[var(--warning)] mt-1">${dpiitPct}%</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">FY25 ₹${p.fy25RevCr} Cr of ₹${p.dpiitCapCr} Cr</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 overflow-x-auto pb-0.5">
+              ${subBtn('vault', `Certificates & Vault (${REAL_CERTS.length})`)}
+              ${subBtn('statutory', `Corporate & Statutory (${STATUTORY_COMPLIANCES.length})`)}
+              ${subBtn('matrix', `Tender Matrix (${TENDER_REG_RULES.length})`)}
+              ${subBtn('declarations', 'Declarations & Exports (5)')}
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <button onclick="exportCompliancesCSV()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] font-medium">↓ CSV</button>
+              <button onclick="exportCompliancesHTML()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] font-medium">↓ Dossier</button>
+            </div>
+          </div>
+
+          ${panelHtml}
         </div>
       `;
     }
@@ -4845,7 +5225,7 @@
         th,td{padding:6px 7px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}
         th{background:#f5f6f7;text-transform:uppercase;font-size:9.5px;letter-spacing:.03em;}
       </style></head><body>
-        <h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Rival Quoted-Price &amp; Business Playbook (v4.8)</h1>
+        <h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Rival Quoted-Price &amp; Business Playbook (v4.9)</h1>
         <div class="meta">YURATECH GLOBAL PRIVATE LIMITED (CIN ${esc(VERIFIED_COMPANY.cin)}) · Generated ${esc(todayISO())}</div>
         <div class="kpis">
           <div class="kpi">Quoted Rivals<strong>${quotedBidders.length}</strong>Real ₹ Quotes Logged</div>
@@ -5414,7 +5794,7 @@
 
 
     // =========================================================================
-    // 5C. SI PARTNERS & CHANNEL ECOSYSTEM MODULE (v4.8)
+    // 5C. SI PARTNERS & CHANNEL ECOSYSTEM MODULE (v4.9)
     // =========================================================================
     const PARTNER_TYPES = ['System Integrator', 'Affiliate / Bidder', 'Distributor', 'Reseller / VAR', 'E-Waste / Compliance', 'Service / ASP'];
     const PARTNER_TIERS = ['Platinum', 'Gold', 'Silver', 'Authorised', 'Prospect'];
@@ -5994,7 +6374,7 @@
     function exportPartnersHTML() {
       const list = allPartners();
       const ch = YURAPC_CHANNEL_RECORD;
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC SI Partners Directory (v4.8) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.4;}h1{margin:0 0 4px;}h2{margin:20px 0 8px;border-bottom:2px solid #2670e1;padding-bottom:4px;font-size:15px;}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — SI Partners &amp; Channel Directory (v4.8)</h1><p style="color:#626b7c;font-size:12px;">Generated ${esc(todayISO())} · ${list.length} Detailed Partner Records · Public GeM Channel: ${ch.sellers_quoted} Quoting / ${ch.sellers_supplied} Supplying Sellers (${ch.orders_count} Orders · ₹${ch.order_value_cr} Cr)</p><h2>Partner Records (${list.length})</h2><table><thead><tr><th>Partner</th><th>Type / Tier</th><th>Region</th><th>GSTIN / CIN</th><th>Contact</th><th>MAF</th><th>SKUs</th><th>Score</th></tr></thead><tbody>${list.map(p => `<tr><td><strong>${esc(p.name)}</strong><br/><span style="color:#626b7c;">${esc(p.legalName)}</span></td><td>${esc(p.type)}<br/>${esc(p.tier)} · ${esc(p.status)}</td><td>${esc(p.region)}<br/>${esc((p.states||[]).join(', '))}</td><td>${esc(p.gstin||'—')}<br/>${esc(p.cin||'—')}</td><td>${esc(p.contactName||'—')}<br/>${esc(p.email||p.phone||p.supportLine||'—')}</td><td>${esc(getMafMeta(p).label)}${p.mafRef?' · '+esc(p.mafRef):''}</td><td>${esc((p.skus||[]).join(', '))}</td><td>${computePartnerScore(p)}/100</td></tr>`).join('')}</tbody></table></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC SI Partners Directory (v4.9) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.4;}h1{margin:0 0 4px;}h2{margin:20px 0 8px;border-bottom:2px solid #2670e1;padding-bottom:4px;font-size:15px;}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — SI Partners &amp; Channel Directory (v4.9)</h1><p style="color:#626b7c;font-size:12px;">Generated ${esc(todayISO())} · ${list.length} Detailed Partner Records · Public GeM Channel: ${ch.sellers_quoted} Quoting / ${ch.sellers_supplied} Supplying Sellers (${ch.orders_count} Orders · ₹${ch.order_value_cr} Cr)</p><h2>Partner Records (${list.length})</h2><table><thead><tr><th>Partner</th><th>Type / Tier</th><th>Region</th><th>GSTIN / CIN</th><th>Contact</th><th>MAF</th><th>SKUs</th><th>Score</th></tr></thead><tbody>${list.map(p => `<tr><td><strong>${esc(p.name)}</strong><br/><span style="color:#626b7c;">${esc(p.legalName)}</span></td><td>${esc(p.type)}<br/>${esc(p.tier)} · ${esc(p.status)}</td><td>${esc(p.region)}<br/>${esc((p.states||[]).join(', '))}</td><td>${esc(p.gstin||'—')}<br/>${esc(p.cin||'—')}</td><td>${esc(p.contactName||'—')}<br/>${esc(p.email||p.phone||p.supportLine||'—')}</td><td>${esc(getMafMeta(p).label)}${p.mafRef?' · '+esc(p.mafRef):''}</td><td>${esc((p.skus||[]).join(', '))}</td><td>${computePartnerScore(p)}/100</td></tr>`).join('')}</tbody></table></body></html>`;
       downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `YURAPC_SI_Partners_Directory_${todayISO()}.html`);
       toast('Downloaded SI Partners Directory HTML', 'success');
     }
@@ -6326,7 +6706,7 @@
 
 
     // =========================================================================
-    // 5D. OEM & TECHNOLOGY PARTNERS MODULE (v4.8)
+    // 5D. OEM & TECHNOLOGY PARTNERS MODULE (v4.9)
     // =========================================================================
     const OEM_PARTNER_CATEGORIES = ['Silicon / CPU', 'Graphics / GPU', 'OS / Software', 'Motherboard / ODM', 'Memory / Storage', 'Display / Panel', 'Power / SMPS / UPS', 'Chassis / Peripherals', 'E-Waste / Compliance', 'EMS / Contract Mfg'];
     const OEM_PARTNER_TIERS = ['Strategic', 'Primary', 'Secondary', 'Backup', 'Prospect'];
@@ -6719,7 +7099,7 @@
 
     function exportOemPartnersHTML() {
       const list = allOemPartners();
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC OEM Partners Report (v4.8) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.4;}h1{margin:0 0 4px;}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:12px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — OEM &amp; Technology Partners (v4.8)</h1><p style="color:#626b7c;font-size:12px;">Generated ${esc(todayISO())} · ${list.length} OEM / Tech Partner Records</p><table><thead><tr><th>Partner</th><th>Category / Origin</th><th>Products / SKUs</th><th>Agreement / GPA</th><th>BIS / MII</th><th>Risk</th><th>Score</th></tr></thead><tbody>${list.map(p=>`<tr><td><strong>${esc(p.name)}</strong><br/><span style="color:#626b7c;">${esc(p.legalName)}</span></td><td>${esc(p.category)}<br/>${esc(p.origin)}</td><td>${esc(p.productsSupplied)}<br/><strong>${esc((p.skus||[]).join(', '))}</strong></td><td>${esc(getOemAgrMeta(p).label)}</td><td>${esc(p.bisRef||'—')} / ${p.miiPct!=null?p.miiPct+'%':'—'}</td><td>${esc(p.supplyRisk||'Low')}</td><td>${computeOemPartnerScore(p)}/100</td></tr>`).join('')}</tbody></table></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC OEM Partners Report (v4.9) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.4;}h1{margin:0 0 4px;}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:12px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — OEM &amp; Technology Partners (v4.9)</h1><p style="color:#626b7c;font-size:12px;">Generated ${esc(todayISO())} · ${list.length} OEM / Tech Partner Records</p><table><thead><tr><th>Partner</th><th>Category / Origin</th><th>Products / SKUs</th><th>Agreement / GPA</th><th>BIS / MII</th><th>Risk</th><th>Score</th></tr></thead><tbody>${list.map(p=>`<tr><td><strong>${esc(p.name)}</strong><br/><span style="color:#626b7c;">${esc(p.legalName)}</span></td><td>${esc(p.category)}<br/>${esc(p.origin)}</td><td>${esc(p.productsSupplied)}<br/><strong>${esc((p.skus||[]).join(', '))}</strong></td><td>${esc(getOemAgrMeta(p).label)}</td><td>${esc(p.bisRef||'—')} / ${p.miiPct!=null?p.miiPct+'%':'—'}</td><td>${esc(p.supplyRisk||'Low')}</td><td>${computeOemPartnerScore(p)}/100</td></tr>`).join('')}</tbody></table></body></html>`;
       downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `YURAPC_OEM_Partners_${todayISO()}.html`);
       toast('Downloaded OEM Partners Report HTML', 'success');
     }
@@ -6894,7 +7274,7 @@
 
 
     // =========================================================================
-    // 5E. SI DEAL-PROTECTION & BID-SPECIFIC MAF CONFLICT LEDGER (v4.8)
+    // 5E. SI DEAL-PROTECTION & BID-SPECIFIC MAF CONFLICT LEDGER (v4.9)
     // =========================================================================
     function getMafConflicts(locks) {
       const active = (locks || state.mafLocks || []).filter(l => ['Active', 'Locked', 'Submitted'].includes(l.status));
@@ -7081,7 +7461,7 @@
     }
 
     // =========================================================================
-    // 5F. POST-BID LIFECYCLE: ORDERS, CRAC & RECEIVABLES TRACKER (v4.8)
+    // 5F. POST-BID LIFECYCLE: ORDERS, CRAC & RECEIVABLES TRACKER (v4.9)
     // =========================================================================
     const ORDER_STAGES = ['Submitted', 'Tech Qualified', 'Financial Open', 'RA Live', 'GeM Contract (GEMC)', 'Dispatched', 'CRAC Issued', 'Paid / ePBG Released'];
     function openOrderModal(orderId = null, prefillBidId = null) {
@@ -7524,9 +7904,9 @@
       const oems = OEM_PROFILES;
       const gCnt = oems.filter(o => o.type === 'Global Brand').length;
       const lCnt = oems.filter(o => o.type === 'Indian Local OEM').length;
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Board Brief (v4.8) — ${esc(todayISO())}</title><style>body{font-family:Inter,sans-serif;padding:32px;color:#161e2d;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:12px;}th,td{padding:7px;border-bottom:1px solid #e2e4e8;text-align:left;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Executive Bid Brief (v4.8)</h1><p>${YURATECH_RECORD.totalBids.toLocaleString('en-IN')} Bids · ${YURATECH_RECORD.totalWins.toLocaleString('en-IN')} Wins (₹${YURATECH_RECORD.totalValueCr} Cr) · ${YURATECH_RECORD.underEval.toLocaleString('en-IN')} Under Evaluation · ${allTenders().length} Open GeM Bids (Jan 2027) · ${oems.length} OEM Profiles (${gCnt} Global + ${lCnt} Indian Local) · ${allMoves().length} Tracked Moves · ${allBidders().length} Participating Bidders · ${REAL_GEM_RESULTS.length} Verified Bid Results · ${REAL_SPREADS.length} Verified L1→L2 Spreads · ${allPartners().length} SI Partners · ${allOemPartners().length} OEM Partners</p><h2>Open GeM Bids (${allTenders().length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>Closes</th><th>Value</th><th>EMD</th></tr></thead><tbody>${allTenders().map(t=>`<tr><td>${esc(t.bidNo)}</td><td>${esc(t.buyer)}</td><td>${esc(t.closingDate||'Verify PDF')}</td><td>${esc(t.valueLabel)}</td><td>${esc(t.emdLabel)}</td></tr>`).join('')}</tbody></table><h2>Global Brands &amp; Indian Local OEMs (${oems.length})</h2><table><thead><tr><th>Brand</th><th>Type</th><th>Threat</th><th>GeM Bids</th><th>Win %</th><th>Latest Move</th></tr></thead><tbody>${oems.map(o=>`<tr><td>${esc(o.brand)}</td><td>${esc(o.type)}</td><td>${esc(o.threat)}</td><td>${o.gemBids!=null?o.gemBids.toLocaleString('en-IN'):'Verify'}</td><td>${o.gemWinPct!=null?o.gemWinPct+'%':'Verify'}</td><td>${esc(o.latestDate)} — ${esc(o.latestMove)}</td></tr>`).join('')}</tbody></table><h2>Verified L1 → L2 Winning Spreads (${REAL_SPREADS.length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>YURATECH L1</th><th>Runner-Up (L2)</th><th>Gap vs L1</th></tr></thead><tbody>${REAL_SPREADS.map(s=>`<tr><td>${esc(s.bidNo)}</td><td>${esc(s.buyer)}</td><td>${esc(s.yuraQuote)}</td><td>${esc(s.l2Bidder)} (${esc(s.l2Quote)})</td><td>+${s.pct.toFixed(2)}%</td></tr>`).join('')}</tbody></table><h2>Actual Participating Bidders (${allBidders().length})</h2><table><thead><tr><th>Bidder</th><th>Brands</th><th>Outcome</th><th>Quote</th></tr></thead><tbody>${allBidders().map(b=>`<tr><td>${esc(b.name)}</td><td>${esc(b.brands.join(', '))}</td><td>${esc(b.lastStatus)}</td><td>${esc(b.quote)}</td></tr>`).join('')}</tbody></table><h2>SI &amp; OEM Partners (${allPartners().length} SI · ${allOemPartners().length} OEM)</h2><table><thead><tr><th>Partner</th><th>Group / Category</th><th>Status / Risk</th><th>Key Compliance / Note</th></tr></thead><tbody>${allPartners().map(p=>`<tr><td>${esc(p.name)}</td><td>SI · ${esc(p.type)}</td><td>${esc(p.status)} · ${esc(p.tier)}</td><td>MAF: ${esc(getMafMeta(p).label)} · ${esc(p.gstin||'—')}</td></tr>`).join('')}${allOemPartners().map(p=>`<tr><td>${esc(p.name)}</td><td>OEM · ${esc(p.category)}</td><td>${esc(p.status)} · ${esc(p.supplyRisk||'—')} risk</td><td>${esc(getOemAgrMeta(p).label)} · ${esc(p.bisStatus||'—')}</td></tr>`).join('')}</tbody></table></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Board Brief (v4.9) — ${esc(todayISO())}</title><style>body{font-family:Inter,sans-serif;padding:32px;color:#161e2d;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:12px;}th,td{padding:7px;border-bottom:1px solid #e2e4e8;text-align:left;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Executive Bid Brief (v4.9)</h1><p>${YURATECH_RECORD.totalBids.toLocaleString('en-IN')} Bids · ${YURATECH_RECORD.totalWins.toLocaleString('en-IN')} Wins (₹${YURATECH_RECORD.totalValueCr} Cr) · ${YURATECH_RECORD.underEval.toLocaleString('en-IN')} Under Evaluation · ${allTenders().length} Open GeM Bids (Jan 2027) · ${oems.length} OEM Profiles (${gCnt} Global + ${lCnt} Indian Local) · ${allMoves().length} Tracked Moves · ${allBidders().length} Participating Bidders · ${REAL_GEM_RESULTS.length} Verified Bid Results · ${REAL_SPREADS.length} Verified L1→L2 Spreads · ${allPartners().length} SI Partners · ${allOemPartners().length} OEM Partners</p><h2>Open GeM Bids (${allTenders().length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>Closes</th><th>Value</th><th>EMD</th></tr></thead><tbody>${allTenders().map(t=>`<tr><td>${esc(t.bidNo)}</td><td>${esc(t.buyer)}</td><td>${esc(t.closingDate||'Verify PDF')}</td><td>${esc(t.valueLabel)}</td><td>${esc(t.emdLabel)}</td></tr>`).join('')}</tbody></table><h2>Global Brands &amp; Indian Local OEMs (${oems.length})</h2><table><thead><tr><th>Brand</th><th>Type</th><th>Threat</th><th>GeM Bids</th><th>Win %</th><th>Latest Move</th></tr></thead><tbody>${oems.map(o=>`<tr><td>${esc(o.brand)}</td><td>${esc(o.type)}</td><td>${esc(o.threat)}</td><td>${o.gemBids!=null?o.gemBids.toLocaleString('en-IN'):'Verify'}</td><td>${o.gemWinPct!=null?o.gemWinPct+'%':'Verify'}</td><td>${esc(o.latestDate)} — ${esc(o.latestMove)}</td></tr>`).join('')}</tbody></table><h2>Verified L1 → L2 Winning Spreads (${REAL_SPREADS.length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>YURATECH L1</th><th>Runner-Up (L2)</th><th>Gap vs L1</th></tr></thead><tbody>${REAL_SPREADS.map(s=>`<tr><td>${esc(s.bidNo)}</td><td>${esc(s.buyer)}</td><td>${esc(s.yuraQuote)}</td><td>${esc(s.l2Bidder)} (${esc(s.l2Quote)})</td><td>+${s.pct.toFixed(2)}%</td></tr>`).join('')}</tbody></table><h2>Actual Participating Bidders (${allBidders().length})</h2><table><thead><tr><th>Bidder</th><th>Brands</th><th>Outcome</th><th>Quote</th></tr></thead><tbody>${allBidders().map(b=>`<tr><td>${esc(b.name)}</td><td>${esc(b.brands.join(', '))}</td><td>${esc(b.lastStatus)}</td><td>${esc(b.quote)}</td></tr>`).join('')}</tbody></table><h2>SI &amp; OEM Partners (${allPartners().length} SI · ${allOemPartners().length} OEM)</h2><table><thead><tr><th>Partner</th><th>Group / Category</th><th>Status / Risk</th><th>Key Compliance / Note</th></tr></thead><tbody>${allPartners().map(p=>`<tr><td>${esc(p.name)}</td><td>SI · ${esc(p.type)}</td><td>${esc(p.status)} · ${esc(p.tier)}</td><td>MAF: ${esc(getMafMeta(p).label)} · ${esc(p.gstin||'—')}</td></tr>`).join('')}${allOemPartners().map(p=>`<tr><td>${esc(p.name)}</td><td>OEM · ${esc(p.category)}</td><td>${esc(p.status)} · ${esc(p.supplyRisk||'—')} risk</td><td>${esc(getOemAgrMeta(p).label)} · ${esc(p.bisStatus||'—')}</td></tr>`).join('')}</tbody></table></body></html>`;
       downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `YURAPC_Board_Brief_${todayISO()}.html`);
-      toast('Downloaded Board Brief (v4.8)', 'success');
+      toast('Downloaded Board Brief (v4.9)', 'success');
     }
 
     function renderCmdResults(rawQ = '') {
@@ -7545,9 +7925,14 @@
         { label: '+ Issue Bid-Specific MAF Lock', hint: 'Deal-protection guard', run: 'closeModal(); openMafLockModal();' },
         { label: '+ Log Post-Bid Order / GEMC', hint: 'Shortcut: O', run: 'closeModal(); openOrderModal();' },
         { label: 'Export Cert Vault CSV', hint: `${REAL_CERTS.length} published yurapc.com certs`, run: 'closeModal(); exportCertsCSV();' },
+        { label: 'Compliances: Corporate & Statutory', hint: 'MCA/ROC, GST, DPIIT & Charge ID 100400055', run: "closeModal(); state.complianceSubTab='statutory'; switchTab('certs');" },
+        { label: 'Compliances: Tender Regulatory Matrix', hint: `${TENDER_REG_RULES.length} mandates × ${allTenders().length} bids`, run: "closeModal(); state.complianceSubTab='matrix'; switchTab('certs');" },
+        { label: 'Compliances: Cover-1 Declarations', hint: 'PPP-MII, GFR 144(xi), Non-Blacklisting', run: "closeModal(); state.complianceSubTab='declarations'; switchTab('certs');" },
+        { label: 'Export Full Compliances CSV', hint: 'Certs + Statutory + Regulatory rules', run: 'closeModal(); exportCompliancesCSV();' },
+        { label: 'Export Compliances Dossier HTML', hint: 'Printable legal & cert dossier', run: 'closeModal(); exportCompliancesHTML();' },
         { label: 'Export Deadlines Calendar (.ics)', hint: 'RFC-5545 + 24h Zero-DQ alerts', run: 'closeModal(); exportDeadlinesICS();' },
         { label: 'Export Rival Price & Playbook HTML', hint: `${OEM_PROFILES.length} OEMs, ${allMoves().length} moves & quotes`, run: 'closeModal(); exportRivalDigestHTML();' },
-        { label: 'Export Board Brief HTML (v4.8)', hint: 'Executive summary', run: 'closeModal(); exportRealReportHTML();' },
+        { label: 'Export Board Brief HTML (v4.9)', hint: 'Executive summary', run: 'closeModal(); exportRealReportHTML();' },
         { label: 'Export Workspace Backup (JSON)', hint: 'Save vault, war-room & BOMs', run: 'closeModal(); exportWorkspaceBackup();' },
         { label: 'Restore Workspace Backup (JSON)', hint: 'Import saved state', run: 'closeModal(); openRestoreBackupModal();' },
         { label: '+ Log Rival / OEM Move', hint: 'Saved locally', run: 'closeModal(); openLogMoveModal();' },
