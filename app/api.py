@@ -386,6 +386,54 @@ class TenderOSService:
     def delete_compliance(self, item_id: str) -> dict[str, Any]:
         return {"deleted": self.store.delete_compliance(item_id)}
 
+    def get_product_overrides(self) -> dict[str, dict[str, Any]]:
+        return self.store.list_product_overrides()
+
+    def upsert_product_override(self, sku_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        key = sku_id.strip()
+        if not key:
+            raise ValueError("sku_id is required")
+        clean = dict(payload)
+        if clean.get("miiPctActual") not in (None, ""):
+            mii = float(clean["miiPctActual"])
+            if mii < 0 or mii > 100:
+                raise ValueError("miiPctActual must be between 0 and 100")
+            clean["miiPctActual"] = mii
+        if clean.get("baseCostInr") not in (None, ""):
+            cost = float(clean["baseCostInr"])
+            if cost < 0:
+                raise ValueError("baseCostInr must be non-negative")
+            clean["baseCostInr"] = cost
+        if clean.get("leadDays") not in (None, ""):
+            lead = float(clean["leadDays"])
+            if lead < 0:
+                raise ValueError("leadDays must be non-negative")
+            clean["leadDays"] = int(lead)
+        return {"sku_id": key, "record": self.store.upsert_product_override(key, clean)}
+
+    def delete_product_override(self, sku_id: str) -> dict[str, Any]:
+        return {"deleted": self.store.delete_product_override(sku_id)}
+
+    def get_products(self) -> dict[str, Any]:
+        return {
+            "overrides": self.store.list_product_overrides(),
+            "user_products": self.store.list_user_products(),
+        }
+
+    def upsert_user_product(self, product_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        key = product_id.strip()
+        if not key:
+            raise ValueError("product_id is required")
+        code = str(payload.get("code", "")).strip().upper()
+        name = str(payload.get("name", "")).strip()
+        if not code or not name:
+            raise ValueError("code and name are required")
+        clean = {**payload, "id": key, "code": code, "name": name}
+        return {"id": key, "record": self.store.upsert_user_product(key, clean)}
+
+    def delete_user_product(self, product_id: str) -> dict[str, Any]:
+        return {"deleted": self.store.delete_user_product(product_id)}
+
     def get_workspace_snapshot(self) -> dict[str, Any]:
         maf = self.get_maf_locks()
         return {
@@ -396,6 +444,8 @@ class TenderOSService:
             "bid_overrides": self.store.list_bid_overrides(),
             "bid_decisions": self.store.list_bid_decisions(),
             "compliances": self.store.list_compliances(),
+            "product_overrides": self.store.list_product_overrides(),
+            "user_products": self.store.list_user_products(),
         }
 
 

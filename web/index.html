@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TenderOS · YURAPC v5.3</title>
+  <title>TenderOS · YURAPC v5.4</title>
   <meta name="description" content="YURAPC® government tender workspace: live GeM pipeline, War Room Kanban, L1 Pricing & Margin Lab, Zero-DQ verification, Weekly Bid Report, and rival intelligence." />
   <meta name="theme-color" content="#0e1f32" />
   <link rel="manifest" href="./manifest.webmanifest" />
@@ -198,7 +198,7 @@
             </svg>
             <span class="hidden sb-show text-sm font-extrabold" style="color:#2670e1;">Y<span style="color:#f4b400;">P</span></span>
           </div>
-          <div class="text-[11px] font-semibold text-[var(--primary)] mt-0.5 sb-hide">TenderOS · v5.3</div>
+          <div class="text-[11px] font-semibold text-[var(--primary)] mt-0.5 sb-hide">TenderOS · v5.4</div>
         </div>
         <button onclick="toggleSidebar()" class="w-7 h-7 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--foreground)] text-xs font-semibold shrink-0" title="Collapse/Expand Sidebar" id="sb-toggle-btn">«</button>
       </div>
@@ -2853,12 +2853,14 @@
       state.pricing.bidId = id;
       if (t && t.qty != null && t.qty > 0) state.pricing.qty = t.qty;
       const wf = t ? getWf(t) : null;
-      if (wf && wf.unitPrice > 0 && !state.pricing.bom) state.pricing.bom = Math.round(wf.unitPrice * 0.85);
+      const skuCost = t && state.productOverrides && state.productOverrides[t.skuId] ? Number(state.productOverrides[t.skuId].baseCostInr) : 0;
+      if (skuCost > 0 && !state.pricing.bom) state.pricing.bom = skuCost;
+      else if (wf && wf.unitPrice > 0 && !state.pricing.bom) state.pricing.bom = Math.round(wf.unitPrice * 0.85);
       state.tab = 'pricing'; saveState(); renderAll();
     }
 
     // =========================================================================
-    // 4A. UNIFIED NOTIFICATIONS & ALERTS CENTER (v5.3)
+    // 4A. UNIFIED NOTIFICATIONS & ALERTS CENTER (v5.4)
     // =========================================================================
     function getAlertPrefs() {
       if (!state.alertPrefs || typeof state.alertPrefs !== 'object') {
@@ -3059,6 +3061,37 @@
         });
       }
 
+      if (prefs.certs !== false) {
+        allProducts().forEach(p => {
+          const ov = p.overrides || {};
+          if (p.originGapAlert && (ov.miiPctActual === '' || ov.miiPctActual == null)) {
+            const matched = getProductBids(p).length;
+            push({
+              id: `prod-mii-${p.id}`,
+              category: 'certs',
+              severity: matched > 0 ? 'CRITICAL' : 'HIGH',
+              title: `Product MII Origin Unstated: ${p.code}`,
+              detail: `${matched} open bid(s) mapped · Attach CA local-content cert & log verified MII % in Products.`,
+              actionKind: 'product',
+              actionRef: p.id,
+              actionLabel: 'Open SKU'
+            });
+          }
+          if (p.datasheetDiscrepancy && !String(ov.datasheetFile || '').trim()) {
+            push({
+              id: `prod-ds-${p.id}`,
+              category: 'certs',
+              severity: 'WARN',
+              title: `Datasheet Label Mismatch: ${p.code} (YT701)`,
+              detail: 'yurapc.com links a PDF labelled YT701 — confirm coverage & record verified PDF ref.',
+              actionKind: 'product',
+              actionRef: p.id,
+              actionLabel: 'Verify PDF'
+            });
+          }
+        });
+      }
+
       const rank = { CRITICAL: 0, HIGH: 1, WARN: 2 };
       return out.sort((a, b) => (rank[a.severity] ?? 9) - (rank[b.severity] ?? 9));
     }
@@ -3129,6 +3162,7 @@
       else if (a.actionKind === 'maf') { state.partnerSubTab = 'maf_ledger'; switchTab('partners'); }
       else if (a.actionKind === 'oem') { state.partnerSubTab = 'oem_risk'; switchTab('partners'); }
       else if (a.actionKind === 'orders') { switchTab('orders'); }
+      else if (a.actionKind === 'product') { state.productsSubTab = 'catalog'; switchTab('products'); openProductDrawer(a.actionRef); }
     }
     function enableBrowserAlerts() {
       if (typeof Notification === 'undefined') {
@@ -3958,8 +3992,8 @@
       const wRes = getWeeklyPeriodResults(state.weeklyPeriod || 'THIS_WEEK');
       const wWon = wRes.filter(r => /WON/i.test(r.outcome)).length;
       const wDq = wRes.filter(r => /DISQUALIFIED|DQ/i.test(r.outcome)).length;
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Executive Packet (v5.3) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:30px;color:#141c2b;line-height:1.45;}h1{margin:0 0 6px;}h2{margin:22px 0 8px;border-bottom:2px solid #2670e1;padding-bottom:4px;font-size:15px;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px;}th,td{padding:6px 8px;border-bottom:1px solid #e2e4e8;text-align:left;}th{background:#f4f7fb;font-size:10px;text-transform:uppercase;}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0;}.kpi{border:1px solid #e2e4e8;border-radius:8px;padding:10px;}.kpi b{display:block;font-size:18px;margin-top:4px;}</style></head><body>
-      <h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Executive Weekly Packet (v5.3)</h1>
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Executive Packet (v5.4) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:30px;color:#141c2b;line-height:1.45;}h1{margin:0 0 6px;}h2{margin:22px 0 8px;border-bottom:2px solid #2670e1;padding-bottom:4px;font-size:15px;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px;}th,td{padding:6px 8px;border-bottom:1px solid #e2e4e8;text-align:left;}th{background:#f4f7fb;font-size:10px;text-transform:uppercase;}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0;}.kpi{border:1px solid #e2e4e8;border-radius:8px;padding:10px;}.kpi b{display:block;font-size:18px;margin-top:4px;}</style></head><body>
+      <h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Executive Weekly Packet (v5.4)</h1>
       <p style="color:#626b7c;font-size:12px;">Generated ${esc(todayISO())} · ${VERIFIED_COMPANY.name} · CIN ${esc(VERIFIED_COMPANY.cin)} · FY25 ₹${VERIFIED_COMPANY.fy25RevenueCr} Cr</p>
       <div class="grid">
         <div class="kpi"><span>7-Day Closing Queue</span><b>${urgent.length} bids</b></div>
@@ -4159,12 +4193,12 @@
       const dqCountOv = REAL_GEM_RESULTS.filter(r => /DISQUALIFIED|DQ/i.test(r.outcome || '')).length;
       return `
         <div class="space-y-5 fade-in">
-          <!-- Hero Banner (v5.3) -->
+          <!-- Hero Banner (v5.4) -->
           <div class="executive-hero rounded-2xl p-5 sm:p-6 space-y-5">
             <div class="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
               <div class="space-y-2 max-w-3xl">
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span class="px-2.5 py-0.5 rounded-full badge-gold font-bold tracking-wide">TENDEROS v5.3</span>
+                  <span class="px-2.5 py-0.5 rounded-full badge-gold font-bold tracking-wide">TENDEROS v5.4</span>
                 </div>
                 <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">YURATECH GLOBAL (<span style="color:#60a5fa;">YURA</span><span style="color:#f4b400;">PC</span>®) — Autonomous Bid Operating System</h2>
               </div>
@@ -4781,7 +4815,7 @@
       const lines = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//YURAPC TenderOS//GeM Deadlines v5.3//EN',
+        'PRODID:-//YURAPC TenderOS//GeM Deadlines v5.4//EN',
         'CALSCALE:GREGORIAN',
         'X-WR-CALNAME:YURAPC Real GeM Bid Deadlines (Jan 2027)'
       ];
@@ -5545,9 +5579,9 @@
       const dirsHtml = p.directors.map(d => `${esc(d.name)} (DIN ${esc(d.din)}, ${esc(d.role)})`).join(' · ');
       const grpRows = p.groupEntities.map(g => `<tr><td><strong>${esc(g.name)}</strong></td><td>${esc(g.cin)}</td><td>${esc(g.rev)}</td><td>${esc(g.note)}</td></tr>`).join('');
       const tlRows = p.filingTimeline.map(f => `<tr><td>${esc(f.date)}</td><td><strong>${esc(f.form)}</strong></td><td>${esc(f.detail)}</td></tr>`).join('');
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Compliances Full Dossier (v5.3) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.45;}h1{margin:0 0 4px;}h2{margin:20px 0 8px;border-bottom:2px solid #2670e1;padding-bottom:4px;font-size:15px;}table{width:100%;border-collapse:collapse;font-size:10.5px;margin-top:8px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:9.5px;}.note{background:#fff8e6;border:1px solid #f4b400;padding:8px 10px;border-radius:6px;font-size:10.5px;margin-top:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Full Compliances &amp; Certificates Dossier (v5.3)</h1><p style="color:#626b7c;font-size:12px;">${esc(p.legalName)} · CIN ${esc(p.cin)} · GSTIN ${esc(p.gstin)} · PAN ${esc(p.panDerived)} · Generated ${esc(todayISO())}</p><p style="font-size:11px;"><strong>ROC:</strong> ${esc(p.roc)} · <strong>FY25 Rev:</strong> ₹${p.fy25RevCr} Cr (DPIIT cap ₹${p.dpiitCapCr} Cr) · <strong>Capital:</strong> Auth ${esc(p.authCapital)} / Paid-up ${esc(p.paidUpCapital)}<br/><strong>Directors:</strong> ${dirsHtml}<br/><strong>Auditor:</strong> ${esc(p.auditor)}<br/><strong>Registered Office (MCA):</strong> ${esc(p.regAddress)}<br/><strong>Operational Office:</strong> ${esc(p.opsAddress)}<br/><strong>Open Charge:</strong> ${esc(p.openCharge)}</p><div class="note"><strong>CIN Registry Advisory:</strong> ${esc(p.cinDiscrepancyNote)}</div><h2>Recent MCA Filing Timeline</h2><table><thead><tr><th>Date</th><th>Form / Event</th><th>Details</th></tr></thead><tbody>${tlRows}</tbody></table><h2>Group Entities / Common Directorships</h2><table><thead><tr><th>Entity</th><th>CIN</th><th>Latest Rev</th><th>Procurement Note</th></tr></thead><tbody>${grpRows}</tbody></table><h2>Statutory &amp; Corporate Filings (${STATUTORY_COMPLIANCES.length})</h2><table><thead><tr><th>Compliance Item</th><th>Owner / Due</th><th>Ref / SRN</th><th>Status</th><th>Penalty / Tender Impact</th><th>Checklist</th></tr></thead><tbody>${STATUTORY_COMPLIANCES.map(s => { const r = getComplianceRec(s.id); const m = COMPLIANCE_FULL_META[s.id]||{owner:'',penalty:'',checklist:[]}; const pr = getEvidenceProgress(`stat_${s.id}`, m.checklist); return `<tr><td><strong>${esc(s.title)}</strong><br/><span style="color:#626b7c;">${esc(s.group)} · ${esc(s.law)}</span></td><td>${esc(m.owner)}<br/>${esc(r.dueDate||'—')}</td><td>${esc(r.refNo||'—')}</td><td>${esc(complianceStatusMeta(r.status).label)}</td><td>${esc(m.penalty)}</td><td>${pr.done}/${pr.total}</td></tr>`; }).join('')}</tbody></table><h2>Certificates &amp; Vault (${REAL_CERTS.length})</h2><table><thead><tr><th>Certificate &amp; Standard</th><th>Scope / Owner</th><th>Ref / Expiry</th><th>Status</th><th>DQ Impact</th><th>Checklist</th></tr></thead><tbody>${REAL_CERTS.map(c => { const e = state.certVault[c.id]||{}; const m = CERT_FULL_META[c.id]||{standard:c.code,scope:'',owner:'',dqImpact:c.action,checklist:[]}; const pr = getEvidenceProgress(`cert_${c.id}`, m.checklist); return `<tr><td><strong>${esc(c.code)}</strong><br/><span style="color:#626b7c;">${esc(m.standard)}</span></td><td>${esc(m.scope)}<br/><em>${esc(m.owner)}</em></td><td>${esc(e.certNo||'—')}<br/>${esc(e.expiresOn||'—')}</td><td>${esc(getVaultStatus(c).label)}</td><td>${esc(m.dqImpact)}</td><td>${pr.done}/${pr.total}</td></tr>`; }).join('')}</tbody></table></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Compliances Full Dossier (v5.4) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.45;}h1{margin:0 0 4px;}h2{margin:20px 0 8px;border-bottom:2px solid #2670e1;padding-bottom:4px;font-size:15px;}table{width:100%;border-collapse:collapse;font-size:10.5px;margin-top:8px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:9.5px;}.note{background:#fff8e6;border:1px solid #f4b400;padding:8px 10px;border-radius:6px;font-size:10.5px;margin-top:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Full Compliances &amp; Certificates Dossier (v5.4)</h1><p style="color:#626b7c;font-size:12px;">${esc(p.legalName)} · CIN ${esc(p.cin)} · GSTIN ${esc(p.gstin)} · PAN ${esc(p.panDerived)} · Generated ${esc(todayISO())}</p><p style="font-size:11px;"><strong>ROC:</strong> ${esc(p.roc)} · <strong>FY25 Rev:</strong> ₹${p.fy25RevCr} Cr (DPIIT cap ₹${p.dpiitCapCr} Cr) · <strong>Capital:</strong> Auth ${esc(p.authCapital)} / Paid-up ${esc(p.paidUpCapital)}<br/><strong>Directors:</strong> ${dirsHtml}<br/><strong>Auditor:</strong> ${esc(p.auditor)}<br/><strong>Registered Office (MCA):</strong> ${esc(p.regAddress)}<br/><strong>Operational Office:</strong> ${esc(p.opsAddress)}<br/><strong>Open Charge:</strong> ${esc(p.openCharge)}</p><div class="note"><strong>CIN Registry Advisory:</strong> ${esc(p.cinDiscrepancyNote)}</div><h2>Recent MCA Filing Timeline</h2><table><thead><tr><th>Date</th><th>Form / Event</th><th>Details</th></tr></thead><tbody>${tlRows}</tbody></table><h2>Group Entities / Common Directorships</h2><table><thead><tr><th>Entity</th><th>CIN</th><th>Latest Rev</th><th>Procurement Note</th></tr></thead><tbody>${grpRows}</tbody></table><h2>Statutory &amp; Corporate Filings (${STATUTORY_COMPLIANCES.length})</h2><table><thead><tr><th>Compliance Item</th><th>Owner / Due</th><th>Ref / SRN</th><th>Status</th><th>Penalty / Tender Impact</th><th>Checklist</th></tr></thead><tbody>${STATUTORY_COMPLIANCES.map(s => { const r = getComplianceRec(s.id); const m = COMPLIANCE_FULL_META[s.id]||{owner:'',penalty:'',checklist:[]}; const pr = getEvidenceProgress(`stat_${s.id}`, m.checklist); return `<tr><td><strong>${esc(s.title)}</strong><br/><span style="color:#626b7c;">${esc(s.group)} · ${esc(s.law)}</span></td><td>${esc(m.owner)}<br/>${esc(r.dueDate||'—')}</td><td>${esc(r.refNo||'—')}</td><td>${esc(complianceStatusMeta(r.status).label)}</td><td>${esc(m.penalty)}</td><td>${pr.done}/${pr.total}</td></tr>`; }).join('')}</tbody></table><h2>Certificates &amp; Vault (${REAL_CERTS.length})</h2><table><thead><tr><th>Certificate &amp; Standard</th><th>Scope / Owner</th><th>Ref / Expiry</th><th>Status</th><th>DQ Impact</th><th>Checklist</th></tr></thead><tbody>${REAL_CERTS.map(c => { const e = state.certVault[c.id]||{}; const m = CERT_FULL_META[c.id]||{standard:c.code,scope:'',owner:'',dqImpact:c.action,checklist:[]}; const pr = getEvidenceProgress(`cert_${c.id}`, m.checklist); return `<tr><td><strong>${esc(c.code)}</strong><br/><span style="color:#626b7c;">${esc(m.standard)}</span></td><td>${esc(m.scope)}<br/><em>${esc(m.owner)}</em></td><td>${esc(e.certNo||'—')}<br/>${esc(e.expiresOn||'—')}</td><td>${esc(getVaultStatus(c).label)}</td><td>${esc(m.dqImpact)}</td><td>${pr.done}/${pr.total}</td></tr>`; }).join('')}</tbody></table></body></html>`;
       downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8;' }), `YURAPC_Compliances_Full_Dossier_${todayISO()}.html`);
-      toast('Downloaded Full Compliances Dossier HTML (v5.3)', 'success');
+      toast('Downloaded Full Compliances Dossier HTML (v5.4)', 'success');
     }
     function exportCompliancesICS() {
       const icsEsc = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
@@ -5567,7 +5601,7 @@
       const lines = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//YURAPC TenderOS//Compliances v5.3//EN',
+        'PRODID:-//YURAPC TenderOS//Compliances v5.4//EN',
         'CALSCALE:GREGORIAN',
         'METHOD:PUBLISH',
         ...events.flatMap(ev => [
@@ -6134,7 +6168,7 @@
         th,td{padding:6px 7px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}
         th{background:#f5f6f7;text-transform:uppercase;font-size:9.5px;letter-spacing:.03em;}
       </style></head><body>
-        <h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Rival Quoted-Price &amp; Business Playbook (v5.3)</h1>
+        <h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Rival Quoted-Price &amp; Business Playbook (v5.4)</h1>
         <div class="meta">YURATECH GLOBAL PRIVATE LIMITED (CIN ${esc(VERIFIED_COMPANY.cin)}) · Generated ${esc(todayISO())}</div>
         <div class="kpis">
           <div class="kpi">Quoted Rivals<strong>${quotedBidders.length}</strong>Real ₹ Quotes Logged</div>
@@ -6703,7 +6737,7 @@
 
 
     // =========================================================================
-    // 5C. SI PARTNERS & CHANNEL ECOSYSTEM MODULE (v5.3)
+    // 5C. SI PARTNERS & CHANNEL ECOSYSTEM MODULE (v5.4)
     // =========================================================================
     const PARTNER_TYPES = ['System Integrator', 'Affiliate / Bidder', 'Distributor', 'Reseller / VAR', 'E-Waste / Compliance', 'Service / ASP'];
     const PARTNER_TIERS = ['Platinum', 'Gold', 'Silver', 'Authorised', 'Prospect'];
@@ -7283,7 +7317,7 @@
     function exportPartnersHTML() {
       const list = allPartners();
       const ch = YURAPC_CHANNEL_RECORD;
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC SI Partners Directory (v5.3) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.4;}h1{margin:0 0 4px;}h2{margin:20px 0 8px;border-bottom:2px solid #2670e1;padding-bottom:4px;font-size:15px;}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — SI Partners &amp; Channel Directory (v5.3)</h1><p style="color:#626b7c;font-size:12px;">Generated ${esc(todayISO())} · ${list.length} Detailed Partner Records · Public GeM Channel: ${ch.sellers_quoted} Quoting / ${ch.sellers_supplied} Supplying Sellers (${ch.orders_count} Orders · ₹${ch.order_value_cr} Cr)</p><h2>Partner Records (${list.length})</h2><table><thead><tr><th>Partner</th><th>Type / Tier</th><th>Region</th><th>GSTIN / CIN</th><th>Contact</th><th>MAF</th><th>SKUs</th><th>Score</th></tr></thead><tbody>${list.map(p => `<tr><td><strong>${esc(p.name)}</strong><br/><span style="color:#626b7c;">${esc(p.legalName)}</span></td><td>${esc(p.type)}<br/>${esc(p.tier)} · ${esc(p.status)}</td><td>${esc(p.region)}<br/>${esc((p.states||[]).join(', '))}</td><td>${esc(p.gstin||'—')}<br/>${esc(p.cin||'—')}</td><td>${esc(p.contactName||'—')}<br/>${esc(p.email||p.phone||p.supportLine||'—')}</td><td>${esc(getMafMeta(p).label)}${p.mafRef?' · '+esc(p.mafRef):''}</td><td>${esc((p.skus||[]).join(', '))}</td><td>${computePartnerScore(p)}/100</td></tr>`).join('')}</tbody></table></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC SI Partners Directory (v5.4) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.4;}h1{margin:0 0 4px;}h2{margin:20px 0 8px;border-bottom:2px solid #2670e1;padding-bottom:4px;font-size:15px;}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — SI Partners &amp; Channel Directory (v5.4)</h1><p style="color:#626b7c;font-size:12px;">Generated ${esc(todayISO())} · ${list.length} Detailed Partner Records · Public GeM Channel: ${ch.sellers_quoted} Quoting / ${ch.sellers_supplied} Supplying Sellers (${ch.orders_count} Orders · ₹${ch.order_value_cr} Cr)</p><h2>Partner Records (${list.length})</h2><table><thead><tr><th>Partner</th><th>Type / Tier</th><th>Region</th><th>GSTIN / CIN</th><th>Contact</th><th>MAF</th><th>SKUs</th><th>Score</th></tr></thead><tbody>${list.map(p => `<tr><td><strong>${esc(p.name)}</strong><br/><span style="color:#626b7c;">${esc(p.legalName)}</span></td><td>${esc(p.type)}<br/>${esc(p.tier)} · ${esc(p.status)}</td><td>${esc(p.region)}<br/>${esc((p.states||[]).join(', '))}</td><td>${esc(p.gstin||'—')}<br/>${esc(p.cin||'—')}</td><td>${esc(p.contactName||'—')}<br/>${esc(p.email||p.phone||p.supportLine||'—')}</td><td>${esc(getMafMeta(p).label)}${p.mafRef?' · '+esc(p.mafRef):''}</td><td>${esc((p.skus||[]).join(', '))}</td><td>${computePartnerScore(p)}/100</td></tr>`).join('')}</tbody></table></body></html>`;
       downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `YURAPC_SI_Partners_Directory_${todayISO()}.html`);
       toast('Downloaded SI Partners Directory HTML', 'success');
     }
@@ -7615,7 +7649,7 @@
 
 
     // =========================================================================
-    // 5D. OEM & TECHNOLOGY PARTNERS MODULE (v5.3)
+    // 5D. OEM & TECHNOLOGY PARTNERS MODULE (v5.4)
     // =========================================================================
     const OEM_PARTNER_CATEGORIES = ['Silicon / CPU', 'Graphics / GPU', 'OS / Software', 'Motherboard / ODM', 'Memory / Storage', 'Display / Panel', 'Power / SMPS / UPS', 'Chassis / Peripherals', 'E-Waste / Compliance', 'EMS / Contract Mfg'];
     const OEM_PARTNER_TIERS = ['Strategic', 'Primary', 'Secondary', 'Backup', 'Prospect'];
@@ -8008,7 +8042,7 @@
 
     function exportOemPartnersHTML() {
       const list = allOemPartners();
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC OEM Partners Report (v5.3) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.4;}h1{margin:0 0 4px;}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:12px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — OEM &amp; Technology Partners (v5.3)</h1><p style="color:#626b7c;font-size:12px;">Generated ${esc(todayISO())} · ${list.length} OEM / Tech Partner Records</p><table><thead><tr><th>Partner</th><th>Category / Origin</th><th>Products / SKUs</th><th>Agreement / GPA</th><th>BIS / MII</th><th>Risk</th><th>Score</th></tr></thead><tbody>${list.map(p=>`<tr><td><strong>${esc(p.name)}</strong><br/><span style="color:#626b7c;">${esc(p.legalName)}</span></td><td>${esc(p.category)}<br/>${esc(p.origin)}</td><td>${esc(p.productsSupplied)}<br/><strong>${esc((p.skus||[]).join(', '))}</strong></td><td>${esc(getOemAgrMeta(p).label)}</td><td>${esc(p.bisRef||'—')} / ${p.miiPct!=null?p.miiPct+'%':'—'}</td><td>${esc(p.supplyRisk||'Low')}</td><td>${computeOemPartnerScore(p)}/100</td></tr>`).join('')}</tbody></table></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC OEM Partners Report (v5.4) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.4;}h1{margin:0 0 4px;}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:12px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — OEM &amp; Technology Partners (v5.4)</h1><p style="color:#626b7c;font-size:12px;">Generated ${esc(todayISO())} · ${list.length} OEM / Tech Partner Records</p><table><thead><tr><th>Partner</th><th>Category / Origin</th><th>Products / SKUs</th><th>Agreement / GPA</th><th>BIS / MII</th><th>Risk</th><th>Score</th></tr></thead><tbody>${list.map(p=>`<tr><td><strong>${esc(p.name)}</strong><br/><span style="color:#626b7c;">${esc(p.legalName)}</span></td><td>${esc(p.category)}<br/>${esc(p.origin)}</td><td>${esc(p.productsSupplied)}<br/><strong>${esc((p.skus||[]).join(', '))}</strong></td><td>${esc(getOemAgrMeta(p).label)}</td><td>${esc(p.bisRef||'—')} / ${p.miiPct!=null?p.miiPct+'%':'—'}</td><td>${esc(p.supplyRisk||'Low')}</td><td>${computeOemPartnerScore(p)}/100</td></tr>`).join('')}</tbody></table></body></html>`;
       downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `YURAPC_OEM_Partners_${todayISO()}.html`);
       toast('Downloaded OEM Partners Report HTML', 'success');
     }
@@ -8183,7 +8217,7 @@
 
 
     // =========================================================================
-    // 5E. SI DEAL-PROTECTION & BID-SPECIFIC MAF CONFLICT LEDGER (v5.3)
+    // 5E. SI DEAL-PROTECTION & BID-SPECIFIC MAF CONFLICT LEDGER (v5.4)
     // =========================================================================
     function getMafConflicts(locks) {
       const active = (locks || state.mafLocks || []).filter(l => ['Active', 'Locked', 'Submitted'].includes(l.status));
@@ -8370,7 +8404,7 @@
     }
 
     // =========================================================================
-    // 5F. POST-BID LIFECYCLE: ORDERS, CRAC & RECEIVABLES TRACKER (v5.3)
+    // 5F. POST-BID LIFECYCLE: ORDERS, CRAC & RECEIVABLES TRACKER (v5.4)
     // =========================================================================
     const ORDER_STAGES = ['Submitted', 'Tech Qualified', 'Financial Open', 'RA Live', 'GeM Contract (GEMC)', 'Dispatched', 'CRAC Issued', 'Paid / ePBG Released'];
     function openOrderModal(orderId = null, prefillBidId = null) {
@@ -8567,7 +8601,7 @@
     }
 
     // =========================================================================
-    // 5G. YURAPC PRODUCTS CATALOG, SPEC MATRIX & LIVE TENDER FIT (v5.3)
+    // 5G. YURAPC PRODUCTS CATALOG, SPEC MATRIX & LIVE TENDER FIT (v5.4)
     // =========================================================================
     function allProducts() {
       const ov = (state.productOverrides && typeof state.productOverrides === 'object') ? state.productOverrides : {};
@@ -8911,7 +8945,7 @@
       const costRaw = document.getElementById('po-cost')?.value ?? '';
       const leadRaw = document.getElementById('po-lead')?.value ?? '';
       const miiRaw = document.getElementById('po-mii')?.value ?? '';
-      state.productOverrides[id] = {
+      const entry = {
         bisRNo: (document.getElementById('po-bis')?.value || '').trim(),
         gemCatId: (document.getElementById('po-gem')?.value || '').trim(),
         baseCostInr: costRaw !== '' ? Number(costRaw) : '',
@@ -8922,12 +8956,15 @@
         notes: (document.getElementById('po-notes')?.value || '').trim(),
         updatedAt: todayISO()
       };
+      state.productOverrides[id] = entry;
       saveState(); closeModal(); renderAll(); openProductDrawer(id);
-      toast('Saved internal product bid data', 'success');
+      pushWorkspaceItem(`./api/product-overrides/${encodeURIComponent(id)}`, 'PUT', entry);
+      toast(apiConnected ? 'Saved internal product data (local + SQLite)' : 'Saved internal product bid data', 'success');
     }
     function clearProductOverride(id) {
       if (state.productOverrides && state.productOverrides[id]) delete state.productOverrides[id];
       saveState(); closeModal(); renderAll();
+      pushWorkspaceItem(`./api/product-overrides/${encodeURIComponent(id)}`, 'DELETE', null);
       toast('Cleared internal product overrides', 'info');
     }
     function openAddProductModal() {
@@ -8959,7 +8996,7 @@
       const baseMap = { 'Desktops': 'sku-yd100', 'All-in-One PCs': 'sku-ya100', 'Workstations': 'sku-yw100', 'Monitors': 'sku-ym100', 'Tablets': 'sku-yt100' };
       const note = (document.getElementById('np-note')?.value || '').trim();
       if (!Array.isArray(state.userProducts)) state.userProducts = [];
-      state.userProducts.push({
+      const rec = {
         id: 'sku-u-' + Date.now(),
         parentSkuId: baseMap[cat] || 'sku-yd100',
         code, name, brand: cat === 'Tablets' ? 'YURATAB' : 'YURAPC®', category: cat, source: 'team_variant',
@@ -8987,14 +9024,17 @@
         complianceIds: ['iso9001', 'bis_crs', 'rohs', 'mii_class1'],
         specGapWarning: 'Confirm official datasheet & BIS R-no. suffix before Cover-1 submission.',
         partnerNote: 'Assign linked OEM/SI partners inside SI & OEM Partners.'
-      });
+      };
+      state.userProducts.push(rec);
       saveState(); closeModal(); renderAll();
-      toast(`Added ${code} to Products Catalog`, 'success');
+      pushWorkspaceItem(`./api/products/${encodeURIComponent(rec.id)}`, 'PUT', rec);
+      toast(apiConnected ? `Added ${code} (local + SQLite)` : `Added ${code} to Products Catalog`, 'success');
     }
     function deleteUserProduct(id) {
       state.userProducts = (state.userProducts || []).filter(p => p.id !== id);
       state.compareSkuIds = (state.compareSkuIds || []).filter(x => x !== id);
       saveState(); closeDrawer(); renderAll();
+      pushWorkspaceItem(`./api/products/${encodeURIComponent(id)}`, 'DELETE', null);
       toast('Removed custom product variant', 'info');
     }
     function copyProductSpecSheet(id) {
@@ -9044,9 +9084,9 @@
         const ov = p.overrides || {};
         return `<tr><td><strong>${esc(p.code)}</strong><br/>${esc(p.name)}<br/><span style="color:#626b7c;">${esc(p.category)} · ${esc(p.brand)}</span></td><td>${p.makeInIndia===true?'<strong>YES</strong>':p.makeInIndia===false?'NO':'<strong style="color:#b42318;">UNSTATED</strong>'}</td><td>${esc(p.processors)}<br/><em>${esc(p.graphics)}</em></td><td>${esc(p.formFactors)}<br/>${esc(p.display)}</td><td>${esc(p.memoryStorage)}<br/>OS: ${esc(p.os)}</td><td>${esc(p.warranty)}<br/><span style="color:#626b7c;">${esc(p.datasheetLabel)}</span></td><td>${bids.length} bids<br/>${units}u known</td><td>BIS: ${esc(ov.bisRNo||'—')}<br/>GeM: ${esc(ov.gemCatId||'—')}<br/>${productReadinessScore(p)}/100</td></tr>`;
       }).join('');
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Products Catalog (v5.3) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.4;}h1{margin:0 0 4px;}h2{margin:18px 0 8px;border-bottom:2px solid #2670e1;padding-bottom:4px;font-size:14px;}table{width:100%;border-collapse:collapse;font-size:10.5px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:9.5px;}.note{background:#fff8e6;border:1px solid #f4b400;padding:8px 10px;border-radius:6px;font-size:10.5px;margin-top:12px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Official Product Catalog &amp; Tender Fit Dossier (v5.3)</h1><p style="color:#626b7c;font-size:11.5px;">Generated ${esc(todayISO())} · ${prods.length} Series / Variants · Support: ${esc(YURAPC_SUPPORT_CONTACT.email)} · ${esc(YURAPC_SUPPORT_CONTACT.phone)} · ${esc(YURAPC_SUPPORT_CONTACT.address)}</p><table><thead><tr><th>SKU / Series</th><th>MII</th><th>CPU / GPU</th><th>Form / Display</th><th>Memory / OS</th><th>Warranty / PDF</th><th>Live GeM</th><th>Internal / Score</th></tr></thead><tbody>${rowsHtml}</tbody></table><div class="note"><strong>Key Published Alerts:</strong> (1) <strong>YT100</strong> does not state Make in India origin on yurapc.com and links a datasheet labelled <strong>YT701</strong>. (2) Published YT100 spec (Android 12/13 · 3–4GB · 32–64GB · 7"/10") requires upgraded BOM confirmation for Android 14–16 GeM bids. (3) <strong>YM100</strong> lists 19.5", 21.5", 23.8" &amp; 32" (not 27"); webcam &amp; speakers are optional.</div></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Products Catalog (v5.4) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.4;}h1{margin:0 0 4px;}h2{margin:18px 0 8px;border-bottom:2px solid #2670e1;padding-bottom:4px;font-size:14px;}table{width:100%;border-collapse:collapse;font-size:10.5px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:9.5px;}.note{background:#fff8e6;border:1px solid #f4b400;padding:8px 10px;border-radius:6px;font-size:10.5px;margin-top:12px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Official Product Catalog &amp; Tender Fit Dossier (v5.4)</h1><p style="color:#626b7c;font-size:11.5px;">Generated ${esc(todayISO())} · ${prods.length} Series / Variants · Support: ${esc(YURAPC_SUPPORT_CONTACT.email)} · ${esc(YURAPC_SUPPORT_CONTACT.phone)} · ${esc(YURAPC_SUPPORT_CONTACT.address)}</p><table><thead><tr><th>SKU / Series</th><th>MII</th><th>CPU / GPU</th><th>Form / Display</th><th>Memory / OS</th><th>Warranty / PDF</th><th>Live GeM</th><th>Internal / Score</th></tr></thead><tbody>${rowsHtml}</tbody></table><div class="note"><strong>Key Published Alerts:</strong> (1) <strong>YT100</strong> does not state Make in India origin on yurapc.com and links a datasheet labelled <strong>YT701</strong>. (2) Published YT100 spec (Android 12/13 · 3–4GB · 32–64GB · 7"/10") requires upgraded BOM confirmation for Android 14–16 GeM bids. (3) <strong>YM100</strong> lists 19.5", 21.5", 23.8" &amp; 32" (not 27"); webcam &amp; speakers are optional.</div></body></html>`;
       downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `YURAPC_Products_Dossier_${todayISO()}.html`);
-      toast('Downloaded Products Catalog Dossier (v5.3)', 'success');
+      toast('Downloaded Products Catalog Dossier (v5.4)', 'success');
     }
 
     function renderProducts() {
@@ -9292,9 +9332,24 @@
             <div class="kpi-card p-3.5"><div class="text-[11px] text-[var(--muted-foreground)]">Live Open Bids</div><div class="text-xl font-bold tabular mt-1">${tenders.length}</div><div class="text-[10px] text-[var(--muted-foreground)]">Matched by SKU</div></div>
             <div class="kpi-card p-3.5"><div class="text-[11px] text-[var(--muted-foreground)]">Disclosed Units</div><div class="text-xl font-bold tabular mt-1">${totalUnits.toLocaleString('en-IN')}</div><div class="text-[10px] text-[var(--muted-foreground)]">Across open bids</div></div>
             <div class="kpi-card p-3.5"><div class="text-[11px] text-[var(--muted-foreground)]">Make in India</div><div class="text-xl font-bold tabular mt-1 text-[var(--success)]">${miiCnt}/${all.length}</div><div class="text-[10px] text-[var(--warning)]">${all.length - miiCnt ? 'YT100 unstated' : 'All stated'}</div></div>
-            <div class="kpi-card p-3.5"><div class="text-[11px] text-[var(--muted-foreground)]">Avg Readiness</div><div class="text-xl font-bold tabular mt-1">${avgReady}/100</div><div class="text-[10px] text-[var(--muted-foreground)]">Log BIS/GeM IDs</div></div>
+            <div class="kpi-card p-3.5"><div class="text-[11px] text-[var(--muted-foreground)]">Avg Readiness</div><div class="text-xl font-bold tabular mt-1">${avgReady}/100</div><div class="text-[10px] text-[var(--muted-foreground)]">${all.filter(p=>String(p.overrides?.bisRNo||'').trim()).length}/${all.length} BIS logged</div></div>
             <div class="kpi-card p-3.5"><div class="text-[11px] text-[var(--muted-foreground)]">Critical Gap Bids</div><div class="text-xl font-bold tabular mt-1 text-[var(--error)]">${critGapBids}</div><div class="text-[10px] text-[var(--muted-foreground)]">Review before bidding</div></div>
           </div>
+
+          ${(() => {
+            const missingBis = all.filter(p => !String(p.overrides?.bisRNo || '').trim());
+            const loggedBis = all.length - missingBis.length;
+            const nextMissing = missingBis[0];
+            if (!nextMissing && !apiConnected) return '';
+            return `<div class="rounded-xl border border-[var(--border)] surface-subtle px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded font-semibold ${loggedBis===all.length?'soft-badge-success':'soft-badge-warning'}">BIS / GeM Data: ${loggedBis}/${all.length} logged</span>
+                <span class="text-[var(--muted-foreground)]">${nextMissing ? `Next unlogged SKU: <strong>${esc(nextMissing.code)}</strong> — log real BIS R-no., GeM ID &amp; Base Cost (auto-fills Pricing Lab).` : 'All SKUs have internal BIS R-numbers logged.'}</span>
+                ${apiConnected ? `<span class="px-2 py-0.5 rounded font-semibold soft-badge-primary">SQLite Sync Live</span>` : `<span class="px-2 py-0.5 rounded font-medium soft-badge-muted">Browser LocalStorage</span>`}
+              </div>
+              ${nextMissing ? `<button onclick="openProductEditModal('${esc(nextMissing.id)}')" class="yura-btn-primary px-3 py-1 text-[11px] font-semibold">Log ${esc(nextMissing.code)} BIS/Cost →</button>` : ''}
+            </div>`;
+          })()}
 
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -9568,9 +9623,9 @@
       const oems = OEM_PROFILES;
       const gCnt = oems.filter(o => o.type === 'Global Brand').length;
       const lCnt = oems.filter(o => o.type === 'Indian Local OEM').length;
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Board Brief (v5.3) — ${esc(todayISO())}</title><style>body{font-family:Inter,sans-serif;padding:32px;color:#161e2d;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:12px;}th,td{padding:7px;border-bottom:1px solid #e2e4e8;text-align:left;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Executive Bid Brief (v5.3)</h1><p>${YURATECH_RECORD.totalBids.toLocaleString('en-IN')} Bids · ${YURATECH_RECORD.totalWins.toLocaleString('en-IN')} Wins (₹${YURATECH_RECORD.totalValueCr} Cr) · ${YURATECH_RECORD.underEval.toLocaleString('en-IN')} Under Evaluation · ${allTenders().length} Open GeM Bids (Jan 2027) · ${oems.length} OEM Profiles (${gCnt} Global + ${lCnt} Indian Local) · ${allMoves().length} Tracked Moves · ${allBidders().length} Participating Bidders · ${REAL_GEM_RESULTS.length} Verified Bid Results · ${REAL_SPREADS.length} Verified L1→L2 Spreads · ${allPartners().length} SI Partners · ${allOemPartners().length} OEM Partners</p><h2>Open GeM Bids (${allTenders().length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>Closes</th><th>Value</th><th>EMD</th></tr></thead><tbody>${allTenders().map(t=>`<tr><td>${esc(t.bidNo)}</td><td>${esc(t.buyer)}</td><td>${esc(t.closingDate||'Verify PDF')}</td><td>${esc(t.valueLabel)}</td><td>${esc(t.emdLabel)}</td></tr>`).join('')}</tbody></table><h2>Global Brands &amp; Indian Local OEMs (${oems.length})</h2><table><thead><tr><th>Brand</th><th>Type</th><th>Threat</th><th>GeM Bids</th><th>Win %</th><th>Latest Move</th></tr></thead><tbody>${oems.map(o=>`<tr><td>${esc(o.brand)}</td><td>${esc(o.type)}</td><td>${esc(o.threat)}</td><td>${o.gemBids!=null?o.gemBids.toLocaleString('en-IN'):'Verify'}</td><td>${o.gemWinPct!=null?o.gemWinPct+'%':'Verify'}</td><td>${esc(o.latestDate)} — ${esc(o.latestMove)}</td></tr>`).join('')}</tbody></table><h2>Verified L1 → L2 Winning Spreads (${REAL_SPREADS.length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>YURATECH L1</th><th>Runner-Up (L2)</th><th>Gap vs L1</th></tr></thead><tbody>${REAL_SPREADS.map(s=>`<tr><td>${esc(s.bidNo)}</td><td>${esc(s.buyer)}</td><td>${esc(s.yuraQuote)}</td><td>${esc(s.l2Bidder)} (${esc(s.l2Quote)})</td><td>+${s.pct.toFixed(2)}%</td></tr>`).join('')}</tbody></table><h2>Actual Participating Bidders (${allBidders().length})</h2><table><thead><tr><th>Bidder</th><th>Brands</th><th>Outcome</th><th>Quote</th></tr></thead><tbody>${allBidders().map(b=>`<tr><td>${esc(b.name)}</td><td>${esc(b.brands.join(', '))}</td><td>${esc(b.lastStatus)}</td><td>${esc(b.quote)}</td></tr>`).join('')}</tbody></table><h2>SI &amp; OEM Partners (${allPartners().length} SI · ${allOemPartners().length} OEM)</h2><table><thead><tr><th>Partner</th><th>Group / Category</th><th>Status / Risk</th><th>Key Compliance / Note</th></tr></thead><tbody>${allPartners().map(p=>`<tr><td>${esc(p.name)}</td><td>SI · ${esc(p.type)}</td><td>${esc(p.status)} · ${esc(p.tier)}</td><td>MAF: ${esc(getMafMeta(p).label)} · ${esc(p.gstin||'—')}</td></tr>`).join('')}${allOemPartners().map(p=>`<tr><td>${esc(p.name)}</td><td>OEM · ${esc(p.category)}</td><td>${esc(p.status)} · ${esc(p.supplyRisk||'—')} risk</td><td>${esc(getOemAgrMeta(p).label)} · ${esc(p.bisStatus||'—')}</td></tr>`).join('')}</tbody></table></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Board Brief (v5.4) — ${esc(todayISO())}</title><style>body{font-family:Inter,sans-serif;padding:32px;color:#161e2d;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:12px;}th,td{padding:7px;border-bottom:1px solid #e2e4e8;text-align:left;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Executive Bid Brief (v5.4)</h1><p>${YURATECH_RECORD.totalBids.toLocaleString('en-IN')} Bids · ${YURATECH_RECORD.totalWins.toLocaleString('en-IN')} Wins (₹${YURATECH_RECORD.totalValueCr} Cr) · ${YURATECH_RECORD.underEval.toLocaleString('en-IN')} Under Evaluation · ${allTenders().length} Open GeM Bids (Jan 2027) · ${oems.length} OEM Profiles (${gCnt} Global + ${lCnt} Indian Local) · ${allMoves().length} Tracked Moves · ${allBidders().length} Participating Bidders · ${REAL_GEM_RESULTS.length} Verified Bid Results · ${REAL_SPREADS.length} Verified L1→L2 Spreads · ${allPartners().length} SI Partners · ${allOemPartners().length} OEM Partners</p><h2>Open GeM Bids (${allTenders().length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>Closes</th><th>Value</th><th>EMD</th></tr></thead><tbody>${allTenders().map(t=>`<tr><td>${esc(t.bidNo)}</td><td>${esc(t.buyer)}</td><td>${esc(t.closingDate||'Verify PDF')}</td><td>${esc(t.valueLabel)}</td><td>${esc(t.emdLabel)}</td></tr>`).join('')}</tbody></table><h2>Global Brands &amp; Indian Local OEMs (${oems.length})</h2><table><thead><tr><th>Brand</th><th>Type</th><th>Threat</th><th>GeM Bids</th><th>Win %</th><th>Latest Move</th></tr></thead><tbody>${oems.map(o=>`<tr><td>${esc(o.brand)}</td><td>${esc(o.type)}</td><td>${esc(o.threat)}</td><td>${o.gemBids!=null?o.gemBids.toLocaleString('en-IN'):'Verify'}</td><td>${o.gemWinPct!=null?o.gemWinPct+'%':'Verify'}</td><td>${esc(o.latestDate)} — ${esc(o.latestMove)}</td></tr>`).join('')}</tbody></table><h2>Verified L1 → L2 Winning Spreads (${REAL_SPREADS.length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>YURATECH L1</th><th>Runner-Up (L2)</th><th>Gap vs L1</th></tr></thead><tbody>${REAL_SPREADS.map(s=>`<tr><td>${esc(s.bidNo)}</td><td>${esc(s.buyer)}</td><td>${esc(s.yuraQuote)}</td><td>${esc(s.l2Bidder)} (${esc(s.l2Quote)})</td><td>+${s.pct.toFixed(2)}%</td></tr>`).join('')}</tbody></table><h2>Actual Participating Bidders (${allBidders().length})</h2><table><thead><tr><th>Bidder</th><th>Brands</th><th>Outcome</th><th>Quote</th></tr></thead><tbody>${allBidders().map(b=>`<tr><td>${esc(b.name)}</td><td>${esc(b.brands.join(', '))}</td><td>${esc(b.lastStatus)}</td><td>${esc(b.quote)}</td></tr>`).join('')}</tbody></table><h2>SI &amp; OEM Partners (${allPartners().length} SI · ${allOemPartners().length} OEM)</h2><table><thead><tr><th>Partner</th><th>Group / Category</th><th>Status / Risk</th><th>Key Compliance / Note</th></tr></thead><tbody>${allPartners().map(p=>`<tr><td>${esc(p.name)}</td><td>SI · ${esc(p.type)}</td><td>${esc(p.status)} · ${esc(p.tier)}</td><td>MAF: ${esc(getMafMeta(p).label)} · ${esc(p.gstin||'—')}</td></tr>`).join('')}${allOemPartners().map(p=>`<tr><td>${esc(p.name)}</td><td>OEM · ${esc(p.category)}</td><td>${esc(p.status)} · ${esc(p.supplyRisk||'—')} risk</td><td>${esc(getOemAgrMeta(p).label)} · ${esc(p.bisStatus||'—')}</td></tr>`).join('')}</tbody></table></body></html>`;
       downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `YURAPC_Board_Brief_${todayISO()}.html`);
-      toast('Downloaded Board Brief (v5.3)', 'success');
+      toast('Downloaded Board Brief (v5.4)', 'success');
     }
 
     function renderCmdResults(rawQ = '') {
@@ -9606,7 +9661,7 @@
         { label: 'Enable Browser Notifications', hint: 'Native desktop alert ping', run: 'closeModal(); enableBrowserAlerts();' },
         { label: 'Export Deadlines Calendar (.ics)', hint: 'RFC-5545 + 24h Zero-DQ alerts', run: 'closeModal(); exportDeadlinesICS();' },
         { label: 'Export Rival Price & Playbook HTML', hint: `${OEM_PROFILES.length} OEMs, ${allMoves().length} moves & quotes`, run: 'closeModal(); exportRivalDigestHTML();' },
-        { label: 'Export Board Brief HTML (v5.3)', hint: 'Executive summary', run: 'closeModal(); exportRealReportHTML();' },
+        { label: 'Export Board Brief HTML (v5.4)', hint: 'Executive summary', run: 'closeModal(); exportRealReportHTML();' },
         { label: 'Export Workspace Backup (JSON)', hint: 'Save vault, war-room & BOMs', run: 'closeModal(); exportWorkspaceBackup();' },
         { label: 'Restore Workspace Backup (JSON)', hint: 'Import saved state', run: 'closeModal(); openRestoreBackupModal();' },
         { label: '+ Log Rival / OEM Move', hint: 'Saved locally', run: 'closeModal(); openLogMoveModal();' },
@@ -9829,6 +9884,18 @@
               if (ws.compliances && typeof ws.compliances === 'object') {
                 state.complianceTracker = { ...(state.complianceTracker || {}), ...ws.compliances };
                 merged += Object.keys(ws.compliances).length;
+              }
+              if (ws.product_overrides && typeof ws.product_overrides === 'object') {
+                state.productOverrides = { ...(state.productOverrides || {}), ...ws.product_overrides };
+                merged += Object.keys(ws.product_overrides).length;
+              }
+              if (Array.isArray(ws.user_products) && ws.user_products.length) {
+                const seen = new Set((state.userProducts || []).map(p => p.id));
+                const fresh = ws.user_products.filter(p => p && p.id && !seen.has(p.id));
+                if (fresh.length) {
+                  state.userProducts = [...(state.userProducts || []), ...fresh];
+                  merged += fresh.length;
+                }
               }
               if (Array.isArray(ws.maf_locks) && ws.maf_locks.length && !(state.mafLocks || []).length) {
                 state.mafLocks = ws.maf_locks; merged += ws.maf_locks.length;

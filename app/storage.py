@@ -84,6 +84,16 @@ class TenderStore:
                     payload TEXT NOT NULL,
                     updated_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS product_overrides (
+                    sku_id TEXT PRIMARY KEY,
+                    payload TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS user_products (
+                    id TEXT PRIMARY KEY,
+                    payload TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
                 """
             )
 
@@ -312,4 +322,46 @@ class TenderStore:
     def delete_compliance(self, item_id: str) -> bool:
         with self._connect() as conn:
             cur = conn.execute("DELETE FROM compliances WHERE item_id = ?", (item_id.strip(),))
+            return cur.rowcount > 0
+
+    def upsert_product_override(self, sku_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        now = datetime.now(timezone.utc).isoformat()
+        key = sku_id.strip()
+        rec = {**payload, "updated_at": now}
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO product_overrides (sku_id, payload, updated_at) VALUES (?, ?, ?)",
+                (key, json.dumps(rec), now),
+            )
+        return rec
+
+    def list_product_overrides(self) -> dict[str, dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT sku_id, payload FROM product_overrides").fetchall()
+            return {r["sku_id"]: json.loads(r["payload"]) for r in rows}
+
+    def delete_product_override(self, sku_id: str) -> bool:
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM product_overrides WHERE sku_id = ?", (sku_id.strip(),))
+            return cur.rowcount > 0
+
+    def upsert_user_product(self, product_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        now = datetime.now(timezone.utc).isoformat()
+        key = product_id.strip()
+        rec = {**payload, "id": key, "updated_at": now}
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO user_products (id, payload, updated_at) VALUES (?, ?, ?)",
+                (key, json.dumps(rec), now),
+            )
+        return rec
+
+    def list_user_products(self) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT payload FROM user_products ORDER BY updated_at ASC").fetchall()
+            return [json.loads(r["payload"]) for r in rows]
+
+    def delete_user_product(self, product_id: str) -> bool:
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM user_products WHERE id = ?", (product_id.strip(),))
             return cur.rowcount > 0

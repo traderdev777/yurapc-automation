@@ -71,6 +71,10 @@ def build_handler(service: TenderOSService):
                 self._send_json(200, service.get_bid_decisions())
             elif path == "/api/compliances":
                 self._send_json(200, service.get_compliances())
+            elif path == "/api/products":
+                self._send_json(200, service.get_products())
+            elif path == "/api/product-overrides":
+                self._send_json(200, service.get_product_overrides())
             elif path == "/api/profile":
                 self._send_json(200, service.get_profile().to_dict())
             elif path == "/api/certificates/recommendations":
@@ -139,6 +143,12 @@ def build_handler(service: TenderOSService):
                 elif path.startswith("/api/compliances/"):
                     cid = path.split("/", 3)[3]
                     self._send_json(200, service.upsert_compliance(cid, self._read_json()))
+                elif path.startswith("/api/product-overrides/"):
+                    sku_id = path.split("/", 3)[3]
+                    self._send_json(200, service.upsert_product_override(sku_id, self._read_json()))
+                elif path.startswith("/api/products/"):
+                    pid = path.split("/", 3)[3]
+                    self._send_json(200, service.upsert_user_product(pid, self._read_json()))
                 else:
                     self._send_json(404, {"error": f"Unknown endpoint: {path}"})
             except (KeyError, ValueError) as exc:
@@ -161,6 +171,12 @@ def build_handler(service: TenderOSService):
             elif path.startswith("/api/compliances/"):
                 cid = path.split("/", 3)[3]
                 self._send_json(200, service.delete_compliance(cid))
+            elif path.startswith("/api/product-overrides/"):
+                sku_id = path.split("/", 3)[3]
+                self._send_json(200, service.delete_product_override(sku_id))
+            elif path.startswith("/api/products/"):
+                pid = path.split("/", 3)[3]
+                self._send_json(200, service.delete_user_product(pid))
             else:
                 self._send_json(404, {"error": f"Unknown endpoint: {path}"})
 

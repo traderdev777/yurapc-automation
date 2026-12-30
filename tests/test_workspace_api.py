@@ -163,6 +163,61 @@ class TestWorkspaceApi(unittest.TestCase):
         self.assertEqual(st, 200)
         self.assertTrue(d1["deleted"])
 
+    def test_products_crud_validation_and_snapshot(self) -> None:
+        st, r1 = self._req(
+            "PUT",
+            "/api/product-overrides/sku-yd100",
+            {
+                "bisRNo": "R-41009999",
+                "gemCatId": "5116877-999",
+                "baseCostInr": 42500,
+                "leadDays": 12,
+                "miiPctActual": 62,
+                "stockStatus": "Ready Stock",
+                "datasheetFile": "YD100_Rev2026.pdf",
+                "notes": "Verified internal BOM",
+            },
+        )
+        self.assertEqual(st, 200)
+        self.assertEqual(r1["record"]["bisRNo"], "R-41009999")
+        self.assertEqual(r1["record"]["leadDays"], 12)
+
+        # Validation: out-of-range MII and negative cost must return 400
+        st, _ = self._req("PUT", "/api/product-overrides/sku-yd100", {"miiPctActual": 120})
+        self.assertEqual(st, 400)
+        st, _ = self._req("PUT", "/api/product-overrides/sku-yd100", {"baseCostInr": -50})
+        self.assertEqual(st, 400)
+
+        # User product variant CRUD + validation
+        st, _ = self._req("PUT", "/api/products/sku-u-bad", {"code": ""})
+        self.assertEqual(st, 400)
+
+        st, p1 = self._req(
+            "PUT",
+            "/api/products/sku-u-1",
+            {"code": "yt100-pro-14", "name": "YURATAB Pro 14", "category": "Tablets"},
+        )
+        self.assertEqual(st, 200)
+        self.assertEqual(p1["record"]["code"], "YT100-PRO-14")
+
+        st, prods = self._req("GET", "/api/products")
+        self.assertEqual(st, 200)
+        self.assertIn("sku-yd100", prods["overrides"])
+        self.assertEqual(len(prods["user_products"]), 1)
+
+        st, ws = self._req("GET", "/api/workspace")
+        self.assertEqual(st, 200)
+        self.assertEqual(ws["product_overrides"]["sku-yd100"]["gemCatId"], "5116877-999")
+        self.assertEqual(ws["user_products"][0]["code"], "YT100-PRO-14")
+
+        st, d1 = self._req("DELETE", "/api/product-overrides/sku-yd100")
+        self.assertEqual(st, 200)
+        self.assertTrue(d1["deleted"])
+
+        st, d2 = self._req("DELETE", "/api/products/sku-u-1")
+        self.assertEqual(st, 200)
+        self.assertTrue(d2["deleted"])
+
 
 if __name__ == "__main__":
     unittest.main()
