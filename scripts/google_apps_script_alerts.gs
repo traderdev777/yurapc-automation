@@ -51,6 +51,20 @@ function extractBidRecordsFromGmail_() {
   return records;
 }
 
+function escapeHtml_(val) {
+  return String(val == null ? '' : val)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeUrl_(url) {
+  const s = String(url || '').trim();
+  return /^https?:\/\//i.test(s) ? escapeHtml_(s) : '';
+}
+
 function sendDailyTenderAlert() {
   const rows = extractBidRecordsFromGmail_();
   const today = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'dd MMM yyyy');
@@ -58,14 +72,17 @@ function sendDailyTenderAlert() {
     ? `TenderOS YURAPC (${today}): ${rows.length} Govt Bid Alert(s) Found`
     : `TenderOS YURAPC (${today}): No New Bid Emails — Review Urgent Queue`;
 
-  const tableRows = rows.map(r => `
+  const tableRows = rows.map(r => {
+    const safeLink = safeUrl_(r.sourceUrl);
+    return `
     <tr>
-      <td style="padding:7px;border-bottom:1px solid #e5e7eb;font-family:monospace;font-weight:700;">${r.bidNo}</td>
-      <td style="padding:7px;border-bottom:1px solid #e5e7eb;">${r.buyer}</td>
-      <td style="padding:7px;border-bottom:1px solid #e5e7eb;">${r.closingDate}</td>
-      <td style="padding:7px;border-bottom:1px solid #e5e7eb;">${r.sourceUrl ? `<a href="${r.sourceUrl}">Open ↗</a>` : '—'}</td>
+      <td style="padding:7px;border-bottom:1px solid #e5e7eb;font-family:monospace;font-weight:700;">${escapeHtml_(r.bidNo)}</td>
+      <td style="padding:7px;border-bottom:1px solid #e5e7eb;">${escapeHtml_(r.buyer)}</td>
+      <td style="padding:7px;border-bottom:1px solid #e5e7eb;">${escapeHtml_(r.closingDate)}</td>
+      <td style="padding:7px;border-bottom:1px solid #e5e7eb;">${safeLink ? `<a href="${safeLink}">Open ↗</a>` : '—'}</td>
     </tr>
-  `).join('');
+  `;
+  }).join('');
 
   const htmlBody = `
     <div style="font-family:Arial,sans-serif;max-width:700px;margin:0 auto;color:#141c2b;">

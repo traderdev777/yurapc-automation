@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TenderOS · YURAPC v3.3</title>
+  <title>TenderOS · YURAPC v3.4</title>
   <meta name="description" content="YURAPC® government tender workspace: live GeM pipeline, War Room Kanban, L1 Pricing & Margin Lab, Zero-DQ verification, Weekly Bid Report, and rival intelligence." />
   <meta name="theme-color" content="#0e1f32" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -195,7 +195,7 @@
             </svg>
             <span class="hidden sb-show text-sm font-extrabold" style="color:#2670e1;">Y<span style="color:#f4b400;">P</span></span>
           </div>
-          <div class="text-[11px] font-semibold text-[var(--primary)] mt-0.5 sb-hide">TenderOS · v3.3</div>
+          <div class="text-[11px] font-semibold text-[var(--primary)] mt-0.5 sb-hide">TenderOS · v3.4</div>
         </div>
         <button onclick="toggleSidebar()" class="w-7 h-7 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--foreground)] text-xs font-semibold shrink-0" title="Collapse/Expand Sidebar" id="sb-toggle-btn">«</button>
       </div>
@@ -276,7 +276,7 @@
   <nav id="mobile-nav" class="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border)] flex overflow-x-auto no-scrollbar text-[11px] px-1 pb-[env(safe-area-inset-bottom)]" style="background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);"></nav>
 
   <!-- Modal -->
-  <div id="modal-root" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 overlay-glass" onclick="if(event.target===this) closeModal()">
+  <div id="modal-root" role="dialog" aria-modal="true" aria-labelledby="modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 overlay-glass" onclick="if(event.target===this) closeModal()">
     <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl fade-in">
       <div class="px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between gap-2">
         <h3 id="modal-title" class="text-sm sm:text-base font-semibold text-[var(--foreground)]"></h3>
@@ -288,7 +288,7 @@
   </div>
 
   <!-- Slide-Over Detail Drawer -->
-  <div id="drawer-root" class="hidden fixed inset-0 z-50 flex justify-end overlay-glass" onclick="if(event.target===this) closeDrawer()">
+  <div id="drawer-root" role="dialog" aria-modal="true" aria-labelledby="drawer-title" class="hidden fixed inset-0 z-50 flex justify-end overlay-glass" onclick="if(event.target===this) closeDrawer()">
     <aside class="drawer-panel bg-[var(--card)] border-l border-[var(--border)] w-full max-w-xl h-full flex flex-col shadow-2xl">
       <div class="px-5 py-4 border-b border-[var(--border)] flex items-start justify-between gap-3">
         <div class="min-w-0">
@@ -1046,7 +1046,60 @@
       };
     }
     let state = loadState();
-    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+    let _storageWarned = false;
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function computeDaysLeft(closingDate, fallback = 14) {
+      if (!closingDate || !/^\d{4}-\d{2}-\d{2}$/.test(String(closingDate))) return fallback;
+      const now = new Date();
+      const todayMs = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+      const [y, m, d] = String(closingDate).split('-').map(Number);
+      const dueMs = Date.UTC(y, m - 1, d);
+      return Math.round((dueMs - todayMs) / 86400000);
+    }
+    function fmtDaysLeft(d) {
+      if (d == null || isNaN(d)) return '—';
+      if (d < 0) return 'Closed';
+      if (d === 0) return 'Today';
+      return `${d}d`;
+    }
+    function refreshTenderCountdowns(list) {
+      if (!Array.isArray(list)) return;
+      list.forEach(t => {
+        if (t && t.closingDate) t.daysLeft = computeDaysLeft(t.closingDate, t.daysLeft);
+      });
+    }
+    refreshTenderCountdowns(OPEN_TENDERS);
+    refreshTenderCountdowns(state.userTenders);
+
+    function safeCsvCell(v) {
+      let s = String(v ?? '');
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 1000);
+    }
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        _storageWarned = false;
+      } catch (e) {
+        if (!_storageWarned && typeof toast === 'function') {
+          _storageWarned = true;
+          toast('Browser storage full — export a JSON backup to avoid losing changes.', 'warning');
+        }
+      }
+    }
     function allMoves() { return [...(state.userMoves || []), ...REAL_RIVAL_MOVES].sort((a, b) => (b.date || '').localeCompare(a.date || '')); }
     function toggleWatchOem(id) {
       if (!Array.isArray(state.watchedOems)) state.watchedOems = [];
@@ -1055,7 +1108,11 @@
       saveState(); renderMain();
     }
 
-    function allTenders() { return [...(state.userTenders || []), ...OPEN_TENDERS]; }
+    function allTenders() {
+      const list = [...(state.userTenders || []), ...OPEN_TENDERS];
+      refreshTenderCountdowns(list);
+      return list;
+    }
     function allBidders() { return [...(state.userBidders || []), ...REAL_BIDDERS]; }
 
     function getWf(t) {
@@ -1092,13 +1149,20 @@
       root.appendChild(el);
       setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.18s ease'; setTimeout(() => el.remove(), 190); }, 3400);
     };
+    let _lastFocusModal = null;
+    let _lastFocusDrawer = null;
     const openModal = (title, body, footer = '') => {
+      _lastFocusModal = document.activeElement || null;
       document.getElementById('modal-title').textContent = title;
       document.getElementById('modal-body').innerHTML = body;
       document.getElementById('modal-footer').innerHTML = footer || `<button onclick="closeModal()" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Close</button>`;
       document.getElementById('modal-root').classList.remove('hidden');
     };
-    const closeModal = () => document.getElementById('modal-root').classList.add('hidden');
+    const closeModal = () => {
+      document.getElementById('modal-root').classList.add('hidden');
+      try { if (_lastFocusModal && typeof _lastFocusModal.focus === 'function') _lastFocusModal.focus(); } catch (e) {}
+      _lastFocusModal = null;
+    };
 
     function applyPrefs() {
       const isDark = state.theme === 'dark';
@@ -1128,6 +1192,7 @@
     function openDrawer(kicker, title, body, footer = '') {
       const root = document.getElementById('drawer-root');
       if (!root) return;
+      _lastFocusDrawer = document.activeElement || null;
       document.getElementById('drawer-kicker').textContent = kicker;
       document.getElementById('drawer-title').textContent = title;
       document.getElementById('drawer-body').innerHTML = body;
@@ -1137,6 +1202,8 @@
     function closeDrawer() {
       const root = document.getElementById('drawer-root');
       if (root) root.classList.add('hidden');
+      try { if (_lastFocusDrawer && typeof _lastFocusDrawer.focus === 'function') _lastFocusDrawer.focus(); } catch (e) {}
+      _lastFocusDrawer = null;
     }
 
     function openOemDrawer(id) {
@@ -1247,7 +1314,7 @@
       const body = `
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="px-2 py-0.5 rounded font-semibold ${statusCls}">${statusLabel}</span>
-          <span class="px-2 py-0.5 rounded font-semibold ${t.daysLeft <= 4 ? 'soft-badge-error' : 'soft-badge-warning'}">${t.closingDate ? 'Closes ' + esc(t.closingDate) : t.daysLeft + 'd left'}</span>
+          <span class="px-2 py-0.5 rounded font-semibold ${t.daysLeft <= 4 ? 'soft-badge-error' : 'soft-badge-warning'}">${t.daysLeft < 0 ? 'Closed ' + esc(t.closingDate || '') : t.daysLeft === 0 ? 'Closes Today' : (t.closingDate ? 'Closes ' + esc(t.closingDate) + ' (' + t.daysLeft + 'd)' : fmtDaysLeft(t.daysLeft) + ' left')}</span>
           <span class="px-2 py-0.5 rounded border border-[var(--border)] surface-subtle font-medium">${esc(t.category)}</span>
           <span class="px-2 py-0.5 rounded border border-[var(--border)] surface-subtle font-medium">${esc(t.region)}</span>
         </div>
@@ -1382,7 +1449,7 @@
         ['Qty', t => t.qty != null ? String(t.qty) : 'Verify PDF'],
         ['Disclosed Value', t => `<strong class="tabular">${esc(t.valueLabel)}</strong>`],
         ['EMD Rule', t => { const free = t.emdLakhs === 0 || t.msmeEmdExempt; return `<span class="px-1.5 py-0.5 rounded font-semibold ${free ? 'soft-badge-success' : 'soft-badge-warning'}">${esc(t.emdLabel)}</span>`; }],
-        ['Closing Date', t => `<span class="tabular font-semibold ${t.daysLeft <= 4 ? 'text-[var(--error)]' : 'text-[var(--warning)]'}">${esc(t.closingDate || 'Verify PDF')} (${t.daysLeft}d)</span>`],
+        ['Closing Date', t => `<span class="tabular font-semibold ${t.daysLeft <= 4 ? 'text-[var(--error)]' : 'text-[var(--warning)]'}">${esc(t.closingDate || 'Verify PDF')} (${fmtDaysLeft(t.daysLeft)})</span>`],
         ['Priority Score', t => `<strong class="text-[var(--primary)] tabular">${computeBidScore(t).score} / 100</strong>`],
         ['Zero-DQ Status', t => { const a = runAudit(t, getWf(t)); const pass = a.checks.filter(c => c.status === 'PASS').length; return `<span class="px-1.5 py-0.5 rounded font-semibold ${a.canSubmit ? 'soft-badge-success' : a.allPassing ? 'soft-badge-warning' : 'soft-badge-error'}">${pass}/${a.checks.length} PASS</span>`; }],
         ['Compliance Note', t => `<span class="text-[11px] leading-snug block">${esc(t.riskNote)}</span>`],
@@ -1589,7 +1656,7 @@
       document.getElementById('page-subtitle').textContent = m.sub;
       const mTitle = document.getElementById('mobile-page-title');
       if (mTitle) mTitle.textContent = m.title;
-      const urgentCnt = allTenders().filter(t => t.closingDate && t.daysLeft <= 4).length;
+      const urgentCnt = allTenders().filter(t => t.closingDate && t.daysLeft >= 0 && t.daysLeft <= 4).length;
       const shortIcons = { overview: '⌘', warroom: '▦', bids: '◎', priority: '▲', pricing: '₹', deadlines: '◷', studio: '✓', certs: '⛨', rivals: '⚔' };
       document.getElementById('desktop-nav').innerHTML = NAV.map((n, idx) => {
         const badge = n.id === 'bids' ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-success tabular">${allTenders().length}</span>`
@@ -1611,10 +1678,7 @@
     // =========================================================================
     function exportWorkspaceBackup() {
       const payload = { app: 'TenderOS-YURAPC', schemaVersion: '3.0', exportedAt: new Date().toISOString(), state };
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
-      a.download = `YURAPC_TenderOS_Backup_${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
+      downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), `YURAPC_TenderOS_Backup_${todayISO()}.json`);
       toast('Exported full TenderOS JSON backup', 'success');
     }
     function openRestoreBackupModal() {
@@ -1689,11 +1753,8 @@
         const stLabel = (WAR_STAGES.find(s => s.id === e.stage) || WAR_STAGES[0]).label;
         rows.push([t.bidNo, stLabel, e.owner, t.buyer, t.category, t.closingDate || 'Verify PDF', t.daysLeft, t.valueLabel, t.emdLabel, wf.unitPrice || '', a.canSubmit ? 'CLEARED' : a.allPassing ? 'RECHECK' : `BLOCKED (${a.failed})`]);
       });
-      const csv = rows.map(r => r.map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-      const aEl = document.createElement('a');
-      aEl.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-      aEl.download = 'YURAPC_Bid_WarRoom_2026-12-29.csv';
-      aEl.click();
+      const csv = rows.map(r => r.map(safeCsvCell).join(',')).join('\n');
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `YURAPC_Bid_WarRoom_${todayISO()}.csv`);
       toast('Exported War-Room Pipeline CSV', 'success');
     }
 
@@ -1704,7 +1765,7 @@
       const list = all.filter(t => {
         const e = getWarEntry(t);
         if (ownFlt !== 'ALL' && e.owner !== ownFlt) return false;
-        if (urgOnly && !(t.closingDate && t.daysLeft <= 4)) return false;
+        if (urgOnly && !(t.closingDate && t.daysLeft >= 0 && t.daysLeft <= 4)) return false;
         return true;
       });
       const stageCounts = Object.fromEntries(WAR_STAGES.map(s => [s.id, all.filter(t => getWarEntry(t).stage === s.id).length]));
@@ -1761,7 +1822,7 @@
                         <article class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] card-interactive space-y-2">
                           <div class="flex items-center justify-between gap-1.5">
                             <span class="font-mono font-bold text-[11px] inline-flex items-center gap-1">${esc(t.bidNo.split('/').pop())} <button onclick="copyBidNo('${esc(t.bidNo)}')" class="text-[var(--muted-foreground)] hover:text-[var(--primary)]" title="Copy full Bid No">⧉</button></span>
-                            <span class="px-1.5 py-0.5 rounded font-semibold tabular text-[10px] ${t.daysLeft <= 4 ? 'soft-badge-error' : 'soft-badge-warning'}">${t.closingDate ? esc(t.closingDate.slice(5)) : `${t.daysLeft}d`}</span>
+                            <span class="px-1.5 py-0.5 rounded font-semibold tabular text-[10px] ${t.daysLeft <= 4 ? 'soft-badge-error' : 'soft-badge-warning'}">${t.daysLeft < 0 ? 'Closed' : t.daysLeft === 0 ? 'Today' : (t.closingDate ? esc(t.closingDate.slice(5)) : fmtDaysLeft(t.daysLeft))}</span>
                           </div>
                           <div class="font-medium text-[var(--foreground)] leading-snug line-clamp-2">${esc(t.buyer)}</div>
                           <div class="flex flex-wrap items-center gap-1">
@@ -2112,11 +2173,8 @@
       const othCnt = rows.length - wonCnt - dqCnt;
       const winPct = rows.length ? Math.round((wonCnt / rows.length) * 100) : 0;
       const logs = state.weeklyLogs || [];
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Weekly Bid Performance Report — ${esc(periodLabel)}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.45;}h1{margin:0 0 4px;}h2{margin:20px 0 8px;border-bottom:2px solid #2670e1;padding-bottom:4px;font-size:15px;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:6px;}th,td{padding:7px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;font-size:10px;text-transform:uppercase;}.kpis{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0;}.kpi{border:1px solid #dfe4ea;border-radius:8px;padding:10px 14px;min-width:130px;font-size:12px;}.kpi strong{display:block;font-size:20px;color:#0e1f32;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Weekly Bid Performance Report</h1><p style="color:#626b7c;font-size:12px;">Period: <strong>${esc(periodLabel)}</strong> · Generated 29 Dec 2026 · Real Public GeM Outcomes + Team Logs</p><div class="kpis"><div class="kpi">Tracked Outcomes<strong>${rows.length}</strong></div><div class="kpi">Won (L1)<strong>${wonCnt} (${winPct}%)</strong></div><div class="kpi">Lost · Tech-DQ<strong>${dqCnt}</strong></div><div class="kpi">Competed / Other<strong>${othCnt}</strong></div></div>${logs.length?`<h2>Team Weekly Submission Log (${logs.length})</h2><table><thead><tr><th>Week</th><th>Submitted</th><th>Won</th><th>Lost (Price)</th><th>Lost (DQ)</th><th>Reason</th><th>Next-Week Plan</th></tr></thead><tbody>${logs.map(l=>`<tr><td><strong>${esc(l.label)}</strong></td><td>${l.submitted}</td><td>${l.won}</td><td>${l.lostPrice}</td><td>${l.lostDq}</td><td>${esc(l.reason)}</td><td>${esc(l.plan)}</td></tr>`).join('')}</tbody></table>`:''}<h2>Public GeM Bid-by-Bid Breakdown &amp; Betterment Plan (${rows.length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>Outcome</th><th>Clear Reason &amp; Explanation</th><th>Suggestion to Better</th></tr></thead><tbody>${rows.map(r=>{const ex=explainResultOutcome(r); return `<tr><td><strong>${esc(r.bidNo)}</strong><br/><span style="color:#626b7c;">${esc(r.date)}</span></td><td>${esc(r.buyer)}</td><td><strong>${esc(ex.badge)}</strong></td><td>${esc(ex.reason)}</td><td>${esc(ex.betterment)}</td></tr>`;}).join('')}</tbody></table></body></html>`;
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
-      a.download = `YURAPC_Weekly_Report_${period}.html`;
-      a.click();
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Weekly Bid Performance Report — ${esc(periodLabel)}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.45;}h1{margin:0 0 4px;}h2{margin:20px 0 8px;border-bottom:2px solid #2670e1;padding-bottom:4px;font-size:15px;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:6px;}th,td{padding:7px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;font-size:10px;text-transform:uppercase;}.kpis{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0;}.kpi{border:1px solid #dfe4ea;border-radius:8px;padding:10px 14px;min-width:130px;font-size:12px;}.kpi strong{display:block;font-size:20px;color:#0e1f32;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Weekly Bid Performance Report</h1><p style="color:#626b7c;font-size:12px;">Period: <strong>${esc(periodLabel)}</strong> · Generated ${esc(todayISO())} · Real Public GeM Outcomes + Team Logs</p><div class="kpis"><div class="kpi">Tracked Outcomes<strong>${rows.length}</strong></div><div class="kpi">Won (L1)<strong>${wonCnt} (${winPct}%)</strong></div><div class="kpi">Lost · Tech-DQ<strong>${dqCnt}</strong></div><div class="kpi">Competed / Other<strong>${othCnt}</strong></div></div>${logs.length?`<h2>Team Weekly Submission Log (${logs.length})</h2><table><thead><tr><th>Week</th><th>Submitted</th><th>Won</th><th>Lost (Price)</th><th>Lost (DQ)</th><th>Reason</th><th>Next-Week Plan</th></tr></thead><tbody>${logs.map(l=>`<tr><td><strong>${esc(l.label)}</strong></td><td>${l.submitted}</td><td>${l.won}</td><td>${l.lostPrice}</td><td>${l.lostDq}</td><td>${esc(l.reason)}</td><td>${esc(l.plan)}</td></tr>`).join('')}</tbody></table>`:''}<h2>Public GeM Bid-by-Bid Breakdown &amp; Betterment Plan (${rows.length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>Outcome</th><th>Clear Reason &amp; Explanation</th><th>Suggestion to Better</th></tr></thead><tbody>${rows.map(r=>{const ex=explainResultOutcome(r); return `<tr><td><strong>${esc(r.bidNo)}</strong><br/><span style="color:#626b7c;">${esc(r.date)}</span></td><td>${esc(r.buyer)}</td><td><strong>${esc(ex.badge)}</strong></td><td>${esc(ex.reason)}</td><td>${esc(ex.betterment)}</td></tr>`;}).join('')}</tbody></table></body></html>`;
+      downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `YURAPC_Weekly_Report_${period}_${todayISO()}.html`);
       toast(`Downloaded Weekly Report HTML (${periodLabel})`, 'success');
     }
 
@@ -2264,12 +2322,12 @@
       const dqCountOv = REAL_GEM_RESULTS.filter(r => /DISQUALIFIED|DQ/i.test(r.outcome || '')).length;
       return `
         <div class="space-y-5 fade-in">
-          <!-- Hero Banner (v3.3) -->
+          <!-- Hero Banner (v3.4) -->
           <div class="executive-hero rounded-2xl p-5 sm:p-6 space-y-5">
             <div class="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
               <div class="space-y-2 max-w-3xl">
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span class="px-2.5 py-0.5 rounded-full badge-gold font-bold tracking-wide">TENDEROS v3.3</span>
+                  <span class="px-2.5 py-0.5 rounded-full badge-gold font-bold tracking-wide">TENDEROS v3.4</span>
                 </div>
                 <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">YURATECH GLOBAL (<span style="color:#60a5fa;">YURA</span><span style="color:#f4b400;">PC</span>®) — Autonomous Bid Operating System</h2>
               </div>
@@ -2468,7 +2526,7 @@
                 <div class="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] card-interactive space-y-2 text-xs">
                   <div class="flex items-center justify-between gap-2">
                     <span class="font-mono font-semibold text-[var(--foreground)]">${esc(t.bidNo)}</span>
-                    <span class="px-1.5 py-0.5 rounded font-semibold tabular ${t.daysLeft <= 4 ? 'soft-badge-error' : 'soft-badge-warning'}">${t.closingDate ? esc(t.closingDate) : `${t.daysLeft}d`}</span>
+                    <span class="px-1.5 py-0.5 rounded font-semibold tabular ${t.daysLeft <= 4 ? 'soft-badge-error' : 'soft-badge-warning'}">${t.daysLeft < 0 ? 'Closed · ' + esc(t.closingDate || '') : t.daysLeft === 0 ? 'Today' : (t.closingDate ? esc(t.closingDate) : fmtDaysLeft(t.daysLeft))}</span>
                   </div>
                   <div class="font-semibold text-[var(--foreground)] leading-snug">${esc(t.title)}</div>
                   <div class="text-[var(--muted-foreground)]">${esc(t.buyer)}</div>
@@ -2604,7 +2662,7 @@
                         <div class="lg:text-right space-y-0.5">
                           <div class="text-sm font-semibold text-[var(--foreground)]">${esc(t.valueLabel)}</div>
                           <div class="text-[var(--muted-foreground)]">EMD: ${esc(t.emdLabel)}</div>
-                          <div class="font-semibold ${t.daysLeft <= 6 ? 'text-[var(--error)]' : 'text-[var(--warning)]'}">${t.closingDate ? `Closes ${esc(t.closingDate)}` : 'Verify Closing Date'}</div>
+                          <div class="font-semibold ${t.daysLeft <= 6 ? 'text-[var(--error)]' : 'text-[var(--warning)]'}">${t.daysLeft < 0 ? `Closed ${esc(t.closingDate || '')}` : t.daysLeft === 0 ? 'Closes Today' : (t.closingDate ? `Closes ${esc(t.closingDate)} (${t.daysLeft}d)` : 'Verify Closing Date')}</div>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
                           <button onclick="openBidDrawer('${t.id}')" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)] whitespace-nowrap">Quick View</button>
@@ -2710,7 +2768,7 @@
       const lines = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//YURAPC TenderOS//GeM Deadlines v3.3//EN',
+        'PRODID:-//YURAPC TenderOS//GeM Deadlines v3.4//EN',
         'CALSCALE:GREGORIAN',
         'X-WR-CALNAME:YURAPC Real GeM Bid Deadlines (Jan 2027)'
       ];
@@ -2738,10 +2796,7 @@
 
     function exportDeadlinesICS() {
       const ics = buildDeadlinesICS();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
-      a.download = 'YURAPC_GeM_Deadlines_Jan2027.ics';
-      a.click();
+      downloadBlob(new Blob([ics], { type: 'text/calendar;charset=utf-8' }), `YURAPC_GeM_Deadlines_${todayISO()}.ics`);
       toast('Exported real GeM deadlines (.ics calendar with 24h Zero-DQ alerts)', 'success');
     }
 
@@ -2794,7 +2849,7 @@
       const nonExemptINR = Math.round(nonExempt.reduce((s, t) => s + t.emdLakhs, 0) * 100000);
       const exemptINR = Math.round(exempt.reduce((s, t) => s + t.emdLakhs, 0) * 100000);
       const disclosedValCr = tenders.filter(t => t.valueCr != null).reduce((s, t) => s + t.valueCr, 0);
-      const urgentBids = tenders.filter(t => t.closingDate && t.daysLeft <= 4);
+      const urgentBids = tenders.filter(t => t.closingDate && t.daysLeft >= 0 && t.daysLeft <= 4);
 
       const groups = new Map();
       [...tenders]
@@ -3121,11 +3176,8 @@
         const st = getVaultStatus(c);
         rows.push([c.code, c.name, c.siteStatus, e.certNo || '', e.expiresOn || '', st.label, c.action]);
       });
-      const csv = rows.map(r => r.map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-      a.download = 'YURAPC_Cert_Vault_2026-12-29.csv';
-      a.click();
+      const csv = rows.map(r => r.map(safeCsvCell).join(',')).join('\n');
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `YURAPC_Cert_Vault_${todayISO()}.csv`);
       toast('Exported Cert Vault CSV', 'success');
     }
 
@@ -3214,7 +3266,7 @@
       openModal('Log Rival / OEM Move (Saved Locally)', `
         <div class="space-y-3 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <label class="block"><span class="font-medium text-[var(--muted-foreground)]">Date</span><input id="mv-date" type="date" value="2026-12-29" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus"/></label>
+            <label class="block"><span class="font-medium text-[var(--muted-foreground)]">Date</span><input id="mv-date" type="date" value="${todayISO()}" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus"/></label>
             <label class="block"><span class="font-medium text-[var(--muted-foreground)]">Move Type</span><select id="mv-type" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus">
               ${['GeM Award','Active Bidding','Price Drop','Tech-DQ','Plant / PLI','Expansion','Product / Brand','Cert / MII','Brand / IP'].map(t => `<option>${t}</option>`).join('')}
             </select></label>
@@ -3232,7 +3284,7 @@
     }
 
     function saveUserMove() {
-      const date = (document.getElementById('mv-date')?.value || '2026-12-29').trim();
+      const date = (document.getElementById('mv-date')?.value || todayISO()).trim();
       const moveType = document.getElementById('mv-type')?.value || 'Active Bidding';
       const rawEnt = document.getElementById('mv-entity')?.value || 'Other';
       const custom = (document.getElementById('mv-custom')?.value || '').trim();
@@ -3265,18 +3317,14 @@
     }
 
     function exportOemMovesCSV() {
-      const csvCell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const rows = [
         ['Type', 'Brand', 'Legal Entity', 'HQ / Plant', 'CIN / LLPIN', 'Threat', 'GeM Bids', 'GeM Wins', 'Win %', 'Won Value', 'Orders', 'Sellers', 'Top Buyer', 'Flagship Models', 'Latest Move', 'Source URL'],
         ...OEM_PROFILES.map(o => [o.type, o.brand, o.legal, o.hq, o.cin, o.threat, o.gemBids ?? 'N/A', o.gemWins ?? 'N/A', o.gemWinPct ?? 'N/A', o.gemWonValue, o.gemOrders, o.sellers ?? 'N/A', o.topBuyer, o.models.join('; '), o.latestMove, o.sourceUrl])
       ];
       rows.push([], ['DATE', 'ENTITY', 'ENTITY TYPE', 'MOVE TYPE', 'SUMMARY', 'SOURCE URL']);
       allMoves().forEach(m => rows.push([m.date, m.entity, m.entityType, m.moveType, m.summary, m.sourceUrl]));
-      const csv = rows.map(r => r.map(csvCell).join(',')).join('\n');
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-      a.download = 'YURAPC_Global_Local_OEM_Rival_Report_2026-12-29.csv';
-      a.click();
+      const csv = rows.map(r => r.map(safeCsvCell).join(',')).join('\n');
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `YURAPC_Global_Local_OEM_Rival_Report_${todayISO()}.csv`);
       toast('Exported Global + Local OEM & Moves CSV', 'success');
     }
 
@@ -3385,11 +3433,8 @@
         const g = parseGapPct(b);
         rows.push([b.name, (b.brands || []).join(' / '), classifyBidderModel(b).label, b.lastBidNo, b.lastStatus, b.quote, g != null ? g.toFixed(2) : '', b.bidsFaced, getRivalCounterPlay(b, g)]);
       });
-      const csv = rows.map(r => r.map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-      a.download = 'YURAPC_Rival_Quoted_Prices_2026-12-29.csv';
-      a.click();
+      const csv = rows.map(r => r.map(safeCsvCell).join(',')).join('\n');
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `YURAPC_Rival_Quoted_Prices_${todayISO()}.csv`);
       toast('Exported Rival Quoted Prices CSV', 'success');
     }
 
@@ -3403,7 +3448,7 @@
       const medGap = sortedSpreads.length ? sortedSpreads[Math.floor(sortedSpreads.length / 2)] : 0;
       const quotedBidders = allBidders().filter(b => b.quote && /₹/.test(b.quote));
       const rowOem = o => `<tr><td><strong>${esc(o.brand)}</strong>${watchedIds.includes(o.id)?' ★':''}</td><td>${esc(getOemBusinessModel(o).archetype)}</td><td>${o.gemBids!=null?o.gemBids.toLocaleString('en-IN'):'Verify'}</td><td>${o.gemWinPct!=null?o.gemWinPct+'%':'—'}</td><td>${esc(o.gemWonValue)}</td><td>${esc(o.threat)}</td><td>${esc(getOemBusinessModel(o).counter)}</td></tr>`;
-      return `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Rival Quoted-Price & Business Playbook — 29 Dec 2026</title><style>
+      return `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Rival Quoted-Price & Business Playbook — ${esc(todayISO())}</title><style>
         body{font-family:Inter,system-ui,sans-serif;padding:30px;color:#161e2d;line-height:1.45;}
         h1{margin:0 0 6px;font-size:22px;} h2{margin:22px 0 8px;font-size:15px;border-bottom:2px solid #2670e1;padding-bottom:4px;}
         .meta{font-size:12px;color:#4f5761;margin-bottom:14px;}
@@ -3414,8 +3459,8 @@
         th,td{padding:6px 7px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}
         th{background:#f5f6f7;text-transform:uppercase;font-size:9.5px;letter-spacing:.03em;}
       </style></head><body>
-        <h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Rival Quoted-Price &amp; Business Playbook (v3.3)</h1>
-        <div class="meta">YURATECH GLOBAL PRIVATE LIMITED (CIN ${esc(VERIFIED_COMPANY.cin)}) · Generated 29 Dec 2026</div>
+        <h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Rival Quoted-Price &amp; Business Playbook (v3.4)</h1>
+        <div class="meta">YURATECH GLOBAL PRIVATE LIMITED (CIN ${esc(VERIFIED_COMPANY.cin)}) · Generated ${esc(todayISO())}</div>
         <div class="kpis">
           <div class="kpi">Quoted Rivals<strong>${quotedBidders.length}</strong>Real ₹ Quotes Logged</div>
           <div class="kpi">Tightest L2 Threat<strong>+0.8%</strong>LAYA TECH / VOLTRIQ</div>
@@ -3438,10 +3483,7 @@
 
     function exportRivalDigestHTML() {
       const html = buildRivalDigestHTML();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
-      a.download = 'YURAPC_Rival_Price_Playbook_2026-12-29.html';
-      a.click();
+      downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `YURAPC_Rival_Price_Playbook_${todayISO()}.html`);
       toast('Downloaded Rival Price & Business Playbook HTML', 'success');
     }
 
@@ -4015,15 +4057,12 @@
           <textarea id="json-feed-in" class="w-full h-36 p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono ring-focus" placeholder='{"live_tenders":[...]}'></textarea>
         </div>`,
         `<button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs">Cancel</button>
-         <button onclick="try{const d=JSON.parse(document.getElementById('json-feed-in').value); const added=mergeFeed(d); closeModal(); renderAll(); toast('Imported '+added+' live bid(s)','success');}catch(e){toast('Invalid JSON','warning');}" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Import</button>`);
+         <button onclick="try{const d=JSON.parse(document.getElementById('json-feed-in').value); const added=mergeFeed(d); closeModal(); renderAll(); toast(added > 0 ? 'Imported '+added+' new record(s) into TenderOS' : 'No new records found (already present)','info');}catch(e){toast('Invalid JSON','warning');}" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Import</button>`);
     }
 
     function exportBiddersCSV() {
-      const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const rows = [['Name', 'Tags', 'Brands', 'Bids Faced', 'Last Bid', 'Outcome', 'Quote/Gap', 'Note'], ...allBidders().map(b => [b.name, (b.tags||[]).join('; '), b.brands.join('; '), b.bidsFaced, b.lastBidNo, b.lastStatus, b.quote, b.note])];
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' }));
-      a.download = 'YURAPC_Real_Participating_Bidders.csv'; a.click();
+      downloadBlob(new Blob([rows.map(r => r.map(safeCsvCell).join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' }), `YURAPC_Real_Participating_Bidders_${todayISO()}.csv`);
       toast('Exported verified bidders CSV', 'success');
     }
 
@@ -4031,9 +4070,7 @@
       const t = allTenders().find(x => x.id === tid); if (!t) return;
       const wf = getWf(t); const a = runAudit(t, wf);
       const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Zero-DQ Audit — ${esc(t.bidNo)}</title><style>body{font-family:Inter,sans-serif;padding:30px;color:#161e2d;}table{width:100%;border-collapse:collapse;font-size:12px;}th,td{padding:8px;border-bottom:1px solid #e2e4e8;text-align:left;}</style></head><body><h1 style="margin:0;">YURAPC® Zero-DQ Audit — ${esc(t.bidNo)}</h1><p>${esc(t.buyer)} · Token: <strong>${esc(a.token)}</strong> · Status: <strong>${a.canSubmit?'CLEARED':a.allPassing?'RE-CHECK NEEDED':'BLOCKED'}</strong></p><table><thead><tr><th>Category</th><th>Check</th><th>Status</th><th>Detail</th></tr></thead><tbody>${a.checks.map(c=>`<tr><td>${esc(c.cat)}</td><td>${esc(c.label)}</td><td><strong>${c.status}</strong></td><td>${esc(c.detail)}</td></tr>`).join('')}</tbody></table></body></html>`;
-      const aEl = document.createElement('a');
-      aEl.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-      aEl.download = `YURAPC_ZeroDQ_${t.bidNo.replace(/[^a-zA-Z0-9]+/g,'_')}.html`; aEl.click();
+      downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `YURAPC_ZeroDQ_${t.bidNo.replace(/[^a-zA-Z0-9]+/g,'_')}_${todayISO()}.html`);
       toast('Downloaded Zero-DQ Audit HTML', 'success');
     }
 
@@ -4041,11 +4078,9 @@
       const oems = OEM_PROFILES;
       const gCnt = oems.filter(o => o.type === 'Global Brand').length;
       const lCnt = oems.filter(o => o.type === 'Indian Local OEM').length;
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Board Brief (v3.3) — 29 Dec 2026</title><style>body{font-family:Inter,sans-serif;padding:32px;color:#161e2d;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:12px;}th,td{padding:7px;border-bottom:1px solid #e2e4e8;text-align:left;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Executive Bid Brief (v3.3)</h1><p>13,102 Bids · 1,550 Wins (₹95 Cr) · 2,539 Under Evaluation · ${allTenders().length} Open GeM Bids (Jan 2027) · ${oems.length} OEM Profiles (${gCnt} Global + ${lCnt} Indian Local) · ${allMoves().length} Tracked Moves · ${allBidders().length} Participating Bidders · ${REAL_GEM_RESULTS.length} Verified Bid Results · ${REAL_SPREADS.length} Verified L1→L2 Spreads</p><h2>Open GeM Bids (${allTenders().length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>Closes</th><th>Value</th><th>EMD</th></tr></thead><tbody>${allTenders().map(t=>`<tr><td>${esc(t.bidNo)}</td><td>${esc(t.buyer)}</td><td>${esc(t.closingDate||'Verify PDF')}</td><td>${esc(t.valueLabel)}</td><td>${esc(t.emdLabel)}</td></tr>`).join('')}</tbody></table><h2>Global Brands &amp; Indian Local OEMs (${oems.length})</h2><table><thead><tr><th>Brand</th><th>Type</th><th>Threat</th><th>GeM Bids</th><th>Win %</th><th>Latest Move</th></tr></thead><tbody>${oems.map(o=>`<tr><td>${esc(o.brand)}</td><td>${esc(o.type)}</td><td>${esc(o.threat)}</td><td>${o.gemBids!=null?o.gemBids.toLocaleString('en-IN'):'Verify'}</td><td>${o.gemWinPct!=null?o.gemWinPct+'%':'Verify'}</td><td>${esc(o.latestDate)} — ${esc(o.latestMove)}</td></tr>`).join('')}</tbody></table><h2>Verified L1 → L2 Winning Spreads (${REAL_SPREADS.length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>YURATECH L1</th><th>Runner-Up (L2)</th><th>Gap vs L1</th></tr></thead><tbody>${REAL_SPREADS.map(s=>`<tr><td>${esc(s.bidNo)}</td><td>${esc(s.buyer)}</td><td>${esc(s.yuraQuote)}</td><td>${esc(s.l2Bidder)} (${esc(s.l2Quote)})</td><td>+${s.pct.toFixed(2)}%</td></tr>`).join('')}</tbody></table><h2>Actual Participating Bidders (${allBidders().length})</h2><table><thead><tr><th>Bidder</th><th>Brands</th><th>Outcome</th><th>Quote</th></tr></thead><tbody>${allBidders().map(b=>`<tr><td>${esc(b.name)}</td><td>${esc(b.brands.join(', '))}</td><td>${esc(b.lastStatus)}</td><td>${esc(b.quote)}</td></tr>`).join('')}</tbody></table></body></html>`;
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-      a.download = 'YURAPC_Board_Brief_2026-12-29.html'; a.click();
-      toast('Downloaded Board Brief (v3.3)', 'success');
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Board Brief (v3.4) — ${esc(todayISO())}</title><style>body{font-family:Inter,sans-serif;padding:32px;color:#161e2d;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:12px;}th,td{padding:7px;border-bottom:1px solid #e2e4e8;text-align:left;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Executive Bid Brief (v3.4)</h1><p>13,102 Bids · 1,550 Wins (₹95 Cr) · 2,539 Under Evaluation · ${allTenders().length} Open GeM Bids (Jan 2027) · ${oems.length} OEM Profiles (${gCnt} Global + ${lCnt} Indian Local) · ${allMoves().length} Tracked Moves · ${allBidders().length} Participating Bidders · ${REAL_GEM_RESULTS.length} Verified Bid Results · ${REAL_SPREADS.length} Verified L1→L2 Spreads</p><h2>Open GeM Bids (${allTenders().length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>Closes</th><th>Value</th><th>EMD</th></tr></thead><tbody>${allTenders().map(t=>`<tr><td>${esc(t.bidNo)}</td><td>${esc(t.buyer)}</td><td>${esc(t.closingDate||'Verify PDF')}</td><td>${esc(t.valueLabel)}</td><td>${esc(t.emdLabel)}</td></tr>`).join('')}</tbody></table><h2>Global Brands &amp; Indian Local OEMs (${oems.length})</h2><table><thead><tr><th>Brand</th><th>Type</th><th>Threat</th><th>GeM Bids</th><th>Win %</th><th>Latest Move</th></tr></thead><tbody>${oems.map(o=>`<tr><td>${esc(o.brand)}</td><td>${esc(o.type)}</td><td>${esc(o.threat)}</td><td>${o.gemBids!=null?o.gemBids.toLocaleString('en-IN'):'Verify'}</td><td>${o.gemWinPct!=null?o.gemWinPct+'%':'Verify'}</td><td>${esc(o.latestDate)} — ${esc(o.latestMove)}</td></tr>`).join('')}</tbody></table><h2>Verified L1 → L2 Winning Spreads (${REAL_SPREADS.length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>YURATECH L1</th><th>Runner-Up (L2)</th><th>Gap vs L1</th></tr></thead><tbody>${REAL_SPREADS.map(s=>`<tr><td>${esc(s.bidNo)}</td><td>${esc(s.buyer)}</td><td>${esc(s.yuraQuote)}</td><td>${esc(s.l2Bidder)} (${esc(s.l2Quote)})</td><td>+${s.pct.toFixed(2)}%</td></tr>`).join('')}</tbody></table><h2>Actual Participating Bidders (${allBidders().length})</h2><table><thead><tr><th>Bidder</th><th>Brands</th><th>Outcome</th><th>Quote</th></tr></thead><tbody>${allBidders().map(b=>`<tr><td>${esc(b.name)}</td><td>${esc(b.brands.join(', '))}</td><td>${esc(b.lastStatus)}</td><td>${esc(b.quote)}</td></tr>`).join('')}</tbody></table></body></html>`;
+      downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `YURAPC_Board_Brief_${todayISO()}.html`);
+      toast('Downloaded Board Brief (v3.4)', 'success');
     }
 
     function renderCmdResults(rawQ = '') {
@@ -4062,7 +4097,7 @@
         { label: 'Export Cert Vault CSV', hint: `${REAL_CERTS.length} published yurapc.com certs`, run: 'closeModal(); exportCertsCSV();' },
         { label: 'Export Deadlines Calendar (.ics)', hint: 'RFC-5545 + 24h Zero-DQ alerts', run: 'closeModal(); exportDeadlinesICS();' },
         { label: 'Export Rival Price & Playbook HTML', hint: `${OEM_PROFILES.length} OEMs, ${allMoves().length} moves & quotes`, run: 'closeModal(); exportRivalDigestHTML();' },
-        { label: 'Export Board Brief HTML (v3.3)', hint: 'Executive summary', run: 'closeModal(); exportRealReportHTML();' },
+        { label: 'Export Board Brief HTML (v3.4)', hint: 'Executive summary', run: 'closeModal(); exportRealReportHTML();' },
         { label: 'Export Workspace Backup (JSON)', hint: 'Save vault, war-room & BOMs', run: 'closeModal(); exportWorkspaceBackup();' },
         { label: 'Restore Workspace Backup (JSON)', hint: 'Import saved state', run: 'closeModal(); openRestoreBackupModal();' },
         { label: '+ Log Rival / OEM Move', hint: 'Saved locally', run: 'closeModal(); openLogMoveModal();' },
@@ -4121,15 +4156,54 @@
       const el = document.getElementById('sidebar-feed-status');
       if (el) el.textContent = text;
     }
-    function mergeFeed(data) {
-      let added = 0;
-      if (Array.isArray(data?.live_tenders)) {
+    function mergeFeedDetailed(data) {
+      const counts = { tenders: 0, oems: 0, moves: 0, spreads: 0 };
+      if (!data || typeof data !== 'object') return { ...counts, total: 0 };
+      if (Array.isArray(data.live_tenders)) {
         data.live_tenders.forEach(t => {
           if (!t?.bidNo || OPEN_TENDERS.some(x => x.bidNo === t.bidNo)) return;
-          OPEN_TENDERS.unshift(t); added++;
+          OPEN_TENDERS.unshift(t);
+          counts.tenders++;
+        });
+        refreshTenderCountdowns(OPEN_TENDERS);
+      }
+      if (Array.isArray(data.oem_profiles)) {
+        data.oem_profiles.forEach(o => {
+          if (!o?.id || OEM_PROFILES.some(x => x.id === o.id)) return;
+          OEM_PROFILES.push(o);
+          counts.oems++;
         });
       }
-      return added;
+      if (Array.isArray(data.rival_moves)) {
+        data.rival_moves.forEach(m => {
+          if (!m?.id || REAL_RIVAL_MOVES.some(x => x.id === m.id)) return;
+          REAL_RIVAL_MOVES.unshift(m);
+          counts.moves++;
+        });
+      }
+      if (Array.isArray(data.verified_l1_l2_spreads)) {
+        data.verified_l1_l2_spreads.forEach(sp => {
+          if (!sp?.bidNo || REAL_SPREADS.some(x => x.bidNo === sp.bidNo)) return;
+          REAL_SPREADS.push({
+            bidNo: sp.bidNo,
+            buyer: sp.buyer || '',
+            yuraQuote: sp.yuraQuote || sp.yuratechQuote || '—',
+            l2Bidder: sp.l2Bidder || '—',
+            l2Quote: sp.l2Quote || '—',
+            pct: Number(sp.pct ?? sp.spreadPct ?? 0),
+            sourceUrl: sp.sourceUrl || ''
+          });
+          counts.spreads++;
+        });
+      }
+      const total = counts.tenders + counts.oems + counts.moves + counts.spreads;
+      if (data.generated_at) state.feedSyncedAt = data.generated_at;
+      else if (total > 0) state.feedSyncedAt = new Date().toISOString();
+      if (total > 0 || data.generated_at) saveState();
+      return { ...counts, total };
+    }
+    function mergeFeed(data) {
+      return mergeFeedDetailed(data).total;
     }
     async function syncLiveFeed() {
       try {
@@ -4139,11 +4213,12 @@
           return;
         }
         const data = await res.json();
-        const added = mergeFeed(data);
-        setFeedStatus(added > 0
-          ? `Synced +${added} new · ${allTenders().length} bids`
-          : `Up to date · ${allTenders().length} bids`);
-        if (added > 0) renderAll();
+        const c = mergeFeedDetailed(data);
+        const dateTag = data?.generated_at ? ` · ${String(data.generated_at).slice(5, 10)}` : '';
+        setFeedStatus(c.total > 0
+          ? `Synced +${c.total} new · ${allTenders().length} bids`
+          : `Up to date · ${allTenders().length} bids${dateTag}`);
+        if (c.total > 0) renderAll();
       } catch (e) {
         setFeedStatus(`Snapshot · ${allTenders().length} bids`);
       }

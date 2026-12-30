@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -190,7 +190,7 @@ def build_handler(service: TenderOSService):
 
 def main(host: str = "127.0.0.1", port: int = 8080) -> None:
     svc = TenderOSService()
-    server = HTTPServer((host, port), build_handler(svc))
+    server = ThreadingHTTPServer((host, port), build_handler(svc))
     print(f"TenderOS API listening on http://{host}:{port}")
     server.serve_forever()
 
