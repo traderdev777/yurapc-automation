@@ -1,7 +1,7 @@
 {
-  "schema_version": "3.1",
+  "schema_version": "3.2",
   "mode": "real_data_only",
-  "generated_at": "2026-12-30T06:22:00Z",
+  "generated_at": "2026-12-30T09:59:00Z",
   "sources": [
     "https://tenders.infralens.in/bidder/yuratech-global-pvt-ltd-598c7f3b",
     "https://tenders.infralens.in/gem/brand/yurapc-yuratech-global-private-limited",
@@ -841,12 +841,12 @@
     {
       "id": "real-8265801",
       "bidNo": "GEM/2026/B/8265801",
-      "title": "Tablet Computer (V2) — Indian Air Force",
-      "buyer": "Indian Air Force (Ministry of Defence)",
+      "title": "1 Unit: Tablet Computer (V2) (Android 16 / 14\"–14.9\" / 512GB+)",
+      "buyer": "Indian Air Force — Dept. of Military Affairs (Cachar, Assam)",
       "portal": "GeM",
       "category": "Tablets",
       "region": "Pan-India",
-      "qty": null,
+      "qty": 1,
       "valueCr": null,
       "valueLabel": "Verify PDF",
       "emdLakhs": null,
@@ -875,8 +875,8 @@
         "Lenovo",
         "Acer"
       ],
-      "pastAwardNote": "Real open GeM bid closing 8 Jan 2027, 09:00 AM IST.",
-      "riskNote": "Defence buyer — attach CA local-content cert verifying YT100 origin before submitting.",
+      "pastAwardNote": "Published 18 Dec 2026 · Closes 8 Jan 2027 (09:00 IST / portal 14:30 IST), opens 9 Jan 2027. Spec: Android 16 / 8-core 3.1GHz+ / 14\"–14.9\" / 512GB+ / 10000mAh+. ePBG: No · MSE/Startup Relax: Yes · MII Pref: Yes · RA: Yes · 45d delivery · Range ₹18,871–₹43,190.",
+      "riskNote": "Defence buyer — attach CA local-content cert verifying YT100 origin & check Android 16 spec compliance before submitting.",
       "dataSource": "live_verified",
       "sourceUrl": "https://the-dome.in/opportunities/tenders/gem_bid_10156350",
       "valueDisclosed": false
@@ -1429,6 +1429,93 @@
       "pastAwardNote": "Published 26 Dec 2026 · Closes 25 Jan 2027 (18:00 IST) · 2-Packet · Delivery 45d · Offer validity 30d · Total value-wise evaluation.",
       "riskNote": "Multi-item bundle with remote Bijapur delivery — verify Interactive Panel OEM MAF & state freight costs.",
       "sourceUrl": "https://tendersplus.com/chhattisgarh/higher-education-department/td-gem-888dcc29-c749-4887-b0a0-bfc7c8ff8fd3"
+    },
+    {
+      "id": "real-8424336",
+      "bidNo": "GEM/2026/B/8424336",
+      "title": "15 Units: Tablet Computer (V2) — Central Railway Stores",
+      "buyer": "Central Railway — Indian Railways (Bhusawal / Jalgaon, Maharashtra)",
+      "portal": "GeM",
+      "category": "Tablets",
+      "region": "West",
+      "qty": 15,
+      "valueCr": null,
+      "valueLabel": "Verify PDF",
+      "emdLakhs": 0,
+      "emdLabel": "Not Required (₹0)",
+      "closingDate": "2027-01-12",
+      "daysLeft": 13,
+      "skuId": "sku-yt100",
+      "minTurnoverCr": null,
+      "minLocalContentPct": 50,
+      "minCapacityUnits": 15,
+      "msmeEmdExempt": true,
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs",
+        "mii_class1"
+      ],
+      "preferredCerts": [
+        "rohs"
+      ],
+      "l1Low": null,
+      "l1High": null,
+      "strategicBase": 91,
+      "competitionCount": 5,
+      "competitors": [
+        "Samsung",
+        "Lenovo",
+        "Acer"
+      ],
+      "pastAwardNote": "Published 22 Dec 2026 · Closes 12 Jan 2027 · 5 consignees (DRM Office Central Railway Bhusawal 425201) · ePBG: No · RA: No · Delivery 45d · Open to new sellers · MII Yes · ±25% option clause. Indian Railways is YURAPC's #1 brand buyer (106 orders, ₹7 Cr).",
+      "riskNote": "HOME-STATE + #1 BUYER FIT: Zero EMD & zero ePBG. YT100 datasheet omits MII origin — attach CA local-content cert & verify custom ATC annexure.",
+      "dataSource": "live_verified",
+      "sourceUrl": "https://tenders.infralens.in/gem/tablet-computer-8424336",
+      "valueDisclosed": false
+    },
+    {
+      "id": "real-8403252",
+      "bidNo": "GEM/2026/B/8403252",
+      "title": "20 Units: Fixed Computer Workstations (V2) — RTX Ada/Blackwell GPU",
+      "buyer": "Directorate of Training (UTCS), North West Delhi (Rohini 110042)",
+      "portal": "GeM",
+      "category": "Workstations",
+      "region": "North",
+      "qty": 20,
+      "valueCr": null,
+      "valueLabel": "Verify PDF",
+      "emdLakhs": 4.8,
+      "emdLabel": "₹4,80,000 (MSE/Startup Exempt)",
+      "closingDate": "2027-01-16",
+      "daysLeft": 17,
+      "skuId": "sku-yw100",
+      "minTurnoverCr": 0.81,
+      "minLocalContentPct": 50,
+      "minCapacityUnits": 20,
+      "msmeEmdExempt": true,
+      "requiredCerts": [
+        "iso9001",
+        "bis_crs",
+        "mii_class1"
+      ],
+      "preferredCerts": [
+        "iso14001",
+        "iso20000"
+      ],
+      "l1Low": null,
+      "l1High": null,
+      "strategicBase": 92,
+      "competitionCount": 4,
+      "competitors": [
+        "Dell Resellers",
+        "HP Resellers",
+        "Lenovo Resellers"
+      ],
+      "pastAwardNote": "Published 21 Dec 2026 · Closes 16 Jan 2027 (19:00 IST), opens 17 Jan 2027 · Bidder TO ₹81 L / OEM TO ₹6 Cr · 3 yrs exp · 40% past perf · ePBG 5% (62m) · Two Packet · RA: Yes · Delivery 90d · Validity 180d · MII Class 1 & 2 (50%/20%) · MSE/Startup full relaxation.",
+      "riskNote": "HIGH-TICKET GPU BID: i7-14700K/i9-14900K, 1–4x NVIDIA RTX 4500/5000/6000 Ada or RTX PRO Blackwell (24–96GB), 64GB+ DDR5, 1–8TB NVMe, 5-yr on-site warranty. Verify NVIDIA channel pricing & Microsoft GPA before RA.",
+      "dataSource": "live_verified",
+      "sourceUrl": "https://tenders.infralens.in/gem/fixed-computer-workstation-8403252",
+      "valueDisclosed": false
     }
   ],
   "verified_l1_l2_spreads": [
