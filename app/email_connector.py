@@ -585,15 +585,31 @@ def build_weekly_digest_email(
         if "high dq risk" in str(t.get("riskNote") or "").lower()
         or "hp oem datasheet" in str(t.get("riskNote") or "").lower()
     ]
+    corrigendum_bids = [
+        t for t in live_tenders
+        if "corrigendum" in str(t.get("riskNote") or "").lower()
+        or "corrigendum" in str(t.get("pastAwardNote") or "").lower()
+        or "amendment" in str(t.get("riskNote") or "").lower()
+        or "amendment" in str(t.get("pastAwardNote") or "").lower()
+    ]
+    compliance_reminders = [
+        ("Form MGT-7 / 7A (FY 2025-26)", "Verify filing status vs 29 Nov 2026 generic due date"),
+        ("Auditor Change (ADT-1 / ADT-3 Mar 2026)", "Confirm active FY26 auditor FRN/UDIN for Cover-1 CA certs"),
+        ("GSTR-1 & GSTR-3B (27AABCY1647F1ZC)", "Monthly return due 20th; archive ARN for GeM billing"),
+        ("ISO/IEC 27001:2013 → 2022", "Upgrade legacy 2013 edition to prevent security/banking DQ"),
+        ("CPCB E-Waste EPR (Rules 2022)", "Verify active Rules 2022 certificate (not 2016)"),
+        ("MeitY Model Tech Specs (OM W-43/4/2020-IPHW)", "Current spec cycle valid through 31 Mar 2027"),
+    ]
 
     date_label = today.strftime("%d %b %Y")
-    subject = f"TenderOS Weekly Digest ({date_label}): {len(closing_7d)} Bids Closing in 7 Days"
+    corr_suffix = f" · {len(corrigendum_bids)} Corrigenda" if corrigendum_bids else ""
+    subject = f"TenderOS Weekly Digest ({date_label}): {len(closing_7d)} Bids Closing in 7 Days{corr_suffix}"
 
     plain_lines = [
         f"TenderOS YURAPC — Weekly Executive Digest ({date_label})",
         f"Recipient: {recipient}",
         f"Total live open bids: {len(live_tenders)} | Closing in next 7 days: {len(closing_7d)} | Missing PDF details: {missing_pdf}",
-        f"High DQ / Brand-Lock Flags: {len(dq_risk_bids)}",
+        f"Corrigendum / Amendment Alerts: {len(corrigendum_bids)} | High DQ / Brand-Lock Flags: {len(dq_risk_bids)}",
         f"SI Partners tracked: {len(si_partners)} | OEM Partners tracked: {len(oem_partners)} ({len(high_risk_oems)} high-risk/GPA verify)",
         f"Verified L1->L2 spreads: {len(spreads)} | Latest rival moves tracked: {len(moves)}",
         "",
@@ -605,6 +621,11 @@ def build_weekly_digest_email(
         )
     if not closing_7d:
         plain_lines.append("  - No open bids closing in the next 7 days. Review feed for new tenders.")
+    if corrigendum_bids:
+        plain_lines.append("")
+        plain_lines.append("CORRIGENDUM / AMENDMENT ALERTS:")
+        for t in corrigendum_bids[:6]:
+            plain_lines.append(f"  - {t.get('bidNo')} ({t.get('buyer')}): {str(t.get('riskNote') or '')[:150]}")
     if dq_risk_bids:
         plain_lines.append("")
         plain_lines.append("HIGH DQ / BRAND-LOCK ALERTS:")
@@ -617,6 +638,10 @@ def build_weekly_digest_email(
             ag_st = str(o.get("agreementStatus") or "GPA/LOA").strip()
             note = "verify GPA/LOA" if ag_st.lower() == "verify" else f"agreement: {ag_st}"
             plain_lines.append(f"  - {o.get('name')} ({o.get('category')}): {note}")
+    plain_lines.append("")
+    plain_lines.append("STATUTORY & COMPLIANCE REMINDERS:")
+    for title_c, note_c in compliance_reminders:
+        plain_lines.append(f"  - {title_c}: {note_c}")
     if moves:
         plain_lines.append("")
         plain_lines.append("LATEST RIVAL MOVES:")
@@ -636,6 +661,14 @@ def build_weekly_digest_email(
         for delta, t in closing_7d[:12]
     ) or "<tr><td colspan='4' style='padding:10px;color:#626b7c;'>No open bids closing in the next 7 days.</td></tr>"
 
+    corr_html = "".join(
+        f"<li style='margin-bottom:4px;'><strong>{html.escape(str(t.get('bidNo') or ''))}</strong> ({html.escape(str(t.get('buyer') or ''))}): {html.escape(str(t.get('riskNote') or '')[:160])}</li>"
+        for t in corrigendum_bids[:6]
+    )
+    comp_html = "".join(
+        f"<li style='margin-bottom:3px;'><strong>{html.escape(title_c)}:</strong> {html.escape(note_c)}</li>"
+        for title_c, note_c in compliance_reminders
+    )
     moves_html = "".join(
         f"<li style='margin-bottom:4px;'><strong>{html.escape(str(m.get('entity') or ''))}</strong> ({html.escape(str(m.get('date') or ''))}): {html.escape(str(m.get('summary') or '')[:160])}</li>"
         for m in moves[:5]
@@ -645,15 +678,17 @@ def build_weekly_digest_email(
         f"<div style='font-family:Inter,Arial,sans-serif;max-width:720px;margin:0 auto;color:#141c2b;'>"
         f"<div style='background:#0e1f32;color:#fff;padding:18px 22px;border-top:4px solid #f4b400;border-radius:10px 10px 0 0;'>"
         f"<h2 style='margin:0;'>YURAPC® TenderOS — Weekly Executive Digest</h2>"
-        f"<p style='margin:4px 0 0;font-size:12px;color:#cbd5e1;'>{html.escape(date_label)} · 7-Day Closing Queue, Partners &amp; Rival Radar</p>"
+        f"<p style='margin:4px 0 0;font-size:12px;color:#cbd5e1;'>{html.escape(date_label)} · 7-Day Closing Queue, Corrigenda, Compliances &amp; Rival Radar</p>"
         f"</div>"
         f"<div style='padding:18px 22px;border:1px solid #dfe4ea;border-top:none;border-radius:0 0 10px 10px;font-size:12.5px;line-height:1.45;'>"
-        f"<p><strong>Closing ≤7d:</strong> {len(closing_7d)} bids &nbsp;|&nbsp; <strong>SI Partners:</strong> {len(si_partners)} &nbsp;|&nbsp; "
-        f"<strong>OEM Partners:</strong> {len(oem_partners)} ({len(high_risk_oems)} high-risk/GPA) &nbsp;|&nbsp; <strong>Spreads:</strong> {len(spreads)}</p>"
+        f"<p><strong>Closing ≤7d:</strong> {len(closing_7d)} bids &nbsp;|&nbsp; <strong>Corrigenda:</strong> {len(corrigendum_bids)} &nbsp;|&nbsp; "
+        f"<strong>SI/OEM Partners:</strong> {len(si_partners)}/{len(oem_partners)} ({len(high_risk_oems)} high-risk/GPA) &nbsp;|&nbsp; <strong>Spreads:</strong> {len(spreads)}</p>"
         f"<h3 style='margin:14px 0 6px;font-size:13.5px;border-bottom:2px solid #2670e1;padding-bottom:3px;'>Open GeM Bids Closing in Next 7 Days</h3>"
         f"<table style='width:100%;border-collapse:collapse;font-size:11.5px;'>"
         f"<thead><tr style='background:#f4f7fb;text-align:left;'><th style='padding:7px;'>Bid No</th><th style='padding:7px;'>Buyer</th><th style='padding:7px;'>Closes</th><th style='padding:7px;'>EMD</th></tr></thead>"
         f"<tbody>{rows_html}</tbody></table>"
+        f"{f'<h3 style=\"margin:14px 0 6px;font-size:13.5px;border-bottom:2px solid #d97706;padding-bottom:3px;\">Corrigendum / Amendment Alerts</h3><ul style=\"padding-left:18px;font-size:11.5px;\">{corr_html}</ul>' if corr_html else ''}"
+        f"<h3 style='margin:14px 0 6px;font-size:13.5px;border-bottom:2px solid #2670e1;padding-bottom:3px;'>Statutory &amp; Compliance Reminders</h3><ul style='padding-left:18px;font-size:11.5px;'>{comp_html}</ul>"
         f"{f'<h3 style=\"margin:14px 0 6px;font-size:13.5px;border-bottom:2px solid #2670e1;padding-bottom:3px;\">Latest Rival Moves</h3><ul style=\"padding-left:18px;font-size:11.5px;\">{moves_html}</ul>' if moves_html else ''}"
         f"<p style='margin-top:16px;'><a href='{safe_url}' style='background:#2670e1;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:700;font-size:12.5px;'>Open TenderOS Dashboard →</a></p>"
         f"</div></div>"
