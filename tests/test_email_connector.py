@@ -141,7 +141,7 @@ class TestEmailConnector(unittest.TestCase):
         soon = (datetime.now(timezone.utc).date() + timedelta(days=2)).isoformat()
         feed = {
             "live_tenders": [
-                {"bidNo": "GEM/2027/B/1111111", "buyer": "<script>alert(1)</script> Buyer", "closingDate": soon, "emdLabel": "₹50,000"}
+                {"bidNo": "GEM/2027/B/1111111", "buyer": "<script>alert(1)</script> Buyer", "closingDate": soon, "emdLabel": "₹50,000", "category": "Tablets", "skuId": "sku-yt100", "title": "Tablet Computer (Android 14 / 12GB)"}
             ],
             "si_partners": [{"id": "si-1"}],
             "oem_partners": [{"id": "op-1", "name": "Microsoft", "category": "OS / Software", "supplyRisk": "High", "agreementStatus": "Verify"}],
@@ -151,6 +151,10 @@ class TestEmailConnector(unittest.TestCase):
         subj, plain, html_body = build_weekly_digest_email(feed)
         self.assertIn("1 Bids Closing in 7 Days", subj)
         self.assertIn("Microsoft", plain)
+        self.assertIn("PRODUCT CATALOG & SPEC-GAP WATCH", plain)
+        self.assertIn("YT701", plain)
+        self.assertIn("Android 14–16 vs YT100 12/13", plain)
+        self.assertIn("Product Catalog &amp; Spec-Gap Watch", html_body)
         self.assertNotIn("<script>", html_body)
         self.assertIn("&lt;script&gt;", html_body)
         with patch.dict(os.environ, {}, clear=True):

@@ -600,6 +600,31 @@ def build_weekly_digest_email(
         ("CPCB E-Waste EPR (Rules 2022)", "Verify active Rules 2022 certificate (not 2016)"),
         ("MeitY Model Tech Specs (OM W-43/4/2020-IPHW)", "Current spec cycle valid through 31 Mar 2027"),
     ]
+    tablet_open = [
+        t for t in live_tenders
+        if str(t.get("skuId") or "").lower() == "sku-yt100"
+        or "tablet" in str(t.get("category") or "").lower()
+        or "tablet" in str(t.get("title") or "").lower()
+    ]
+    spec_watch_bids: list[tuple[str, str]] = []
+    if tablet_open:
+        spec_watch_bids.append((
+            f"YT100 Tablet ({len(tablet_open)} open bid(s))",
+            "Make in India UNSTATED on yurapc.com & linked PDF labelled YT701 — attach CA local-content cert & verify upgraded OS/RAM/Storage BOM.",
+        ))
+    for _, t in closing_7d:
+        txt = f"{t.get('title') or ''} {t.get('pastAwardNote') or ''} {t.get('riskNote') or ''}".lower()
+        if any(k in txt for k in ("android 14", "android 15", "android 16", '27"', "rtx ada", "blackwell", "official hp oem")):
+            flags = []
+            if "android 14" in txt or "android 15" in txt or "android 16" in txt:
+                flags.append("Android 14–16 vs YT100 12/13")
+            if '27"' in txt:
+                flags.append('27" not listed on YM100')
+            if "rtx ada" in txt or "blackwell" in txt:
+                flags.append("High-end GPU lead time (YW100)")
+            if "official hp oem" in txt:
+                flags.append("Single-brand HP datasheet clause")
+            spec_watch_bids.append((f"{t.get('bidNo')} ({t.get('buyer')})", " · ".join(flags)))
 
     date_label = today.strftime("%d %b %Y")
     corr_suffix = f" · {len(corrigendum_bids)} Corrigenda" if corrigendum_bids else ""
@@ -631,6 +656,11 @@ def build_weekly_digest_email(
         plain_lines.append("HIGH DQ / BRAND-LOCK ALERTS:")
         for t in dq_risk_bids[:6]:
             plain_lines.append(f"  - {t.get('bidNo')} ({t.get('buyer')}): {str(t.get('riskNote') or '')[:140]}")
+    if spec_watch_bids:
+        plain_lines.append("")
+        plain_lines.append("PRODUCT CATALOG & SPEC-GAP WATCH:")
+        for lbl, detail in spec_watch_bids[:6]:
+            plain_lines.append(f"  - {lbl}: {detail}")
     if high_risk_oems:
         plain_lines.append("")
         plain_lines.append("OEM RISK / GPA CHECK:")
@@ -665,6 +695,10 @@ def build_weekly_digest_email(
         f"<li style='margin-bottom:4px;'><strong>{html.escape(str(t.get('bidNo') or ''))}</strong> ({html.escape(str(t.get('buyer') or ''))}): {html.escape(str(t.get('riskNote') or '')[:160])}</li>"
         for t in corrigendum_bids[:6]
     )
+    prod_html = "".join(
+        f"<li style='margin-bottom:3px;'><strong>{html.escape(lbl)}:</strong> {html.escape(detail)}</li>"
+        for lbl, detail in spec_watch_bids[:6]
+    )
     comp_html = "".join(
         f"<li style='margin-bottom:3px;'><strong>{html.escape(title_c)}:</strong> {html.escape(note_c)}</li>"
         for title_c, note_c in compliance_reminders
@@ -688,6 +722,7 @@ def build_weekly_digest_email(
         f"<thead><tr style='background:#f4f7fb;text-align:left;'><th style='padding:7px;'>Bid No</th><th style='padding:7px;'>Buyer</th><th style='padding:7px;'>Closes</th><th style='padding:7px;'>EMD</th></tr></thead>"
         f"<tbody>{rows_html}</tbody></table>"
         f"{f'<h3 style=\"margin:14px 0 6px;font-size:13.5px;border-bottom:2px solid #d97706;padding-bottom:3px;\">Corrigendum / Amendment Alerts</h3><ul style=\"padding-left:18px;font-size:11.5px;\">{corr_html}</ul>' if corr_html else ''}"
+        f"{f'<h3 style=\"margin:14px 0 6px;font-size:13.5px;border-bottom:2px solid #b42318;padding-bottom:3px;\">Product Catalog &amp; Spec-Gap Watch</h3><ul style=\"padding-left:18px;font-size:11.5px;\">{prod_html}</ul>' if prod_html else ''}"
         f"<h3 style='margin:14px 0 6px;font-size:13.5px;border-bottom:2px solid #2670e1;padding-bottom:3px;'>Statutory &amp; Compliance Reminders</h3><ul style='padding-left:18px;font-size:11.5px;'>{comp_html}</ul>"
         f"{f'<h3 style=\"margin:14px 0 6px;font-size:13.5px;border-bottom:2px solid #2670e1;padding-bottom:3px;\">Latest Rival Moves</h3><ul style=\"padding-left:18px;font-size:11.5px;\">{moves_html}</ul>' if moves_html else ''}"
         f"<p style='margin-top:16px;'><a href='{safe_url}' style='background:#2670e1;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:700;font-size:12.5px;'>Open TenderOS Dashboard →</a></p>"
