@@ -69,6 +69,8 @@ def build_handler(service: TenderOSService):
                 self._send_json(200, service.get_bid_overrides())
             elif path == "/api/bid-decisions":
                 self._send_json(200, service.get_bid_decisions())
+            elif path == "/api/compliances":
+                self._send_json(200, service.get_compliances())
             elif path == "/api/profile":
                 self._send_json(200, service.get_profile().to_dict())
             elif path == "/api/certificates/recommendations":
@@ -134,6 +136,9 @@ def build_handler(service: TenderOSService):
                     bid_id = path.split("/", 3)[3]
                     body = self._read_json()
                     self._send_json(200, service.upsert_bid_decision(bid_id, str(body.get("decision", ""))))
+                elif path.startswith("/api/compliances/"):
+                    cid = path.split("/", 3)[3]
+                    self._send_json(200, service.upsert_compliance(cid, self._read_json()))
                 else:
                     self._send_json(404, {"error": f"Unknown endpoint: {path}"})
             except (KeyError, ValueError) as exc:
@@ -153,6 +158,9 @@ def build_handler(service: TenderOSService):
             elif path.startswith("/api/bid-decisions/"):
                 bid_id = path.split("/", 3)[3]
                 self._send_json(200, service.delete_bid_decision(bid_id))
+            elif path.startswith("/api/compliances/"):
+                cid = path.split("/", 3)[3]
+                self._send_json(200, service.delete_compliance(cid))
             else:
                 self._send_json(404, {"error": f"Unknown endpoint: {path}"})
 

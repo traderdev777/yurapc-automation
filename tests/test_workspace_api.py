@@ -138,6 +138,31 @@ class TestWorkspaceApi(unittest.TestCase):
         self.assertEqual(st, 200)
         self.assertEqual(all_dec2, {})
 
+    def test_compliances_crud_and_snapshot(self) -> None:
+        st, r1 = self._req(
+            "PUT",
+            "/api/compliances/mgt7a_fy26",
+            {"status": "filed", "dueDate": "2026-11-29", "refNo": "SRN-Z998811", "notes": "Confirmed with CS"},
+        )
+        self.assertEqual(st, 200)
+        self.assertEqual(r1["record"]["status"], "FILED")
+        self.assertEqual(r1["record"]["refNo"], "SRN-Z998811")
+
+        st, _ = self._req("PUT", "/api/compliances/mgt7a_fy26", {"status": "INVALID"})
+        self.assertEqual(st, 400)
+
+        st, all_c = self._req("GET", "/api/compliances")
+        self.assertEqual(st, 200)
+        self.assertIn("mgt7a_fy26", all_c)
+
+        st, ws = self._req("GET", "/api/workspace")
+        self.assertEqual(st, 200)
+        self.assertEqual(ws["compliances"]["mgt7a_fy26"]["refNo"], "SRN-Z998811")
+
+        st, d1 = self._req("DELETE", "/api/compliances/mgt7a_fy26")
+        self.assertEqual(st, 200)
+        self.assertTrue(d1["deleted"])
+
 
 if __name__ == "__main__":
     unittest.main()

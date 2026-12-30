@@ -79,6 +79,11 @@ class TenderStore:
                     decision TEXT NOT NULL,
                     updated_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS compliances (
+                    item_id TEXT PRIMARY KEY,
+                    payload TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
                 """
             )
 
@@ -286,4 +291,25 @@ class TenderStore:
     def delete_bid_decision(self, bid_id: str) -> bool:
         with self._connect() as conn:
             cur = conn.execute("DELETE FROM bid_decisions WHERE bid_id = ?", (bid_id.strip(),))
+            return cur.rowcount > 0
+
+    def upsert_compliance(self, item_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        now = datetime.now(timezone.utc).isoformat()
+        key = item_id.strip()
+        rec = {**payload, "updated_at": now}
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO compliances (item_id, payload, updated_at) VALUES (?, ?, ?)",
+                (key, json.dumps(rec), now),
+            )
+        return rec
+
+    def list_compliances(self) -> dict[str, dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT item_id, payload FROM compliances").fetchall()
+            return {r["item_id"]: json.loads(r["payload"]) for r in rows}
+
+    def delete_compliance(self, item_id: str) -> bool:
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM compliances WHERE item_id = ?", (item_id.strip(),))
             return cur.rowcount > 0

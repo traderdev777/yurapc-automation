@@ -370,6 +370,22 @@ class TenderOSService:
     def delete_bid_decision(self, bid_id: str) -> dict[str, Any]:
         return {"deleted": self.store.delete_bid_decision(bid_id)}
 
+    def get_compliances(self) -> dict[str, dict[str, Any]]:
+        return self.store.list_compliances()
+
+    def upsert_compliance(self, item_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        key = item_id.strip()
+        if not key:
+            raise ValueError("item_id is required")
+        status = str(payload.get("status", "VERIFY")).strip().upper()
+        if status not in ("VERIFY", "PENDING", "FILED", "VERIFIED", "OVERDUE"):
+            raise ValueError("Invalid compliance status")
+        clean = {**payload, "status": status}
+        return {"item_id": key, "record": self.store.upsert_compliance(key, clean)}
+
+    def delete_compliance(self, item_id: str) -> dict[str, Any]:
+        return {"deleted": self.store.delete_compliance(item_id)}
+
     def get_workspace_snapshot(self) -> dict[str, Any]:
         maf = self.get_maf_locks()
         return {
@@ -379,6 +395,7 @@ class TenderOSService:
             "orders": self.store.list_orders(),
             "bid_overrides": self.store.list_bid_overrides(),
             "bid_decisions": self.store.list_bid_decisions(),
+            "compliances": self.store.list_compliances(),
         }
 
 
