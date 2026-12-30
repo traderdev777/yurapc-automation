@@ -575,6 +575,16 @@ def build_weekly_digest_email(
     si_partners = feed.get("si_partners") or []
     oem_partners = feed.get("oem_partners") or []
     high_risk_oems = [o for o in oem_partners if str(o.get("supplyRisk") or "") == "High"]
+    live_tenders = feed.get("live_tenders") or []
+    missing_pdf = sum(
+        1 for t in live_tenders
+        if t.get("valueCr") is None or t.get("emdLakhs") is None or not t.get("closingDate")
+    )
+    dq_risk_bids = [
+        t for t in live_tenders
+        if "high dq risk" in str(t.get("riskNote") or "").lower()
+        or "hp oem datasheet" in str(t.get("riskNote") or "").lower()
+    ]
 
     date_label = today.strftime("%d %b %Y")
     subject = f"TenderOS Weekly Digest ({date_label}): {len(closing_7d)} Bids Closing in 7 Days"
@@ -582,7 +592,8 @@ def build_weekly_digest_email(
     plain_lines = [
         f"TenderOS YURAPC — Weekly Executive Digest ({date_label})",
         f"Recipient: {recipient}",
-        f"Open bids closing in next 7 days: {len(closing_7d)}",
+        f"Total live open bids: {len(live_tenders)} | Closing in next 7 days: {len(closing_7d)} | Missing PDF details: {missing_pdf}",
+        f"High DQ / Brand-Lock Flags: {len(dq_risk_bids)}",
         f"SI Partners tracked: {len(si_partners)} | OEM Partners tracked: {len(oem_partners)} ({len(high_risk_oems)} high-risk/GPA verify)",
         f"Verified L1->L2 spreads: {len(spreads)} | Latest rival moves tracked: {len(moves)}",
         "",
@@ -594,6 +605,11 @@ def build_weekly_digest_email(
         )
     if not closing_7d:
         plain_lines.append("  - No open bids closing in the next 7 days. Review feed for new tenders.")
+    if dq_risk_bids:
+        plain_lines.append("")
+        plain_lines.append("HIGH DQ / BRAND-LOCK ALERTS:")
+        for t in dq_risk_bids[:6]:
+            plain_lines.append(f"  - {t.get('bidNo')} ({t.get('buyer')}): {str(t.get('riskNote') or '')[:140]}")
     if high_risk_oems:
         plain_lines.append("")
         plain_lines.append("OEM RISK / GPA CHECK:")
