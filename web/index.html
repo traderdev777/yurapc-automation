@@ -4796,18 +4796,29 @@
         const { buyerStrong, homeState, emdFree, score } = computeBidScore(t);
         return { t, buyerStrong, homeState, emdFree, score };
       }).sort((a, b) => b.score - a.score || dlSort(a.t) - dlSort(b.t));
+      const knownQtyBids = scored.filter(({ t }) => t.qty != null && Number(t.qty) > 0);
+      const totalUnits = knownQtyBids.reduce((sum, { t }) => sum + Number(t.qty), 0);
+      const missingQtyCnt = scored.length - knownQtyBids.length;
 
       return `
         <div class="space-y-4 fade-in">
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 text-xs text-[var(--muted-foreground)]">
-            Priority score (0–100) uses <strong class="text-[var(--foreground)]">only real verified attributes</strong>: past YURATECH buyer strength (MoD/Space/Kerala/Railways), home-state logistics (Maharashtra/Gujarat), disclosed value, MSE/EMD freedom, and closing urgency. No invented win probabilities.
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--muted-foreground)]">
+            <div class="max-w-3xl">
+              Priority score (0–100) uses <strong class="text-[var(--foreground)]">only real verified attributes</strong>: past YURATECH buyer strength (MoD/Space/Kerala/Railways), home-state logistics (Maharashtra/Gujarat), disclosed value, MSE/EMD freedom, and closing urgency. No invented win probabilities.
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0 tabular">
+              <span class="px-2.5 py-1 rounded-full soft-badge-primary font-semibold">${scored.length} Bids</span>
+              <span class="px-2.5 py-1 rounded-full soft-badge-success font-semibold">${totalUnits.toLocaleString('en-IN')} Units Disclosed</span>
+              ${missingQtyCnt ? `<span class="px-2.5 py-1 rounded-full soft-badge-muted font-medium">${missingQtyCnt} Verify PDF Qty</span>` : ''}
+            </div>
           </div>
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto">
-            <table class="w-full text-left border-collapse min-w-[740px] text-xs">
+            <table class="w-full text-left border-collapse min-w-[820px] text-xs">
               <thead>
                 <tr class="surface-subtle border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase">
                   <th class="py-2.5 px-4 font-medium">Bid No &amp; Buyer</th>
                   <th class="py-2.5 px-3 font-medium">Category</th>
+                  <th class="py-2.5 px-3 font-medium text-right">Qty</th>
                   <th class="py-2.5 px-3 font-medium">Disclosed Value</th>
                   <th class="py-2.5 px-3 font-medium">EMD Rule</th>
                   <th class="py-2.5 px-3 font-medium">Closing</th>
@@ -4819,8 +4830,9 @@
                 ${scored.map(({ t, emdFree, score }) => `
                   <tr class="hover:bg-[var(--background)]">
                     <td class="py-3 px-4"><div class="font-mono font-semibold inline-flex items-center gap-1">${esc(t.bidNo)} <button onclick="copyBidNo('${esc(t.bidNo)}')" class="text-[var(--muted-foreground)] hover:text-[var(--primary)]" title="Copy Bid No">⧉</button></div><div class="text-[var(--muted-foreground)]">${esc(t.buyer)}</div></td>
-                    <td class="py-3 px-3">${esc(t.category)}</td>
-                    <td class="py-3 px-3 tabular font-medium">${esc(t.valueLabel)}</td>
+                    <td class="py-3 px-3 whitespace-nowrap">${esc(t.category)}</td>
+                    <td class="py-3 px-3 text-right tabular whitespace-nowrap">${t.qty != null && Number(t.qty) > 0 ? `<strong class="text-[var(--foreground)]">${Number(t.qty).toLocaleString('en-IN')}</strong> <span class="text-[var(--muted-foreground)] text-[11px]">u</span>` : `<span class="text-[var(--muted-foreground)] text-[11px]">Verify PDF</span>`}</td>
+                    <td class="py-3 px-3 tabular font-medium whitespace-nowrap">${esc(t.valueLabel)}</td>
                     <td class="py-3 px-3"><span class="px-2 py-0.5 rounded ${emdFree ? 'soft-badge-success' : 'soft-badge-warning'}">${esc(t.emdLabel)}</span></td>
                     <td class="py-3 px-3 tabular whitespace-nowrap">${esc(t.closingDate || 'Verify PDF')}</td>
                     <td class="py-3 px-3 text-right tabular font-bold text-[var(--primary)]">${score}</td>
