@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.4",
+  "schema_version": "2.5",
   "mode": "real_data_only",
   "generated_at": "2026-12-29T08:47:00Z",
   "sources": [
@@ -2016,6 +2016,262 @@
       "moveType": "Plant / PLI",
       "summary": "Opened Puducherry plant w/ Plumage Solutions (300,000 laptops/yr + AIO desktops, monitors, servers & workstations; ₹50 Cr capex).",
       "sourceUrl": "https://www.thehindu.com/sci-tech/technology/acer-opens-new-laptop-manufacturing-facility-in-puducherry/article69928404.ece"
+    }
+  ],
+  "channel_record": {
+    "brand": "YURAPC--YURATECH GLOBAL PRIVATE LIMITED",
+    "bids_offered": 5279,
+    "bids_won": 478,
+    "win_rate_pct": 9,
+    "won_value_cr": 34,
+    "orders_count": 501,
+    "order_value_cr": 34,
+    "buyer_offices": 123,
+    "sellers_quoted": 53,
+    "sellers_supplied": 28,
+    "direct_purchase_pct": 1,
+    "latest_order_date": "2026-12-17",
+    "top_order_ministries": [
+      {
+        "name": "Indian Railways",
+        "orders": 106,
+        "value": "₹7 Cr"
+      },
+      {
+        "name": "Dept. of Higher Education",
+        "orders": 32,
+        "value": "₹3 Cr"
+      },
+      {
+        "name": "Dept. of School Education & Literacy",
+        "orders": 21,
+        "value": "₹1 Cr"
+      },
+      {
+        "name": "Ministry of Mines",
+        "orders": 14,
+        "value": "₹30.4 L"
+      },
+      {
+        "name": "Dept. of Space",
+        "orders": 13,
+        "value": "₹40.3 L"
+      },
+      {
+        "name": "Dept. of Food & Public Distribution",
+        "orders": 11,
+        "value": "₹72.1 L"
+      }
+    ],
+    "top_bidding_buyers": [
+      {
+        "name": "Local Self Government Dept. Kerala",
+        "bids": 453
+      },
+      {
+        "name": "Dept. of Military Affairs (MoD)",
+        "bids": 417
+      },
+      {
+        "name": "Dept. of Higher Education",
+        "bids": 258
+      },
+      {
+        "name": "Dept. of Atomic Energy",
+        "bids": 207
+      },
+      {
+        "name": "Dept. of Financial Services",
+        "bids": 174
+      },
+      {
+        "name": "Higher Education Dept. Kerala",
+        "bids": 148
+      }
+    ],
+    "sourceUrl": "https://tenders.infralens.in/gem/brand/yurapc-yuratech-global-private-limited"
+  },
+  "si_partners": [
+    {
+      "id": "si-niyura",
+      "source": "public_verified",
+      "name": "Niyura Lifestyle Pvt. Ltd.",
+      "legalName": "NIYURA LIFESTYLE PRIVATE LIMITED",
+      "type": "Affiliate / Bidder",
+      "tier": "Platinum",
+      "status": "Active",
+      "preferred": true,
+      "region": "West",
+      "states": [
+        "Maharashtra",
+        "Pan-India (GeM)"
+      ],
+      "city": "Mumbai",
+      "hqAddress": "C/o Nitin Ashok Kanse, Flat 113, Palms Appt. II, Royal Palms Estate, Aarey Milk Colony, Goregaon (E), Mumbai – 400065, Maharashtra",
+      "facilityAddress": "",
+      "cin": "U17299MH2019PTC330727",
+      "gstin": "27AAGCN6889F1ZW",
+      "pan": "AAGCN6889F",
+      "incorporated": "2019-09-18",
+      "directors": "Nitin Ashok Kanse, Mayura Nitin Kanse",
+      "capitalAuth": "₹40 Lakh",
+      "capitalPaid": "₹33 Lakh",
+      "latestRevenue": "₹3.17 Cr (FY24, -76% YoY)",
+      "gstCompliance": "Active (MCA Active · DPIIT Startup)",
+      "certifications": [
+        "DPIIT Startup",
+        "Active MCA",
+        "GeM Seller"
+      ],
+      "contactName": "Nitin Ashok Kanse",
+      "contactRole": "Director",
+      "email": "nitinkanse@niyura.com",
+      "phone": "",
+      "techLead": "",
+      "escalationContact": "Mayura Nitin Kanse (Director)",
+      "supportLine": "",
+      "website": "",
+      "skus": [
+        "YD100",
+        "YA100",
+        "YW100",
+        "YM100",
+        "YT100"
+      ],
+      "sectors": [
+        "Indian Railways",
+        "Defence / IAF",
+        "Central Govt"
+      ],
+      "mafStatus": "Verify",
+      "mafRef": "",
+      "mafExpiry": "",
+      "ndaStatus": "Affiliate (Shared Directors)",
+      "agreementExpiry": "",
+      "creditLimitLakhs": null,
+      "paymentTerms": "",
+      "outstandingLakhs": null,
+      "marginPct": null,
+      "emdSupport": "Verify",
+      "bidsSubmitted": 10678,
+      "bidsWon": null,
+      "techDqs": null,
+      "wonValueLakhs": 6.07,
+      "otdPct": null,
+      "slaRating": null,
+      "linkedBidIds": [],
+      "lastActivity": "2026-12-10",
+      "publicRecordNote": "10,678 recorded govt bids (palladiumplus.ai, Dec 2026). Confirmed North East Railway GeM award of ₹6.07 Lakh offering YURAPC--YURATECH GLOBAL PRIVATE LIMITED (tender247.com). Shares directors & Goregaon East office with YURATECH GLOBAL.",
+      "sourceUrls": [
+        {
+          "label": "Tender247 Award",
+          "url": "https://www.tender247.com/tender-results/detail/yurapc-yuratech-global-private-limited-intel-core-13367971"
+        },
+        {
+          "label": "PalladiumPlus Profile",
+          "url": "https://palladiumplus.ai/tenders/company_info/725688053575589104"
+        },
+        {
+          "label": "ZaubaCorp MCA",
+          "url": "https://www.zaubacorp.com/NIYURA-LIFESTYLE-PRIVATE-LIMITED-U17299MH2019PTC330727"
+        },
+        {
+          "label": "Tenderkart GST",
+          "url": "https://tenderkart.in/gst-number-search/27AAGCN6889F1ZW"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "si-greenzon",
+      "source": "public_verified",
+      "name": "Greenzon Recycling Pvt. Ltd.",
+      "legalName": "GREENZON RECYCLING PRIVATE LIMITED",
+      "type": "E-Waste / Compliance",
+      "tier": "Authorised",
+      "status": "Active",
+      "preferred": true,
+      "region": "Pan-India",
+      "states": [
+        "Uttar Pradesh",
+        "Delhi NCR",
+        "Pan-India"
+      ],
+      "city": "Sikandrabad / New Delhi",
+      "hqAddress": "M-45, S/F Abul Fazal Enclave, Jamia Nagar, Okhla, New Delhi – 110053",
+      "facilityAddress": "R-30, UPSIDC Industrial Area, Sikandrabad, U.P. – 203205",
+      "cin": "U37100DL2016PTC301664",
+      "gstin": "09AAGCG4175P1ZX",
+      "pan": "AAGCG4175P",
+      "incorporated": "2016-06-20",
+      "directors": "Chand Malik, Zeeshan Malik",
+      "capitalAuth": "₹1 Lakh",
+      "capitalPaid": "₹1 Lakh",
+      "latestRevenue": "₹3.8 Cr (FY26, +13% YoY)",
+      "gstCompliance": "Active · Last filed 20 Nov 2026 (Regular taxpayer)",
+      "certifications": [
+        "CPCB Authorised",
+        "EPR Recycler",
+        "Active GST"
+      ],
+      "contactName": "Chand Malik",
+      "contactRole": "Director",
+      "email": "chandmalik76.in@gmail.com",
+      "phone": "",
+      "techLead": "E-Waste Operations Desk",
+      "escalationContact": "Zeeshan Malik (Director)",
+      "supportLine": "1800 274 9111",
+      "website": "https://yurapc.com/e-waste",
+      "skus": [
+        "YD100",
+        "YA100",
+        "YW100",
+        "YM100",
+        "YT100"
+      ],
+      "sectors": [
+        "EPR Compliance",
+        "Nationwide Buyback",
+        "E-Waste Disposal"
+      ],
+      "mafStatus": "N/A",
+      "mafRef": "",
+      "mafExpiry": "",
+      "ndaStatus": "Active (Published on yurapc.com)",
+      "agreementExpiry": "",
+      "creditLimitLakhs": null,
+      "paymentTerms": "",
+      "outstandingLakhs": null,
+      "marginPct": null,
+      "emdSupport": "N/A",
+      "bidsSubmitted": null,
+      "bidsWon": null,
+      "techDqs": null,
+      "wonValueLakhs": null,
+      "otdPct": null,
+      "slaRating": null,
+      "linkedBidIds": [],
+      "lastActivity": "2026-11-20",
+      "publicRecordNote": "Official YURATECH GLOBAL nationwide e-waste collection & disposal partner (named directly on yurapc.com/e-waste). Supports mandatory EPR & E-Waste tender compliance clauses across India via toll-free doorstep pickup.",
+      "sourceUrls": [
+        {
+          "label": "YURAPC E-Waste Page",
+          "url": "https://yurapc.com/e-waste"
+        },
+        {
+          "label": "ZaubaCorp MCA",
+          "url": "https://www.zaubacorp.com/GREENZON-RECYCLING-PRIVATE-LIMITED-U37100DL2016PTC301664"
+        },
+        {
+          "label": "GSTVerify Profile",
+          "url": "https://gst.getbusiness.co.in/gst/ms-greenzon-recycling-private-limited-09aagcg4175p1zx/"
+        },
+        {
+          "label": "Tracxn FY26",
+          "url": "https://tracxn.com/d/legal-entities/india/greenzon-recycling-private-limited/__qM2UaXyyoj0cr58DknmJdy1x1Q2vq-I6eU5pk2p4UEs"
+        }
+      ],
+      "notes": []
     }
   ]
 }
