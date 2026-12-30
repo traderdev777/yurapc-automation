@@ -1,7 +1,7 @@
 {
   "schema_version": "2.7",
   "mode": "real_data_only",
-  "generated_at": "2026-12-30T04:58:00Z",
+  "generated_at": "2026-12-30T05:14:00Z",
   "sources": [
     "https://tenders.infralens.in/bidder/yuratech-global-pvt-ltd-598c7f3b",
     "https://tenders.infralens.in/gem/brand/yurapc-yuratech-global-private-limited",
@@ -185,7 +185,7 @@
         "Acer Resellers",
         "HP Resellers"
       ],
-      "pastAwardNote": "Real open GeM bid in home state Maharashtra! Spec: AMD Ryzen 5 5600G / Intel Core i5 12400+, Discrete TPM 2.0. Opens 2 Jan 2027, 18:00 IST.",
+      "pastAwardNote": "Open GeM bid in home state Maharashtra. Spec: AMD Ryzen 5 5600G / Intel Core i5 12400+, Discrete TPM 2.0. Opens 2 Jan 2027, 18:00 IST.",
       "riskNote": "Requires OEM turnover proof, OEM authorization (MAF) & ATC certificates. Exact bid value/EMD not disclosed on public snippet.",
       "dataSource": "live_verified",
       "sourceUrl": "https://the-dome.in/opportunities/tenders/gem_bid_10309749",
@@ -230,7 +230,7 @@
         "Lenovo Resellers"
       ],
       "pastAwardNote": "Published 22 Dec 2026. Dept of Space already placed 13 YURAPC brand orders (₹40.3 L). ePBG 3% / 38 mo; Reverse Auction: No; Delivery 60 days.",
-      "riskNote": "Closes 1 Jan 2027! BIS + Make in India mandatory. Verify official PDF for exact budget.",
+      "riskNote": "Closes 1 Jan 2027. BIS + Make in India mandatory. Verify official PDF for exact budget.",
       "dataSource": "live_verified",
       "sourceUrl": "https://tenders.infralens.in/gem/fixed-computer-workstation-8422201",
       "valueDisclosed": false
@@ -273,7 +273,7 @@
         "Acer"
       ],
       "pastAwardNote": "Published 22 Dec 2026; opens 2 Jan 2027. Kerala (LSGD + Higher Ed) is YURAPC's largest brand buyer state.",
-      "riskNote": "Closes 1 Jan 2027! YT100 datasheet does NOT state Make in India origin on yurapc.com — attach CA local-content cert.",
+      "riskNote": "Closes 1 Jan 2027. YT100 datasheet does NOT state Make in India origin on yurapc.com — attach CA local-content cert.",
       "dataSource": "live_verified",
       "sourceUrl": "https://www.tenderdetail.com/Indian-Tenders/TenderNotice/59193133/66d4b6beba180eb86f523e42f453e630",
       "valueDisclosed": false
@@ -311,8 +311,8 @@
       "strategicBase": 86,
       "competitionCount": null,
       "competitors": [],
-      "pastAwardNote": "Home-state Maharashtra Tablet bid! Bid opening listed as 1 Jan 2027, 18:00 IST.",
-      "riskNote": "YT100 datasheet on yurapc.com does NOT state Make in India origin — attach CA local-content cert before bidding!",
+      "pastAwardNote": "Home-state Maharashtra Tablet bid. Bid opening listed as 1 Jan 2027, 18:00 IST.",
+      "riskNote": "YT100 datasheet on yurapc.com does NOT state Make in India origin — attach CA local-content cert before bidding.",
       "dataSource": "live_verified",
       "sourceUrl": "https://the-dome.in/opportunities/tenders/gem_bid_10326104",
       "valueDisclosed": false
@@ -393,7 +393,7 @@
         "CMPL"
       ],
       "pastAwardNote": "Published 22 Dec 2026; opens 3 Jan 2027. MoD is YURATECH's #1 won-value buyer (₹27 Cr). ePBG 5% / 39 mo; RA: Yes; Delivery 15 days; 3-yr warranty.",
-      "riskNote": "CRITICAL: Mandatory pre-bid meeting listed on 28 Dec 2026 at 122 IBG SIG UNIT Barrackpore — confirm eligibility before bidding!",
+      "riskNote": "CRITICAL: Mandatory pre-bid meeting listed on 28 Dec 2026 at 122 IBG SIG UNIT Barrackpore — confirm eligibility before bidding.",
       "dataSource": "live_verified",
       "sourceUrl": "https://tenders.infralens.in/gem/desktop-computer-all-in-one-pc-laptop-ups-and-mfd--8393669",
       "valueDisclosed": false
@@ -430,7 +430,7 @@
       "strategicBase": 89,
       "competitionCount": null,
       "competitors": [],
-      "pastAwardNote": "Ministry of Defence — YURATECH's #1 historical buyer by value (2,935 bids, ₹27 Cr)! Published 23 Dec 2026, closes 2 Jan 2027.",
+      "pastAwardNote": "Ministry of Defence — YURATECH's #1 historical buyer by value (2,935 bids, ₹27 Cr). Published 23 Dec 2026, closes 2 Jan 2027.",
       "riskNote": "Check attached specification PDF & image annexure on GeM before quoting.",
       "dataSource": "live_verified",
       "sourceUrl": "https://www.tenderdetail.com/Indian-Tenders/TenderNotice/59245503/04f149b65b9e5197af64cb7de4249cbf",
@@ -469,8 +469,8 @@
       "strategicBase": 72,
       "competitionCount": null,
       "competitors": [],
-      "pastAwardNote": "Published 23 Dec 2026; closes 2 Jan 2027, opens 3 Jan 2027. Includes custom ATCtablet document.",
-      "riskNote": "YT100 datasheet does NOT state Make in India origin. Read custom ATCtablet annexure carefully!",
+      "pastAwardNote": "Published 23 Dec 2026; closes 2 Jan 2027, opens 3 Jan 2027. Includes custom ATC tablet document.",
+      "riskNote": "YT100 datasheet does NOT state Make in India origin. Read custom ATC tablet annexure carefully.",
       "dataSource": "live_verified",
       "sourceUrl": "https://www.tenderdetail.com/Indian-Tenders/TenderNotice/59233911/d756d1e70549e98b7ac8d847a253489c",
       "valueDisclosed": false
@@ -511,7 +511,7 @@
         "PLEXUS IT",
         "HP Resellers"
       ],
-      "pastAwardNote": "Published 24 Dec 2026. Disclosed bid value ₹49 L; EMD ₹49,000; ePBG 3% / 24 mo; Turnover ₹15 L; Experience 3 yrs; Reverse Auction: Yes; Delivery 15 days.",
+      "pastAwardNote": "Published 24 Dec 2026. Disclosed bid value ₹49 L; EMD ₹49,000; ePBG 3% / 24 mo; Turnover ₹15 L; Experience 3 yrs; RA: Yes; Delivery 15 days.",
       "riskNote": "STRONG FIT: YA100 + YD100 bundle. Verify MFP OEM MAF & 15-day delivery readiness.",
       "dataSource": "live_verified",
       "sourceUrl": "https://tenders.infralens.in/gem/all-in-one-pcs-desktops-and-multifunction-printers-8438129",
@@ -790,7 +790,7 @@
         "AS TECHNOLOGY",
         "HP Resellers"
       ],
-      "pastAwardNote": "Published 28 Dec 2026! Closes 7 Jan 2027, opens 8 Jan 2027. Min Turnover ₹10 L; OEM Turnover ₹25 L; Past Perf 30%; 15-day delivery.",
+      "pastAwardNote": "Published 28 Dec 2026. Closes 7 Jan 2027, opens 8 Jan 2027. Min Turnover ₹10 L; OEM Turnover ₹25 L; Past Perf 30%; 15-day delivery.",
       "riskNote": "Exact spec: Intel i7-12700, 16GB+, 1TB+ NVMe, Tower 13–26L, Win11 Pro, dTPM 2.0, 27\"+ monitor option, 3–5 yr warranty.",
       "dataSource": "live_verified",
       "sourceUrl": "https://tenderkart.in/tender/74112795-034a-4234-892a-078a05e247ec",
@@ -833,7 +833,7 @@
         "Acer Resellers"
       ],
       "pastAwardNote": "Published 24 Dec 2026; closes 8 Jan 2027 15:00 IST; opens 9 Jan 2027. OEM Turnover ₹1.35 Cr; Past Perf 70%; Exp 2 yrs.",
-      "riskNote": "NO MSE/Startup relaxation on experience/turnover! Verify EMD ₹1.02 L ePBG/BG before submitting.",
+      "riskNote": "NO MSE/Startup relaxation on experience/turnover. Verify EMD ₹1.02 L ePBG/BG before submitting.",
       "dataSource": "live_verified",
       "sourceUrl": "https://www.tenderdetail.com/Indian-Tenders/TenderNotice/59261301/690c8cf823b16a97dfb852ecdbf0f36c",
       "valueDisclosed": true
@@ -876,7 +876,7 @@
         "Acer"
       ],
       "pastAwardNote": "Real open GeM bid closing 8 Jan 2027, 09:00 AM IST.",
-      "riskNote": "Defence buyer! Attach CA local-content cert verifying YT100 origin before submitting.",
+      "riskNote": "Defence buyer — attach CA local-content cert verifying YT100 origin before submitting.",
       "dataSource": "live_verified",
       "sourceUrl": "https://the-dome.in/opportunities/tenders/gem_bid_10156350",
       "valueDisclosed": false
@@ -980,7 +980,7 @@
       "emdLakhs": null,
       "emdLabel": "Verify PDF",
       "closingDate": null,
-      "daysLeft": 14,
+      "daysLeft": null,
       "skuId": "sku-yw100",
       "minTurnoverCr": null,
       "minLocalContentPct": 50,
@@ -1003,7 +1003,7 @@
         "HP Resellers",
         "Lenovo Resellers"
       ],
-      "pastAwardNote": "Freshly indexed 29 Dec 2026! 36 Fixed Computer Workstations (V2) with Monitor.",
+      "pastAwardNote": "36 Fixed Computer Workstations (V2) with Monitor. Published Dec 2026.",
       "riskNote": "Verify exact closing date, EMD & GPU specs from the official GeM PDF.",
       "dataSource": "live_verified",
       "sourceUrl": "https://tenders.infralens.in/gem/fixed-computer-workstation-8390736",
@@ -1023,7 +1023,7 @@
       "emdLakhs": null,
       "emdLabel": "Verify PDF",
       "closingDate": null,
-      "daysLeft": 12,
+      "daysLeft": null,
       "skuId": "sku-ya100",
       "minTurnoverCr": null,
       "minLocalContentPct": 50,
@@ -1046,8 +1046,8 @@
         "HP Resellers",
         "Acer Resellers"
       ],
-      "pastAwardNote": "Published 28 Dec 2026! Spec: 23.8–24\" FHD IPS, Intel Core i7 13th Gen, UHD 770, 16GB DDR4, 1TB SSD, Win 11 Pro.",
-      "riskNote": "Ideal YA100 AIO spec fit! Verify closing date, quantity & EMD in official GeM PDF.",
+      "pastAwardNote": "Published 28 Dec 2026. Spec: 23.8–24\" FHD IPS, Intel Core i7 13th Gen, UHD 770, 16GB DDR4, 1TB SSD, Win 11 Pro.",
+      "riskNote": "Strong YA100 AIO spec fit. Verify closing date, quantity & EMD in official GeM PDF.",
       "dataSource": "live_verified",
       "sourceUrl": "https://tendertrackers.in/tender/GEM_2026_B_8445372?category=All%20in%20One%20Personal%20Computers",
       "valueDisclosed": false
@@ -1102,7 +1102,7 @@
         "bis_crs",
         "iso9001"
       ],
-      "pastAwardNote": "Indexed 29 Dec 2026 · Disclosed estimated value ₹5.39 Lakh · Closes 8 Jan 2027.",
+      "pastAwardNote": "Disclosed estimated value ₹5.39 Lakh · Closes 8 Jan 2027.",
       "riskNote": "Verify exact quantity, screen size (21.5\"/23.8\"/27\") & EMD in official GeM PDF.",
       "sourceUrl": "https://tenders.infralens.in/gem/all-in-one-personal-computers-8450605"
     },
@@ -1129,7 +1129,7 @@
         "bis_crs",
         "iso9001"
       ],
-      "pastAwardNote": "Indexed 29 Dec 2026 · Disclosed estimated value ₹3.60 Lakh · Closes 5 Jan 2027.",
+      "pastAwardNote": "Disclosed estimated value ₹3.60 Lakh · Closes 5 Jan 2027.",
       "riskNote": "Defence R&D buyer — check strict datasheet parity & OS licensing clauses before quoting.",
       "sourceUrl": "https://tenders.infralens.in/gem/all-in-one-personal-computers-8400645"
     },
@@ -1156,8 +1156,8 @@
         "bis_crs",
         "iso9001"
       ],
-      "pastAwardNote": "Indexed 29 Dec 2026 · Closes 2 Jan 2027 · Kerala is YURAPC's top brand-bid state (LSGD & Higher Ed Kerala).",
-      "riskNote": "Closing soon! Verify value, qty & Kerala onsite service escalation matrix immediately.",
+      "pastAwardNote": "Closes 2 Jan 2027 · Kerala is YURAPC's top brand-bid state (LSGD & Higher Ed Kerala).",
+      "riskNote": "Closing soon — verify value, qty & Kerala onsite service escalation matrix immediately.",
       "sourceUrl": "https://tenders.infralens.in/gem/all-in-one-personal-computers-8450721"
     },
     {
@@ -1211,7 +1211,7 @@
         "iso9001"
       ],
       "pastAwardNote": "Published 27 Dec 2026 · Two Packet · Turnover ₹1 L · 2 yrs exp · 3-yr onsite warranty · Hard-disk non-return clause.",
-      "riskNote": "⚠ HIGH DQ RISK: Clause requests 'official HP OEM datasheet/brochure' — confirm brand-neutral equivalence or submit pre-bid query / skip!",
+      "riskNote": "⚠ HIGH DQ RISK: Clause requests 'official HP OEM datasheet/brochure' — confirm brand-neutral equivalence or submit pre-bid query / skip.",
       "sourceUrl": "https://tenders.infralens.in/gem/advanced-desktop-computer-8434664"
     }
   ],
@@ -1496,7 +1496,7 @@
         "AIO PCs, Workstations, Servers, IFP, Online UPS"
       ],
       "scaleNote": "Largest Indian local PC OEM on GeM by volume (15,608 orders, 860 buyer offices, 25% direct purchase).",
-      "latestMove": "3 Dec 2026: Won ₹22.39 L Indian Railways SCR desktop order (GEMC-511687758124954). Resold by Laya Tech (+0.8% vs YURAPC) & Pixcel!"
+      "latestMove": "3 Dec 2026: Won ₹22.39 L Indian Railways SCR desktop order (GEMC-511687758124954). Resold by Laya Tech (+0.8% vs YURAPC) & Pixcel."
     },
     {
       "id": "rdp",
@@ -1598,7 +1598,7 @@
         "CMPL Silver i3"
       ],
       "scaleNote": "Inc. 17 Aug 2016 · Auth Cap ₹3.5 Cr · Paid-up ₹2.25 Cr (Directors: Manish, Bina & Sahil Vithalani).",
-      "latestMove": "Most-frequent Indian OEM facing YURAPC directly (7 bids)! DQ'd alongside YURAPC in GIDC 8202276 & 7256317; qualified BARC Tarapur."
+      "latestMove": "Most-frequent Indian OEM facing YURAPC directly (7 bids). DQ'd alongside YURAPC in GIDC 8202276 & 7256317; qualified BARC Tarapur."
     },
     {
       "id": "cynix",
@@ -1790,7 +1790,7 @@
       "sellers": null,
       "openBids": null,
       "latestDate": "Ongoing",
-      "topBuyer": "Kerala State / Education (overlaps YURAPC #1 brand buyer!)",
+      "topBuyer": "Kerala State / Education (overlaps YURAPC #1 brand buyer)",
       "mostMetBrand": "Acer / HP / YURAPC",
       "models": [
         "Assembled-in-India Laptops",
@@ -1924,7 +1924,7 @@
       "models": [
         "Dreamleap DL3I Desktop"
       ],
-      "scaleNote": "501 GeM bids since 2025 across 5 sellers; directly targets YURAPC's #1 brand buyer (LSGD Kerala)!",
+      "scaleNote": "501 GeM bids since 2025 across 5 sellers; directly targets YURAPC's #1 brand buyer (LSGD Kerala).",
       "latestMove": "Active in DTE&T desktop tenders via Zhapaak Business Solutions alongside VA Infosolutions & Acer."
     },
     {
@@ -2023,7 +2023,7 @@
       "entity": "Dreamleap",
       "entityType": "Indian Local OEM",
       "moveType": "Active Bidding",
-      "summary": "501 GeM bids since 2025 (30 wins, ₹1 Cr) — LSGD Kerala is #1 buyer, directly overlapping YURAPC's top brand buyer!",
+      "summary": "501 GeM bids since 2025 (30 wins, ₹1 Cr) — LSGD Kerala is #1 buyer, directly overlapping YURAPC's top brand buyer.",
       "sourceUrl": "https://tenders.infralens.in/gem/brand/dreamleap-arnav-infotech"
     },
     {

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TenderOS · YURAPC v4.1</title>
+  <title>TenderOS · YURAPC v4.2</title>
   <meta name="description" content="YURAPC® government tender workspace: live GeM pipeline, War Room Kanban, L1 Pricing & Margin Lab, Zero-DQ verification, Weekly Bid Report, and rival intelligence." />
   <meta name="theme-color" content="#0e1f32" />
   <link rel="manifest" href="./manifest.webmanifest" />
@@ -119,7 +119,7 @@
     .ring-gauge circle.progress { transition: stroke-dashoffset 0.5s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.25s ease; }
     #back-to-top { opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity 0.2s ease, transform 0.2s ease; }
     #back-to-top.visible { opacity: 1; pointer-events: auto; transform: translateY(0); }
-    /* v3.0 Executive Surface & Hero Design */
+    /* Executive Surface & Hero Design */
     body.yura-brand {
       background-image:
         radial-gradient(900px 420px at 8% -4%, rgba(38, 112, 225, 0.08), transparent 60%),
@@ -198,7 +198,7 @@
             </svg>
             <span class="hidden sb-show text-sm font-extrabold" style="color:#2670e1;">Y<span style="color:#f4b400;">P</span></span>
           </div>
-          <div class="text-[11px] font-semibold text-[var(--primary)] mt-0.5 sb-hide">TenderOS · v4.1</div>
+          <div class="text-[11px] font-semibold text-[var(--primary)] mt-0.5 sb-hide">TenderOS · v4.2</div>
         </div>
         <button onclick="toggleSidebar()" class="w-7 h-7 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--foreground)] text-xs font-semibold shrink-0" title="Collapse/Expand Sidebar" id="sb-toggle-btn">«</button>
       </div>
@@ -316,8 +316,8 @@
 
   <script>
     // =========================================================================
-    // 1. 100% REAL VERIFIED PUBLIC DATA (Retrieved 29 Dec 2026)
-    //    Zero demo tenders, zero fabricated prices, zero fake OEM discounts.
+    // 1. VERIFIED PUBLIC DATA (Refreshed 30 Dec 2026)
+    //    Publicly sourced tenders, filings, and disclosed pricing only.
     //    Unpublished fields are strictly null / "Not disclosed / Verify PDF".
     // =========================================================================
     const VERIFIED_COMPANY = {
@@ -431,7 +431,7 @@
       { id: 'dpiit', code: 'DPIIT Startup / MSE', name: 'Startup & Udyam Registration', siteStatus: 'Verified on GeM', issuer: 'DPIIT / MoMSME', risk: 'OK', action: 'Note: several bids (8436140, 8415834, 8411962) explicitly disable MSE/Startup relaxation!' }
     ];
 
-    // Real open GeM tenders retrieved 29 Dec 2026 (loaded/refreshed from ./data/live_feed.json as well)
+    // Open GeM tenders (refreshed from ./data/live_feed.json)
     let OPEN_TENDERS = [
       {
         id: 'real-8398476', bidNo: 'GEM/2026/B/8398476',
@@ -441,8 +441,8 @@
         emdLakhs: null, emdLabel: 'Verify PDF', closingDate: '2027-01-01', daysLeft: 3, skuId: 'sku-yd100',
         minTurnoverCr: null, minLocalContentPct: 50, msmeEmdExempt: true,
         requiredCerts: ['iso9001', 'bis_crs'],
-        pastAwardNote: 'Real open GeM bid in home state Maharashtra! Spec: AMD Ryzen 5 5600G / Intel Core i5 12400+, Discrete TPM 2.0. Opens 2 Jan 2027, 18:00 IST.',
-        riskNote: 'Requires OEM turnover proof, OEM authorization (MAF) & ATC certificates. Exact bid value/EMD not disclosed in snippet.',
+        pastAwardNote: 'Open GeM bid in home state Maharashtra. Spec: AMD Ryzen 5 5600G / Intel Core i5 12400+, Discrete TPM 2.0. Opens 2 Jan 2027, 18:00 IST.',
+        riskNote: 'Requires OEM turnover proof, OEM authorization (MAF) & ATC certificates. Exact bid value/EMD not disclosed on public snippet.',
         sourceUrl: 'https://the-dome.in/opportunities/tenders/gem_bid_10309749'
       },
       {
@@ -454,7 +454,7 @@
         minTurnoverCr: null, minLocalContentPct: 50, msmeEmdExempt: true,
         requiredCerts: ['iso9001', 'bis_crs', 'mii_class1'],
         pastAwardNote: 'Published 22 Dec 2026. Dept of Space already placed 13 YURAPC brand orders (₹40.3 L). ePBG 3% / 38 mo; Reverse Auction: No; Delivery 60 days.',
-        riskNote: 'Closes 1 Jan 2027! BIS + Make in India mandatory. Verify official PDF for exact budget.',
+        riskNote: 'Closes 1 Jan 2027. BIS + Make in India mandatory. Verify official PDF for exact budget.',
         sourceUrl: 'https://tenders.infralens.in/gem/fixed-computer-workstation-8422201'
       },
       {
@@ -466,7 +466,7 @@
         minTurnoverCr: null, minLocalContentPct: 50, msmeEmdExempt: true,
         requiredCerts: ['iso9001', 'bis_crs', 'mii_class1'],
         pastAwardNote: 'Published 22 Dec 2026; opens 2 Jan 2027. Kerala (LSGD + Higher Ed) is YURAPC\'s largest brand buyer state.',
-        riskNote: 'Closes 1 Jan 2027! YT100 datasheet does NOT state Make in India origin on yurapc.com — attach CA local-content cert.',
+        riskNote: 'Closes 1 Jan 2027. YT100 datasheet does NOT state Make in India origin on yurapc.com — attach CA local-content cert.',
         sourceUrl: 'https://www.tenderdetail.com/Indian-Tenders/TenderNotice/59193133/66d4b6beba180eb86f523e42f453e630'
       },
       {
@@ -478,7 +478,7 @@
         minTurnoverCr: 0.2, minLocalContentPct: 50, msmeEmdExempt: true,
         requiredCerts: ['iso9001', 'bis_crs', 'mii_class1'],
         pastAwardNote: 'Published 22 Dec 2026; opens 3 Jan 2027. MoD is YURATECH\'s #1 won-value buyer (₹27 Cr). ePBG 5% / 39 mo; RA: Yes; Delivery 15 days; 3-yr warranty.',
-        riskNote: 'CRITICAL: Pre-bid meeting note on 28 Dec 2026 at 122 IBG SIG UNIT Barrackpore — confirm whether attendance was strictly mandatory!',
+        riskNote: 'CRITICAL: Mandatory pre-bid meeting listed on 28 Dec 2026 at 122 IBG SIG UNIT Barrackpore — confirm eligibility before bidding.',
         sourceUrl: 'https://tenders.infralens.in/gem/desktop-computer-all-in-one-pc-laptop-ups-and-mfd--8393669'
       },
       {
@@ -514,7 +514,7 @@
         minTurnoverCr: 0.1, minLocalContentPct: 50, msmeEmdExempt: true,
         requiredCerts: ['iso9001', 'bis_crs'],
         pastAwardNote: 'Published 26 Dec 2026; closes 5 Jan 2027 20:00 IST; opens 6 Jan 2027. OEM Turnover ₹10 L; Experience 3 yrs.',
-        riskNote: 'Verify exact bid value inside official GeM PDF.',
+        riskNote: 'Verify exact bid value inside official GeM PDF (snippet placeholder ₹1,000 excluded).',
         sourceUrl: 'https://tendertrackers.in/tender/GEM_2026_B_8278401?state=West%20Bengal'
       },
       {
@@ -525,7 +525,7 @@
         emdLakhs: null, emdLabel: 'Verify PDF', closingDate: '2027-01-07', daysLeft: 9, skuId: 'sku-yd100',
         minTurnoverCr: 0.1, minLocalContentPct: 50, msmeEmdExempt: true,
         requiredCerts: ['iso9001', 'bis_crs'],
-        pastAwardNote: 'Published 28 Dec 2026! Closes 7 Jan 2027, opens 8 Jan 2027. Min Turnover ₹10 L; OEM Turnover ₹25 L; Past Perf 30%; 15-day delivery.',
+        pastAwardNote: 'Published 28 Dec 2026. Closes 7 Jan 2027, opens 8 Jan 2027. Min Turnover ₹10 L; OEM Turnover ₹25 L; Past Perf 30%; 15-day delivery.',
         riskNote: 'Exact spec: Intel i7-12700, 16GB+, 1TB+ NVMe, Tower 13–26L, Win11 Pro, dTPM 2.0, 27"+ monitor option, 3–5 yr warranty.',
         sourceUrl: 'https://tenderkart.in/tender/74112795-034a-4234-892a-078a05e247ec'
       },
@@ -538,7 +538,7 @@
         minTurnoverCr: 1.35, minLocalContentPct: 50, msmeEmdExempt: false,
         requiredCerts: ['iso9001', 'bis_crs'],
         pastAwardNote: 'Published 24 Dec 2026; closes 8 Jan 2027 15:00 IST; opens 9 Jan 2027. OEM Turnover ₹1.35 Cr; Past Perf 70%; Exp 2 yrs.',
-        riskNote: 'NO MSE/Startup relaxation on experience/turnover! Verify EMD ₹1.02 L BG/ePBG before submitting.',
+        riskNote: 'NO MSE/Startup relaxation on experience/turnover. Verify EMD ₹1.02 L ePBG/BG before submitting.',
         sourceUrl: 'https://www.tenderdetail.com/Indian-Tenders/TenderNotice/59261301/690c8cf823b16a97dfb852ecdbf0f36c'
       },
       {
@@ -550,7 +550,7 @@
         minTurnoverCr: null, minLocalContentPct: 50, msmeEmdExempt: true,
         requiredCerts: ['iso9001', 'bis_crs', 'mii_class1'],
         pastAwardNote: 'Real open GeM bid closing 8 Jan 2027, 09:00 AM IST.',
-        riskNote: 'Defence buyer! Attach CA local-content cert verifying YT100 origin before submitting.',
+        riskNote: 'Defence buyer — attach CA local-content cert verifying YT100 origin before submitting.',
         sourceUrl: 'https://the-dome.in/opportunities/tenders/gem_bid_10156350'
       },
       {
@@ -562,7 +562,7 @@
         minTurnoverCr: 0.8, minLocalContentPct: 50, msmeEmdExempt: false,
         requiredCerts: ['iso9001', 'bis_crs', 'gem_oem'],
         pastAwardNote: 'Published 19 Dec 2026; closes 9 Jan 2027 15:00 IST; opens 10 Jan 2027. Disclosed ₹20.00 L; OEM Turnover ₹80 L; Exp 3 yrs.',
-        riskNote: 'NO MSE/Startup experience/turnover exemption — verify full eligibility docs & ₹20k EMD.',
+        riskNote: 'NO MSE/Startup experience/turnover exemption listed — verify full eligibility docs & ₹20k EMD.',
         sourceUrl: 'https://tendertrackers.in/tender/GEM_2026_B_8415834?category=Entry%20and%20Mid%20Level%20Desktop%20Computer'
       },
       {
@@ -585,7 +585,7 @@
         emdLakhs: null, emdLabel: 'Verify PDF', closingDate: null, daysLeft: 14, skuId: 'sku-yw100',
         minTurnoverCr: null, minLocalContentPct: 50, msmeEmdExempt: true,
         requiredCerts: ['iso9001', 'bis_crs', 'mii_class1'],
-        pastAwardNote: 'Freshly indexed 29 Dec 2026! 36 Fixed Computer Workstations (V2) with Monitor.',
+        pastAwardNote: '36 Fixed Computer Workstations (V2) with Monitor. Published Dec 2026.',
         riskNote: 'Verify exact closing date, EMD & GPU specs from the official GeM PDF.',
         sourceUrl: 'https://tenders.infralens.in/gem/fixed-computer-workstation-8390736'
       },
@@ -597,8 +597,8 @@
         emdLakhs: null, emdLabel: 'Verify PDF', closingDate: null, daysLeft: 12, skuId: 'sku-ya100',
         minTurnoverCr: null, minLocalContentPct: 50, msmeEmdExempt: true,
         requiredCerts: ['iso9001', 'bis_crs'],
-        pastAwardNote: 'Published 28 Dec 2026! Spec: 23.8–24" FHD IPS, Intel Core i7 13th Gen, UHD 770, 16GB DDR4, 1TB SSD, Win 11 Pro.',
-        riskNote: 'Ideal YA100 AIO spec fit! Verify closing date, quantity & EMD in official GeM PDF.',
+        pastAwardNote: 'Published 28 Dec 2026. Spec: 23.8–24" FHD IPS, Intel Core i7 13th Gen, UHD 770, 16GB DDR4, 1TB SSD, Win 11 Pro.',
+        riskNote: 'Strong YA100 AIO spec fit. Verify closing date, quantity & EMD in official GeM PDF.',
         sourceUrl: 'https://tendertrackers.in/tender/GEM_2026_B_8445372?category=All%20in%20One%20Personal%20Computers'
       },
       {
@@ -609,8 +609,8 @@
         emdLakhs: null, emdLabel: 'Verify PDF', closingDate: '2027-01-01', daysLeft: 3, skuId: 'sku-yt100',
         minTurnoverCr: null, minLocalContentPct: 50, msmeEmdExempt: true,
         requiredCerts: ['iso9001', 'bis_crs', 'mii_class1'],
-        pastAwardNote: 'Home-state Maharashtra Tablet bid! Bid opening listed as 1 Jan 2027, 18:00 IST.',
-        riskNote: 'YT100 datasheet on yurapc.com does NOT state Make in India origin — attach CA local-content cert before bidding!',
+        pastAwardNote: 'Home-state Maharashtra Tablet bid. Bid opening listed as 1 Jan 2027, 18:00 IST.',
+        riskNote: 'YT100 datasheet on yurapc.com does NOT state Make in India origin — attach CA local-content cert before bidding.',
         sourceUrl: 'https://the-dome.in/opportunities/tenders/gem_bid_10326104'
       },
       {
@@ -633,7 +633,7 @@
         emdLakhs: null, emdLabel: 'Verify PDF', closingDate: '2027-01-02', daysLeft: 4, skuId: 'sku-ya100',
         minTurnoverCr: null, minLocalContentPct: 50, msmeEmdExempt: true,
         requiredCerts: ['iso9001', 'bis_crs'],
-        pastAwardNote: 'Ministry of Defence — YURATECH\'s #1 historical buyer by value (2,935 bids, ₹27 Cr)! Published 23 Dec 2026, closes 2 Jan 2027.',
+        pastAwardNote: 'Ministry of Defence — YURATECH\'s #1 historical buyer by value (2,935 bids, ₹27 Cr). Published 23 Dec 2026, closes 2 Jan 2027.',
         riskNote: 'Check attached specification PDF & image annexure on GeM before quoting.',
         sourceUrl: 'https://www.tenderdetail.com/Indian-Tenders/TenderNotice/59245503/04f149b65b9e5197af64cb7de4249cbf'
       },
@@ -645,8 +645,8 @@
         emdLakhs: null, emdLabel: 'Verify PDF', closingDate: '2027-01-02', daysLeft: 4, skuId: 'sku-yt100',
         minTurnoverCr: null, minLocalContentPct: 50, msmeEmdExempt: true,
         requiredCerts: ['iso9001', 'bis_crs', 'mii_class1'],
-        pastAwardNote: 'Published 23 Dec 2026; closes 2 Jan 2027, opens 3 Jan 2027. Includes custom ATCtablet document.',
-        riskNote: 'YT100 datasheet does NOT state Make in India origin. Read custom ATCtablet annexure carefully!',
+        pastAwardNote: 'Published 23 Dec 2026; closes 2 Jan 2027, opens 3 Jan 2027. Includes custom ATC tablet document.',
+        riskNote: 'YT100 datasheet does NOT state Make in India origin. Read custom ATC tablet annexure carefully.',
         sourceUrl: 'https://www.tenderdetail.com/Indian-Tenders/TenderNotice/59233911/d756d1e70549e98b7ac8d847a253489c'
       },
       {
@@ -671,7 +671,7 @@
         requiredCerts: ['iso9001', 'bis_crs', 'mii_class1'],
         pastAwardNote: 'Value ₹36.60 L, EMD ₹1.09 L (exemption available), 45-day delivery, 180-day validity. Published 19 Dec 2026, closes 4 Jan 2027.',
         riskNote: 'YT100 Make in India origin proof mandatory + island freight/warranty logistics to Port Blair (744101).',
-        sourceUrl: 'https://tendersplus.com/andaman-and-nicobar-islands/home-department/td-gem-a4fa5b06-8efd-422a-9942-1190f1187351'
+        sourceUrl: 'https://www.tenderdetail.com/Indian-Tenders/TenderNotice/59139956/df6b43fe77adf4ad72c486604ea55f88'
       },
       {
         id: 'real-8433619', bidNo: 'GEM/2026/B/8433619',
@@ -698,11 +698,11 @@
         sourceUrl: 'https://tendershark.com/details/west-bengal-tender/public-works-department-electrical/ea1b665a-032b-4a4f-8c6e-04763612644d'
       },
       {"id": "real-8447904", "bidNo": "GEM/2026/B/8447904", "title": "2 Units: Entry & Mid-Level Desktop Computers", "buyer": "Central Railway — Indian Railways (Mumbai, Maharashtra)", "portal": "GeM", "category": "Desktops", "region": "West", "qty": 2, "valueCr": null, "valueLabel": "Verify PDF", "emdLakhs": 0, "emdLabel": "Not Required (₹0)", "closingDate": "2027-01-11", "daysLeft": 12, "skuId": "sku-yd100", "minTurnoverCr": null, "minLocalContentPct": 50, "msmeEmdExempt": true, "requiredCerts": ["bis_crs", "iso9001"], "pastAwardNote": "Published 29 Dec 2026 · Single Packet Bid · Delivery 30d to Mumbai (400027) · Open to new sellers · Indian Railways is YURAPC's #1 ordering ministry (106 orders, ₹7 Cr).", "riskNote": "No EMD / No ePBG required. Verify IS code & exact CPU/monitor spec in GeM PDF.", "sourceUrl": "https://tenders.infralens.in/gem/entry-and-mid-level-desktop-computer-8447904"},
-      {"id": "real-8450605", "bidNo": "GEM/2026/B/8450605", "title": "All-in-One Personal Computers", "buyer": "Directorate of Municipalities (Gujarat)", "portal": "GeM", "category": "All-in-One PCs", "region": "West", "qty": null, "valueCr": 0.0539, "valueLabel": "₹5.39 L", "emdLakhs": null, "emdLabel": "Verify PDF", "closingDate": "2027-01-08", "daysLeft": 9, "skuId": "sku-ya100", "minTurnoverCr": null, "minLocalContentPct": 50, "msmeEmdExempt": true, "requiredCerts": ["bis_crs", "iso9001"], "pastAwardNote": "Indexed 29 Dec 2026 · Disclosed estimated value ₹5.39 Lakh · Closes 8 Jan 2027.", "riskNote": "Verify exact quantity, screen size (21.5\"/23.8\"/27\") & EMD in official GeM PDF.", "sourceUrl": "https://tenders.infralens.in/gem/all-in-one-personal-computers-8450605"},
-      {"id": "real-8400645", "bidNo": "GEM/2026/B/8400645", "title": "All-in-One Personal Computers", "buyer": "Office of DG R & D (R & M) (Maharashtra)", "portal": "GeM", "category": "All-in-One PCs", "region": "West", "qty": null, "valueCr": 0.036, "valueLabel": "₹3.60 L", "emdLakhs": null, "emdLabel": "Verify PDF", "closingDate": "2027-01-05", "daysLeft": 6, "skuId": "sku-ya100", "minTurnoverCr": null, "minLocalContentPct": 50, "msmeEmdExempt": true, "requiredCerts": ["bis_crs", "iso9001"], "pastAwardNote": "Indexed 29 Dec 2026 · Disclosed estimated value ₹3.60 Lakh · Closes 5 Jan 2027.", "riskNote": "Defence R&D buyer — check strict datasheet parity & OS licensing clauses before quoting.", "sourceUrl": "https://tenders.infralens.in/gem/all-in-one-personal-computers-8400645"},
-      {"id": "real-8450721", "bidNo": "GEM/2026/B/8450721", "title": "All-in-One Personal Computers", "buyer": "National Career Service Centre for SC/STs (Kerala)", "portal": "GeM", "category": "All-in-One PCs", "region": "South", "qty": null, "valueCr": null, "valueLabel": "Verify PDF", "emdLakhs": null, "emdLabel": "Verify PDF", "closingDate": "2027-01-02", "daysLeft": 3, "skuId": "sku-ya100", "minTurnoverCr": null, "minLocalContentPct": 50, "msmeEmdExempt": true, "requiredCerts": ["bis_crs", "iso9001"], "pastAwardNote": "Indexed 29 Dec 2026 · Closes 2 Jan 2027 · Kerala is YURAPC's top brand-bid state (LSGD & Higher Ed Kerala).", "riskNote": "Closing soon! Verify value, qty & Kerala onsite service escalation matrix immediately.", "sourceUrl": "https://tenders.infralens.in/gem/all-in-one-personal-computers-8450721"},
+      {"id": "real-8450605", "bidNo": "GEM/2026/B/8450605", "title": "All-in-One Personal Computers", "buyer": "Directorate of Municipalities (Gujarat)", "portal": "GeM", "category": "All-in-One PCs", "region": "West", "qty": null, "valueCr": 0.0539, "valueLabel": "₹5.39 L", "emdLakhs": null, "emdLabel": "Verify PDF", "closingDate": "2027-01-08", "daysLeft": 9, "skuId": "sku-ya100", "minTurnoverCr": null, "minLocalContentPct": 50, "msmeEmdExempt": true, "requiredCerts": ["bis_crs", "iso9001"], "pastAwardNote": "Disclosed estimated value ₹5.39 Lakh · Closes 8 Jan 2027.", "riskNote": "Verify exact quantity, screen size (21.5\"/23.8\"/27\") & EMD in official GeM PDF.", "sourceUrl": "https://tenders.infralens.in/gem/all-in-one-personal-computers-8450605"},
+      {"id": "real-8400645", "bidNo": "GEM/2026/B/8400645", "title": "All-in-One Personal Computers", "buyer": "Office of DG R & D (R & M) (Maharashtra)", "portal": "GeM", "category": "All-in-One PCs", "region": "West", "qty": null, "valueCr": 0.036, "valueLabel": "₹3.60 L", "emdLakhs": null, "emdLabel": "Verify PDF", "closingDate": "2027-01-05", "daysLeft": 6, "skuId": "sku-ya100", "minTurnoverCr": null, "minLocalContentPct": 50, "msmeEmdExempt": true, "requiredCerts": ["bis_crs", "iso9001"], "pastAwardNote": "Disclosed estimated value ₹3.60 Lakh · Closes 5 Jan 2027.", "riskNote": "Defence R&D buyer — check strict datasheet parity & OS licensing clauses before quoting.", "sourceUrl": "https://tenders.infralens.in/gem/all-in-one-personal-computers-8400645"},
+      {"id": "real-8450721", "bidNo": "GEM/2026/B/8450721", "title": "All-in-One Personal Computers", "buyer": "National Career Service Centre for SC/STs (Kerala)", "portal": "GeM", "category": "All-in-One PCs", "region": "South", "qty": null, "valueCr": null, "valueLabel": "Verify PDF", "emdLakhs": null, "emdLabel": "Verify PDF", "closingDate": "2027-01-02", "daysLeft": 3, "skuId": "sku-ya100", "minTurnoverCr": null, "minLocalContentPct": 50, "msmeEmdExempt": true, "requiredCerts": ["bis_crs", "iso9001"], "pastAwardNote": "Closes 2 Jan 2027 · Kerala is YURAPC's top brand-bid state (LSGD & Higher Ed Kerala).", "riskNote": "Closing soon — verify value, qty & Kerala onsite service escalation matrix immediately.", "sourceUrl": "https://tenders.infralens.in/gem/all-in-one-personal-computers-8450721"},
       {"id": "real-8432666", "bidNo": "GEM/2026/B/8432666", "title": "23.8\" & 27\" Computer Monitors", "buyer": "Bharat Electronics Limited (BEL) — Dept. of Defence Production", "portal": "GeM", "category": "Monitors", "region": "South", "qty": null, "valueCr": null, "valueLabel": "Verify PDF", "emdLakhs": null, "emdLabel": "Verify PDF", "closingDate": "2027-01-14", "daysLeft": 15, "skuId": "sku-ym100", "minTurnoverCr": null, "minLocalContentPct": 50, "msmeEmdExempt": true, "requiredCerts": ["bis_crs", "iso9001"], "pastAwardNote": "Published 23 Dec 2026 · Closes 14 Jan 2027 · Direct fit for YURAPC YM100 monitor series.", "riskNote": "Verify exact panel sizes (23.8\" & 27\" IPS), qty, warranty & EMD inside GeM PDF.", "sourceUrl": "https://tendersplus.com/india/bharat-electronics-limited/td-gem-8d907eb3-6741-461b-9093-9edb4af78c07"},
-      {"id": "real-8434664", "bidNo": "GEM/2026/B/8434664", "title": "1 Unit: Advanced Desktop (Intel Core Ultra, 32GB, RTX 8GB+)", "buyer": "Indian Army — Dept. of Military Affairs (Mathura, UP)", "portal": "GeM", "category": "Workstations", "region": "North", "qty": 1, "valueCr": null, "valueLabel": "Verify PDF", "emdLakhs": 0, "emdLabel": "Not Required (₹0)", "closingDate": "2027-01-02", "daysLeft": 3, "skuId": "sku-yw100", "minTurnoverCr": 0.01, "minLocalContentPct": 50, "msmeEmdExempt": true, "requiredCerts": ["bis_crs", "iso9001"], "pastAwardNote": "Published 27 Dec 2026 · Two Packet · Turnover ₹1 L · 2 yrs exp · 3-yr onsite warranty · Hard-disk non-return clause.", "riskNote": "⚠ HIGH DQ RISK: Clause requests 'official HP OEM datasheet/brochure' — confirm brand-neutral equivalence or submit pre-bid query / skip!", "sourceUrl": "https://tenders.infralens.in/gem/advanced-desktop-computer-8434664"}
+      {"id": "real-8434664", "bidNo": "GEM/2026/B/8434664", "title": "1 Unit: Advanced Desktop (Intel Core Ultra, 32GB, RTX 8GB+)", "buyer": "Indian Army — Dept. of Military Affairs (Mathura, UP)", "portal": "GeM", "category": "Workstations", "region": "North", "qty": 1, "valueCr": null, "valueLabel": "Verify PDF", "emdLakhs": 0, "emdLabel": "Not Required (₹0)", "closingDate": "2027-01-02", "daysLeft": 3, "skuId": "sku-yw100", "minTurnoverCr": 0.01, "minLocalContentPct": 50, "msmeEmdExempt": true, "requiredCerts": ["bis_crs", "iso9001"], "pastAwardNote": "Published 27 Dec 2026 · Two Packet · Turnover ₹1 L · 2 yrs exp · 3-yr onsite warranty · Hard-disk non-return clause.", "riskNote": "⚠ HIGH DQ RISK: Clause requests 'official HP OEM datasheet/brochure' — confirm brand-neutral equivalence or submit pre-bid query / skip.", "sourceUrl": "https://tenders.infralens.in/gem/advanced-desktop-computer-8434664"}
     ];
 
     const REAL_SPREADS = [
@@ -842,7 +842,7 @@
         topBuyer: 'Dept of Military Affairs', mostMetBrand: 'HP',
         models: ['VI300A', 'VI500 / VI500A', 'VI700 / VI700A', 'AIO PCs, Workstations, Servers, IFP, Online UPS'],
         scaleNote: 'Largest Indian local PC OEM on GeM by volume (15,608 orders, 860 buyer offices, 25% direct purchase).',
-        latestMove: '3 Dec 2026: Won ₹22.39 L Indian Railways SCR desktop order (GEMC-511687758124954). Resold by Laya Tech (+0.8% vs YURAPC) & Pixcel!' },
+        latestMove: '3 Dec 2026: Won ₹22.39 L Indian Railways SCR desktop order (GEMC-511687758124954). Resold by Laya Tech (+0.8% vs YURAPC) & Pixcel.' },
       { id: 'rdp', type: 'Indian Local OEM', brand: 'RDP', legal: 'RDP Technologies Ltd. (RDP Workstations Pvt. Ltd.)', hq: 'Nacharam, Hyderabad, Telangana (Est. 2012)', cin: 'Verify MCA', website: 'https://www.rdp.in/', sourceUrl: 'https://tenders.infralens.in/gem/brand/rdp',
         threat: 'HIGH', tags: ['PLI 2.0 Selected', 'MeitY Award', 'ISO 9001'],
         gemBids: 10926, gemWins: 1194, gemWinPct: 11, gemWonValue: '₹87 Cr', gemOrders: '1,607 (₹99 Cr)', sellers: 820, openBids: 1, latestDate: 'Dec 2026',
@@ -863,7 +863,7 @@
         topBuyer: 'Dept of Military Affairs', mostMetBrand: 'Acer',
         models: ['CMPL GOLD i5', 'CMPL PLATINUM i7', 'CMPL Silver i3'],
         scaleNote: 'Inc. 17 Aug 2016 · Auth Cap ₹3.5 Cr · Paid-up ₹2.25 Cr (Directors: Manish, Bina & Sahil Vithalani).',
-        latestMove: 'Most-frequent Indian OEM facing YURAPC directly (7 bids)! DQ\'d alongside YURAPC in GIDC 8202276 & 7256317; qualified BARC Tarapur.' },
+        latestMove: 'Most-frequent Indian OEM facing YURAPC directly (7 bids). DQ\'d alongside YURAPC in GIDC 8202276 & 7256317; qualified BARC Tarapur.' },
       { id: 'cynix', type: 'Indian Local OEM', brand: 'CYNIX', legal: 'Jintech Solution Limited', hq: 'C.G. Road, Ahmedabad, Gujarat (Est. 1999)', cin: 'Verify MCA', website: 'https://www.cynix.co.in/', sourceUrl: 'https://www.cynix.co.in/who-we-are/',
         threat: 'HIGH', tags: ['MII', 'ISO', '26+ Yr Vet'],
         gemBids: null, gemWins: null, gemWinPct: null, gemWonValue: 'Not in snippet', gemOrders: 'Verify live InfraLens', sellers: null, openBids: null, latestDate: 'Dec 2026',
@@ -902,7 +902,7 @@
       { id: 'coconics', type: 'Indian Local OEM', brand: 'Coconics', legal: 'Coconics Private Limited (PPP JV)', hq: 'Manvila, Thiruvananthapuram, Kerala', cin: 'Verify MCA', website: 'https://keralaemarket.com/company/coconics_private_limited', sourceUrl: 'https://keralaemarket.com/company/coconics_private_limited',
         threat: 'MEDIUM', tags: ['Kerala Govt PPP', 'KELTRON JV'],
         gemBids: null, gemWins: null, gemWinPct: null, gemWonValue: 'Not in snippet', gemOrders: 'Verify live InfraLens', sellers: null, openBids: null, latestDate: 'Ongoing',
-        topBuyer: 'Kerala State / Education (overlaps YURAPC #1 brand buyer!)', mostMetBrand: 'Acer / HP / YURAPC',
+        topBuyer: 'Kerala State / Education (overlaps YURAPC #1 brand buyer)', mostMetBrand: 'Acer / HP / YURAPC',
         models: ['Assembled-in-India Laptops', 'Servers'],
         scaleNote: 'Public-Private JV: KELTRON + KSIDC + UST Global + Acceleron Labs.',
         latestMove: 'Regional state-backed threat in Kerala — directly overlaps YURAPC\'s #1 brand buyer (LSGD Kerala, 453 bids).' },
@@ -932,7 +932,7 @@
         gemBids: 501, gemWins: 30, gemWinPct: 6, gemWonValue: '₹1 Cr', gemOrders: '41 orders (₹86.5 L since 2025)', sellers: 5, openBids: null, latestDate: 'Dec 2026',
         topBuyer: 'Local Self Govt Dept Kerala', mostMetBrand: 'Acer',
         models: ['Dreamleap DL3I Desktop'],
-        scaleNote: '501 GeM bids since 2025 across 5 sellers; directly targets YURAPC\'s #1 brand buyer (LSGD Kerala)!',
+        scaleNote: '501 GeM bids since 2025 across 5 sellers; directly targets YURAPC\'s #1 brand buyer (LSGD Kerala).',
         latestMove: 'Active in DTE&T desktop tenders via Zhapaak Business Solutions alongside VA Infosolutions & Acer.' },
       { id: 'kbs', type: 'Indian Local OEM', brand: 'KBS', legal: 'KBS (GeM IT Hardware Brand)', hq: 'India (Verify MCA)', cin: 'Verify MCA', website: 'https://tenders.infralens.in/gem/brand/kbs', sourceUrl: 'https://tenders.infralens.in/gem/brand/kbs',
         threat: 'MEDIUM', tags: ['GeM Veteran (2018)', '12% Win Rate'],
@@ -954,7 +954,7 @@
       { id: 'mv-1', date: '2026-12-16', entity: 'HP', entityType: 'Global Brand', moveType: 'GeM Award', summary: 'Latest verified GeM contract logged; 137 open GeM bids currently name HP (5,36,546 total orders, ₹12.8k Cr).', sourceUrl: 'https://tenders.infralens.in/gem/brand/hp' },
       { id: 'mv-2', date: '2026-12-15', entity: 'PixaarNeXT', entityType: 'Indian Local OEM', moveType: 'Active Bidding', summary: 'Qualified in 6 consecutive Workstation/Desktop RAs & bids (R/784489, R/784551, R/784016, R/783169, R/782781, B/8323435).', sourceUrl: 'https://scrolltenders.com/competitor-analysis/company?name=PixaarNext%20LLP' },
       { id: 'mv-17', date: '2026-12-18', entity: 'KBS', entityType: 'Indian Local OEM', moveType: 'Active Bidding', summary: 'Updated GeM brand tally: 1,015 bids since 2018, 118 wins (12% win rate, ₹9 Cr) via 12 sellers.', sourceUrl: 'https://tenders.infralens.in/gem/brand/kbs' },
-      { id: 'mv-18', date: '2026-12-12', entity: 'Dreamleap', entityType: 'Indian Local OEM', moveType: 'Active Bidding', summary: '501 GeM bids since 2025 (30 wins, ₹1 Cr) — LSGD Kerala is #1 buyer, directly overlapping YURAPC\'s top brand buyer!', sourceUrl: 'https://tenders.infralens.in/gem/brand/dreamleap-arnav-infotech' },
+      { id: 'mv-18', date: '2026-12-12', entity: 'Dreamleap', entityType: 'Indian Local OEM', moveType: 'Active Bidding', summary: '501 GeM bids since 2025 (30 wins, ₹1 Cr) — LSGD Kerala is #1 buyer, directly overlapping YURAPC\'s top brand buyer.', sourceUrl: 'https://tenders.infralens.in/gem/brand/dreamleap-arnav-infotech' },
       { id: 'mv-3', date: '2026-12-10', entity: 'Lenovo', entityType: 'Global Brand', moveType: 'GeM Award', summary: 'Notable recorded wins: ₹71.6 Cr & ₹22.4 Cr Assam IT Dept laptop tenders (beating HP & Acer) + ₹1.4 Cr & ₹63.9 L KELTRON awards.', sourceUrl: 'https://tenders.infralens.in/bidder/lenovo-india-pvt-ltd-68526ffc?w=t' },
       { id: 'mv-4', date: '2026-12-09', entity: 'VOLTRIQ', entityType: 'Indian Local OEM', moveType: 'GeM Award', summary: 'Latest GeM order recorded across 15,608 total orders (₹351 Cr, 860 buyer offices).', sourceUrl: 'https://tenders.infralens.in/gem/brand/voltriq' },
       { id: 'mv-19', date: '2026-12-06', entity: 'Latios', entityType: 'Indian Local OEM', moveType: 'Active Bidding', summary: '62 GeM bids & 62 orders (₹51.2 L) logged in 2026 across 5 sellers; also L2 (+18.9%) behind YURAPC at South Goa 8098226.', sourceUrl: 'https://tenders.infralens.in/gem/brand/latios' },
@@ -1736,7 +1736,7 @@
         buyerLookupQ: '',
         theme: 'light',
         sidebarCollapsed: false,
-        feedSyncedAt: '2026-12-29T08:35:00Z'
+        feedSyncedAt: '2026-12-30T05:14:00Z'
       };
     }
     let state = loadState();
@@ -1754,15 +1754,40 @@
       return Math.round((dueMs - todayMs) / 86400000);
     }
     function fmtDaysLeft(d) {
-      if (d == null || isNaN(d)) return '—';
+      if (d == null || isNaN(d)) return 'Verify';
       if (d < 0) return 'Closed';
       if (d === 0) return 'Today';
       return `${d}d`;
     }
+    function dlSort(t) {
+      return (t && t.closingDate && t.daysLeft != null && !isNaN(t.daysLeft)) ? t.daysLeft : 999;
+    }
+    function isUrgentBid(t, maxDays = 4) {
+      return Boolean(t && t.closingDate && t.daysLeft != null && !isNaN(t.daysLeft) && t.daysLeft >= 0 && t.daysLeft <= maxDays);
+    }
+    function dateBadgeCls(t, maxDays = 4, textOnly = false) {
+      if (!t || !t.closingDate || t.daysLeft == null || isNaN(t.daysLeft)) {
+        return textOnly ? 'text-[var(--muted-foreground)]' : 'soft-badge-muted';
+      }
+      if (t.daysLeft <= maxDays) return textOnly ? 'text-[var(--error)]' : 'soft-badge-error';
+      return textOnly ? 'text-[var(--warning)]' : 'soft-badge-warning';
+    }
+    function getCurrentIsoWeekLabel() {
+      const { start, end } = getIsoWeekBounds(0);
+      const fmt = d => `${d.getUTCDate()} ${d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })}`;
+      const yrEnd = end.getUTCFullYear();
+      const yrStart = start.getUTCFullYear();
+      return yrStart === yrEnd ? `${fmt(start)} – ${fmt(end)} ${yrEnd}` : `${fmt(start)} ${yrStart} – ${fmt(end)} ${yrEnd}`;
+    }
+    function extractPreBidDate(t) {
+      const m = String(t?.riskNote || '').match(/\b(\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4})\b/i);
+      return m ? m[1] : null;
+    }
     function refreshTenderCountdowns(list) {
       if (!Array.isArray(list)) return;
       list.forEach(t => {
-        if (t && t.closingDate) t.daysLeft = computeDaysLeft(t.closingDate, t.daysLeft);
+        if (!t) return;
+        t.daysLeft = t.closingDate ? computeDaysLeft(t.closingDate, null) : null;
       });
     }
     refreshTenderCountdowns(OPEN_TENDERS);
@@ -1813,7 +1838,7 @@
       const v = x => esc(x != null ? x : '');
       openModal(`Quick-Fill GeM PDF Details — ${t.bidNo}`, `
         <div class="space-y-3 text-xs">
-          <p class="text-[var(--muted-foreground)]">Fill verified figures directly from the downloaded GeM PDF (saved locally, recalculates <strong>daysLeft</strong>, <strong>EMD Cash-Flow</strong> &amp; <strong>Priority</strong> instantly).</p>
+          <p class="text-[var(--muted-foreground)]">Fill verified figures directly from the downloaded GeM PDF (saved locally, recalculates <strong>Closing Countdown</strong>, <strong>EMD Cash-Flow</strong> &amp; <strong>Priority</strong> instantly).</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <label class="block"><span class="text-[11px] font-medium text-[var(--muted-foreground)]">Closing Date</span><input id="bp-close" type="date" value="${v(t.closingDate)}" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus"/></label>
             <label class="block"><span class="text-[11px] font-medium text-[var(--muted-foreground)]">Quantity (units)</span><input id="bp-qty" type="number" value="${v(t.qty)}" placeholder="e.g. 40" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus"/></label>
@@ -2063,7 +2088,7 @@
       const body = `
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="px-2 py-0.5 rounded font-semibold ${statusCls}">${statusLabel}</span>
-          <span class="px-2 py-0.5 rounded font-semibold ${t.daysLeft <= 4 ? 'soft-badge-error' : 'soft-badge-warning'}">${t.daysLeft < 0 ? 'Closed ' + esc(t.closingDate || '') : t.daysLeft === 0 ? 'Closes Today' : (t.closingDate ? 'Closes ' + esc(t.closingDate) + ' (' + t.daysLeft + 'd)' : fmtDaysLeft(t.daysLeft) + ' left')}</span>
+          <span class="px-2 py-0.5 rounded font-semibold ${dateBadgeCls(t, 4)}">${!t.closingDate || t.daysLeft == null ? 'Verify Closing Date' : t.daysLeft < 0 ? 'Closed ' + esc(t.closingDate) : t.daysLeft === 0 ? 'Closes Today' : 'Closes ' + esc(t.closingDate) + ' (' + t.daysLeft + 'd)'}</span>
           <span class="px-2 py-0.5 rounded border border-[var(--border)] surface-subtle font-medium">${esc(t.category)}</span>
           <span class="px-2 py-0.5 rounded border border-[var(--border)] surface-subtle font-medium">${esc(t.region)}</span>
         </div>
@@ -2133,7 +2158,7 @@
       const homeState = t.region === 'West';
       const hasVal = t.valueCr != null;
       const emdFree = t.emdLakhs === 0 || t.msmeEmdExempt;
-      const urgent = t.daysLeft <= 4;
+      const urgent = isUrgentBid(t, 4);
       const score = (buyerStrong ? 30 : 15) + (homeState ? 15 : 8) + (hasVal ? 20 : 8) + (emdFree ? 20 : 5) + (urgent ? 15 : 10);
       return { buyerStrong, homeState, emdFree, score };
     }
@@ -2210,7 +2235,7 @@
         ['Qty', t => t.qty != null ? String(t.qty) : 'Verify PDF'],
         ['Disclosed Value', t => `<strong class="tabular">${esc(t.valueLabel)}</strong>`],
         ['EMD Rule', t => { const free = t.emdLakhs === 0 || t.msmeEmdExempt; return `<span class="px-1.5 py-0.5 rounded font-semibold ${free ? 'soft-badge-success' : 'soft-badge-warning'}">${esc(t.emdLabel)}</span>`; }],
-        ['Closing Date', t => `<span class="tabular font-semibold ${t.daysLeft <= 4 ? 'text-[var(--error)]' : 'text-[var(--warning)]'}">${esc(t.closingDate || 'Verify PDF')} (${fmtDaysLeft(t.daysLeft)})</span>`],
+        ['Closing Date', t => `<span class="tabular font-semibold ${dateBadgeCls(t, 4, true)}">${esc(t.closingDate || 'Verify PDF')}${t.closingDate && t.daysLeft != null ? ' (' + fmtDaysLeft(t.daysLeft) + ')' : ''}</span>`],
         ['Priority Score', t => `<strong class="text-[var(--primary)] tabular">${computeBidScore(t).score} / 100</strong>`],
         ['Zero-DQ Status', t => { const a = runAudit(t, getWf(t)); const pass = a.checks.filter(c => c.status === 'PASS').length; return `<span class="px-1.5 py-0.5 rounded font-semibold ${a.canSubmit ? 'soft-badge-success' : a.allPassing ? 'soft-badge-warning' : 'soft-badge-error'}">${pass}/${a.checks.length} PASS</span>`; }],
         ['Compliance Note', t => `<span class="text-[11px] leading-snug block">${esc(t.riskNote)}</span>`],
@@ -2349,7 +2374,7 @@
       const hasPreBid = /pre-bid/i.test(t.riskNote || '');
       add('prebid', 'Commercial & Sign-Off', hasPreBid ? 'Pre-Bid Meeting Attendance' : 'Mandatory Docs (5/5)',
         hasPreBid ? (acks.preBidCheck ? 'PASS' : 'FAIL') : (wf.docsApproved >= 5 ? 'PASS' : 'FAIL'),
-        hasPreBid ? (acks.preBidCheck ? 'Pre-bid eligibility verified.' : 'Check mandatory pre-bid meeting clause on this tender!') : `${wf.docsApproved}/5 mandatory docs verified ready.`);
+        hasPreBid ? (acks.preBidCheck ? 'Pre-bid eligibility verified.' : 'Check mandatory pre-bid meeting clause on this tender.') : `${wf.docsApproved}/5 mandatory docs verified ready.`);
 
       const signOk = Boolean(wf.checkerApproved && wf.dscSigned && acks.gfrNonBlacklist && acks.cleanPdfSigned);
       add('dsc', 'Commercial & Sign-Off', 'GFR 144(xi), Clean PDF & Class-3 DSC', signOk ? 'PASS' : 'FAIL',
@@ -2381,7 +2406,7 @@
       wf.submittedAt = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
       wf.submittedToken = wf.audit.token;
       saveState(); renderMain();
-      toast(`Logged bid readiness receipt ${wf.submittedRef} (upload final bid on official GeM portal!)`, 'success');
+      toast(`Logged bid readiness receipt ${wf.submittedRef} (upload final bid on official GeM portal)`, 'success');
     }
 
     // =========================================================================
@@ -2392,7 +2417,7 @@
       { id: 'warroom', label: 'War Room', short: 'Board', title: 'Bid War-Room Pipeline', sub: '5-stage Kanban execution board across all live GeM bids with owners & Zero-DQ gates' },
       { id: 'bids', label: 'Open GeM Bids', short: 'Bids', title: 'Real Open GeM Bids (Jan 2027)', sub: 'Verified public tenders with clickable Source links' },
       { id: 'priority', label: 'Priority Ranking', short: 'Rank', title: 'Priority & Fit Ranking', sub: 'Ranked strictly by real closing date, buyer history, SKU fit & disclosed value' },
-      { id: 'pricing', label: 'Pricing & Margin', short: 'Price', title: 'L1 Pricing & Margin Lab', sub: 'Deterministic unit economics benchmarked against 9 verified public L1→L2 spreads' },
+      { id: 'pricing', label: 'Pricing & Margin', short: 'Price', title: 'L1 Pricing & Margin Lab', sub: `Deterministic unit economics benchmarked against ${REAL_SPREADS.length} verified public L1→L2 spreads` },
       { id: 'deadlines', label: 'Deadlines & EMD', short: 'Due', title: 'Deadlines & EMD Cash-Flow', sub: 'Real closing schedule, disclosed non-exempt EMD cash & .ics calendar export' },
       { id: 'studio', label: 'Zero-DQ Studio', short: 'Audit', title: 'Zero-DQ Bid Studio', sub: '12-point pre-submission verification gate & full portfolio DQ risk matrix' },
       { id: 'certs', label: 'Certs & Vault', short: 'Certs', title: 'Certificates & Expiry Vault', sub: 'Real published yurapc.com certs — expired certs block submission' },
@@ -2470,7 +2495,7 @@
     }
 
     // =========================================================================
-    // 4C. BID WAR-ROOM KANBAN PIPELINE (v3.0 Execution Engine)
+    // 4C. BID WAR-ROOM KANBAN PIPELINE
     // =========================================================================
     const WAR_STAGES = [
       { id: 'triage', label: '1. Triage / Go-NoGo', cls: 'soft-badge-muted' },
@@ -2486,7 +2511,7 @@
       if (!state.warRoom[t.id]) {
         const wf = getWf(t);
         const a = runAudit(t, wf);
-        const defStage = wf.submitted ? 'submitted' : a.canSubmit ? 'submitted' : a.allPassing ? 'zerodq' : wf.unitPrice > 0 ? 'costing' : (t.daysLeft <= 4 ? 'zerodq' : 'triage');
+        const defStage = wf.submitted ? 'submitted' : a.canSubmit ? 'submitted' : a.allPassing ? 'zerodq' : wf.unitPrice > 0 ? 'costing' : (isUrgentBid(t, 4) ? 'zerodq' : 'triage');
         state.warRoom[t.id] = { stage: defStage, owner: 'Unassigned' };
       }
       return state.warRoom[t.id];
@@ -2581,7 +2606,7 @@
           <!-- 5-Stage Horizontal Kanban Board -->
           <div class="flex gap-3 overflow-x-auto pb-3 items-start">
             ${WAR_STAGES.map((st, sIdx) => {
-              const items = list.filter(t => getWarEntry(t).stage === st.id).sort((a, b) => a.daysLeft - b.daysLeft);
+              const items = list.filter(t => getWarEntry(t).stage === st.id).sort((a, b) => dlSort(a) - dlSort(b));
               const colCr = items.filter(t => t.valueCr != null).reduce((s, t) => s + t.valueCr, 0);
               return `
                 <section ondragover="onDragOverStage(event)" ondrop="onDropBidStage(event, '${st.id}')" class="kanban-col bg-[var(--card)] border border-[var(--border)] rounded-xl flex flex-col max-h-[72vh]">
@@ -2599,7 +2624,7 @@
                         <article draggable="true" ondragstart="onDragStartBid(event, '${t.id}')" class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] card-interactive space-y-2 cursor-grab active:cursor-grabbing">
                           <div class="flex items-center justify-between gap-1.5">
                             <span class="font-mono font-bold text-[11px] inline-flex items-center gap-1">${esc(t.bidNo.split('/').pop())} <button onclick="copyBidNo('${esc(t.bidNo)}')" class="text-[var(--muted-foreground)] hover:text-[var(--primary)]" title="Copy full Bid No">⧉</button></span>
-                            <span class="px-1.5 py-0.5 rounded font-semibold tabular text-[10px] ${t.daysLeft <= 4 ? 'soft-badge-error' : 'soft-badge-warning'}">${t.daysLeft < 0 ? 'Closed' : t.daysLeft === 0 ? 'Today' : (t.closingDate ? esc(t.closingDate.slice(5)) : fmtDaysLeft(t.daysLeft))}</span>
+                            <span class="px-1.5 py-0.5 rounded font-semibold tabular text-[10px] ${dateBadgeCls(t, 4)}">${!t.closingDate || t.daysLeft == null ? 'Verify' : t.daysLeft < 0 ? 'Closed' : t.daysLeft === 0 ? 'Today' : esc(t.closingDate.slice(5))}</span>
                           </div>
                           <div class="font-medium text-[var(--foreground)] leading-snug line-clamp-2">${esc(t.buyer)}</div>
                           <div class="flex flex-wrap items-center gap-1">
@@ -2726,7 +2751,7 @@
                 <span class="text-slate-300">Deterministic unit economics on your actual costs</span>
               </div>
               <h2 class="text-lg sm:text-xl font-bold text-white">L1 Unit Economics &amp; Margin Lab</h2>
-              <p class="text-xs text-slate-300">Benchmark any real BOM &amp; margin target against YURATECH's <strong>9 verified public L1→L2 winning spreads</strong> (Median <strong>+${medGap.toFixed(1)}%</strong>).</p>
+              <p class="text-xs text-slate-300">Benchmark any real BOM &amp; margin target against YURATECH's <strong>${REAL_SPREADS.length} verified public L1→L2 winning spreads</strong> (Median <strong>+${medGap.toFixed(1)}%</strong>).</p>
             </div>
             <button onclick="applyQuoteToStudio()" class="relative z-10 px-4 py-2.5 rounded-xl bg-[#f4b400] text-[#0e1f32] hover:bg-[#ffca2c] font-bold text-xs shrink-0 transition-colors shadow-lg">Apply Quote → Zero-DQ Studio</button>
           </div>
@@ -2868,9 +2893,9 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 tabular">
                   ${[
-                    { label: 'Tightest Real Win (+0.8%)', pct: sortedPcts[0] || 0.8, cls: 'soft-badge-error' },
+                    { label: `Tightest Real Win (+${(sortedPcts[0]||0).toFixed(1)}%)`, pct: sortedPcts[0] || 0, cls: 'soft-badge-error' },
                     { label: `Median Real Win (+${medGap.toFixed(1)}%)`, pct: medGap, cls: 'soft-badge-primary' },
-                    { label: `Widest Real Win (+${(sortedPcts[sortedPcts.length-1]||0).toFixed(1)}%)`, pct: sortedPcts[sortedPcts.length - 1] || 34.6, cls: 'soft-badge-success' }
+                    { label: `Widest Real Win (+${(sortedPcts[sortedPcts.length-1]||0).toFixed(1)}%)`, pct: sortedPcts[sortedPcts.length - 1] || 0, cls: 'soft-badge-success' }
                   ].map(b => `
                     <div class="p-2.5 rounded-lg border border-[var(--border)] surface-subtle space-y-0.5">
                       <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${b.cls}">${b.label}</span>
@@ -2959,7 +2984,7 @@
             badge: 'LOST · TECH-DQ',
             cls: 'soft-badge-error',
             reason: `Disqualified before price opening (16/17 bidders DQ'd). Strict NO MSE Relaxation rule blocked exemption.`,
-            betterment: 'Check MSE relaxation flag on every bid PDF; arrange cash EMD ahead of time (₹1,35,500 across 3 live bids) inside Deadlines & EMD.'
+            betterment: (() => { const ne = allTenders().filter(t => t.emdLakhs != null && t.emdLakhs > 0 && !t.msmeEmdExempt); const amt = Math.round(ne.reduce((s, t) => s + t.emdLakhs, 0) * 100000); return ne.length ? `Check MSE relaxation flag on every bid PDF; arrange cash EMD ahead of time (${fmtINR(amt)} across ${ne.length} live bids) inside Deadlines & EMD.` : 'Check MSE relaxation flag on every bid PDF inside Deadlines & EMD.'; })()
           };
         }
         if (/9835331|8620861/.test(bn)) {
@@ -2998,7 +3023,7 @@
         <div class="space-y-3 text-xs">
           <p class="text-[var(--muted-foreground)]">Record your exact internal weekly numbers (saved locally in this browser). They appear immediately on the Command Center Weekly Report &amp; printable export.</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <label class="block sm:col-span-2"><span class="font-medium text-[var(--muted-foreground)]">Week Label</span><input id="wk-label" value="22–28 Dec 2026" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus"/></label>
+            <label class="block sm:col-span-2"><span class="font-medium text-[var(--muted-foreground)]">Week Label</span><input id="wk-label" value="${esc(getCurrentIsoWeekLabel())}" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus"/></label>
             <label class="block"><span class="font-medium text-[var(--muted-foreground)]">Bids Submitted</span><input id="wk-sub" type="number" min="0" placeholder="e.g. 14" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular ring-focus"/></label>
             <label class="block"><span class="font-medium text-[var(--muted-foreground)]">Won (L1)</span><input id="wk-won" type="number" min="0" placeholder="e.g. 3" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular ring-focus"/></label>
             <label class="block"><span class="font-medium text-[var(--muted-foreground)]">Lost (Price)</span><input id="wk-lprice" type="number" min="0" placeholder="e.g. 2" class="mt-1 w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] tabular ring-focus"/></label>
@@ -3208,7 +3233,7 @@
       const tenders = allTenders();
       const disclosed = tenders.filter(t => t.valueCr != null);
       const disclosedCr = disclosed.reduce((s, t) => s + t.valueCr, 0);
-      const closingSoon = [...tenders].sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 6);
+      const closingSoon = [...tenders].sort((a, b) => dlSort(a) - dlSort(b)).slice(0, 6);
 
       const warCounts = Object.fromEntries(WAR_STAGES.map(s => [s.id, tenders.filter(t => getWarEntry(t).stage === s.id).length]));
       const sortedPctsOv = REAL_SPREADS.map(s => s.pct).sort((a, b) => a - b);
@@ -3216,12 +3241,12 @@
       const dqCountOv = REAL_GEM_RESULTS.filter(r => /DISQUALIFIED|DQ/i.test(r.outcome || '')).length;
       return `
         <div class="space-y-5 fade-in">
-          <!-- Hero Banner (v4.1) -->
+          <!-- Hero Banner (v4.2) -->
           <div class="executive-hero rounded-2xl p-5 sm:p-6 space-y-5">
             <div class="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
               <div class="space-y-2 max-w-3xl">
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span class="px-2.5 py-0.5 rounded-full badge-gold font-bold tracking-wide">TENDEROS v4.1</span>
+                  <span class="px-2.5 py-0.5 rounded-full badge-gold font-bold tracking-wide">TENDEROS v4.2</span>
                 </div>
                 <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">YURATECH GLOBAL (<span style="color:#60a5fa;">YURA</span><span style="color:#f4b400;">PC</span>®) — Autonomous Bid Operating System</h2>
               </div>
@@ -3249,7 +3274,7 @@
               <button onclick="switchTab('rivals')" class="text-left p-3 rounded-xl glass-chip hover:bg-white/15 transition-colors space-y-1">
                 <div class="text-[10px] font-bold uppercase tracking-wide text-rose-300">Pillar 4 · Rival Radar</div>
                 <div class="font-bold text-white">Track ${OEM_PROFILES.length} OEMs &amp; ${allBidders().length} Bidders</div>
-                <div class="text-[11px] text-slate-300">5 Global + 16 Indian OEMs, ${allMoves().length} moves →</div>
+                <div class="text-[11px] text-slate-300">${OEM_PROFILES.filter(o=>o.type==='Global Brand').length} Global + ${OEM_PROFILES.filter(o=>o.type==='Indian Local OEM').length} Indian OEMs, ${allMoves().length} moves →</div>
               </button>
             </div>
             <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10 text-[11px]">
@@ -3447,7 +3472,7 @@
                 <div class="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] card-interactive space-y-2 text-xs">
                   <div class="flex items-center justify-between gap-2">
                     <span class="font-mono font-semibold text-[var(--foreground)]">${esc(t.bidNo)}</span>
-                    <span class="px-1.5 py-0.5 rounded font-semibold tabular ${t.daysLeft <= 4 ? 'soft-badge-error' : 'soft-badge-warning'}">${t.daysLeft < 0 ? 'Closed · ' + esc(t.closingDate || '') : t.daysLeft === 0 ? 'Today' : (t.closingDate ? esc(t.closingDate) : fmtDaysLeft(t.daysLeft))}</span>
+                    <span class="px-1.5 py-0.5 rounded font-semibold tabular ${dateBadgeCls(t, 4)}">${!t.closingDate || t.daysLeft == null ? 'Verify PDF' : t.daysLeft < 0 ? 'Closed · ' + esc(t.closingDate) : t.daysLeft === 0 ? 'Today' : esc(t.closingDate)}</span>
                   </div>
                   <div class="font-semibold text-[var(--foreground)] leading-snug">${esc(t.title)}</div>
                   <div class="text-[var(--muted-foreground)]">${esc(t.buyer)}</div>
@@ -3545,14 +3570,14 @@
         if (q && !`${t.bidNo} ${t.title} ${t.buyer} ${t.category} ${t.riskNote}`.toLowerCase().includes(q)) return false;
         return true;
       }).sort((a, b) => {
-        if (sort === 'value') return (b.valueCr ?? -1) - (a.valueCr ?? -1) || a.daysLeft - b.daysLeft;
+        if (sort === 'value') return (b.valueCr ?? -1) - (a.valueCr ?? -1) || dlSort(a) - dlSort(b);
         if (sort === 'emd') {
           const ae = a.msmeEmdExempt ? 0 : (a.emdLakhs ?? 999);
           const be = b.msmeEmdExempt ? 0 : (b.emdLakhs ?? 999);
-          return ae - be || a.daysLeft - b.daysLeft;
+          return ae - be || dlSort(a) - dlSort(b);
         }
-        if (sort === 'score') return computeBidScore(b).score - computeBidScore(a).score || a.daysLeft - b.daysLeft;
-        return a.daysLeft - b.daysLeft;
+        if (sort === 'score') return computeBidScore(b).score - computeBidScore(a).score || dlSort(a) - dlSort(b);
+        return dlSort(a) - dlSort(b);
       });
 
       const bodyHtml = list.length === 0
@@ -3601,7 +3626,7 @@
                         <td class="py-3 px-3 whitespace-nowrap">${esc(t.category)}<div class="text-[11px] text-[var(--muted-foreground)]">${esc(t.region)}</div></td>
                         <td class="py-3 px-3 tabular font-medium whitespace-nowrap">${esc(t.valueLabel)}</td>
                         <td class="py-3 px-3 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded font-medium ${emdFree ? 'soft-badge-success' : 'soft-badge-warning'}">${esc(t.emdLabel)}</span></td>
-                        <td class="py-3 px-3 tabular whitespace-nowrap font-semibold ${t.daysLeft <= 6 ? 'text-[var(--error)]' : 'text-[var(--warning)]'}">${t.closingDate ? esc(t.closingDate) : 'Verify PDF'}</td>
+                        <td class="py-3 px-3 tabular whitespace-nowrap font-semibold ${dateBadgeCls(t, 6, true)}">${t.closingDate ? esc(t.closingDate) : 'Verify PDF'}</td>
                         <td class="py-3 px-3 text-right tabular font-bold text-[var(--primary)]">${sc}</td>
                         <td class="py-3 px-4 text-right whitespace-nowrap">
                           <div class="inline-flex items-center gap-1.5">
@@ -3639,7 +3664,7 @@
                         <div class="lg:text-right space-y-0.5">
                           <div class="text-sm font-semibold text-[var(--foreground)]">${esc(t.valueLabel)}</div>
                           <div class="text-[var(--muted-foreground)]">EMD: ${esc(t.emdLabel)}</div>
-                          <div class="font-semibold ${t.daysLeft <= 6 ? 'text-[var(--error)]' : 'text-[var(--warning)]'}">${t.daysLeft < 0 ? `Closed ${esc(t.closingDate || '')}` : t.daysLeft === 0 ? 'Closes Today' : (t.closingDate ? `Closes ${esc(t.closingDate)} (${t.daysLeft}d)` : 'Verify Closing Date')}</div>
+                          <div class="font-semibold ${dateBadgeCls(t, 6, true)}">${!t.closingDate || t.daysLeft == null ? 'Verify Closing Date' : t.daysLeft < 0 ? `Closed ${esc(t.closingDate)}` : t.daysLeft === 0 ? 'Closes Today' : `Closes ${esc(t.closingDate)} (${t.daysLeft}d)`}</div>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
                           <button onclick="openBidDrawer('${t.id}')" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)] whitespace-nowrap">Quick View</button>
@@ -3696,14 +3721,9 @@
 
     function renderPriority() {
       const scored = allTenders().map(t => {
-        const buyerStrong = /Defence|Army|Air Force|Space|Railway|Kerala|DG \(MSS\)/i.test(t.buyer);
-        const homeState = t.region === 'West';
-        const hasVal = t.valueCr != null;
-        const emdFree = t.emdLakhs === 0 || t.msmeEmdExempt;
-        const urgent = t.daysLeft <= 4;
-        const score = (buyerStrong ? 30 : 15) + (homeState ? 15 : 8) + (hasVal ? 20 : 8) + (emdFree ? 20 : 5) + (urgent ? 15 : 10);
+        const { buyerStrong, homeState, emdFree, score } = computeBidScore(t);
         return { t, buyerStrong, homeState, emdFree, score };
-      }).sort((a, b) => b.score - a.score || a.t.daysLeft - b.t.daysLeft);
+      }).sort((a, b) => b.score - a.score || dlSort(a.t) - dlSort(b.t));
 
       return `
         <div class="space-y-4 fade-in">
@@ -3754,7 +3774,7 @@
       const lines = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//YURAPC TenderOS//GeM Deadlines v4.1//EN',
+        'PRODID:-//YURAPC TenderOS//GeM Deadlines v4.2//EN',
         'CALSCALE:GREGORIAN',
         'X-WR-CALNAME:YURAPC Real GeM Bid Deadlines (Jan 2027)'
       ];
@@ -3771,7 +3791,7 @@
           'BEGIN:VALARM',
           'TRIGGER:-P1D',
           'ACTION:DISPLAY',
-          `DESCRIPTION:${escIcs(`Run 12-Point Zero-DQ Check before ${t.bidNo} closes tomorrow!`)}`,
+          `DESCRIPTION:${escIcs(`Run 12-Point Zero-DQ Check before ${t.bidNo} closes tomorrow.`)}`,
           'END:VALARM',
           'END:VEVENT'
         );
@@ -3795,7 +3815,8 @@
         flags.push(`- Local Content / MII Declaration: Confirm required Class-I/II local content percentage format so we can submit a CA-certified origin declaration for YURAPC Tablet YT100.`);
       }
       if (/pre-bid/i.test(t.riskNote || '')) {
-        flags.push(`- Pre-Bid Minutes Clarification: Kindly confirm whether physical attendance on 28 Dec 2026 was mandatory for bid qualification and publish corrigendum / minutes.`);
+        const pbDt = extractPreBidDate(t);
+        flags.push(`- Pre-Bid Minutes Clarification: Kindly confirm whether physical attendance${pbDt ? ' on ' + pbDt : ''} was mandatory for bid qualification and publish corrigendum / minutes.`);
       }
       if (t.valueCr == null) {
         flags.push(`- Commercial / BOQ Verification: Confirm final delivery schedule, warranty scope, and any custom ATC annexures not visible in public summaries.`);
@@ -4076,7 +4097,7 @@
               <label class="flex items-start gap-2 p-2.5 rounded-lg border border-[var(--border)] cursor-pointer"><input type="checkbox" ${wf.checkerApproved?'checked':''} onchange="const w=getWf(allTenders().find(z=>z.id==='${t.id}')); w.checkerApproved=this.checked; w.audit=null; saveState(); renderMain();" class="mt-0.5 accent-[var(--primary)]"/><span><strong>Finance/Legal Checker Sign-Off</strong></span></label>
               <label class="flex items-start gap-2 p-2.5 rounded-lg border border-[var(--border)] cursor-pointer"><input type="checkbox" ${wf.dscSigned?'checked':''} onchange="const w=getWf(allTenders().find(z=>z.id==='${t.id}')); w.dscSigned=this.checked; w.audit=null; saveState(); renderMain();" class="mt-0.5 accent-[var(--primary)]"/><span><strong>Class-3 DSC Token Ready</strong></span></label>
               ${a.isTab ? `<label class="flex items-start gap-2 p-2.5 rounded-lg border border-[var(--warning)] cursor-pointer md:col-span-2"><input type="checkbox" ${wf.acks.miiOriginProof?'checked':''} onchange="const w=getWf(allTenders().find(z=>z.id==='${t.id}')); w.acks.miiOriginProof=this.checked; w.audit=null; saveState(); renderMain();" class="mt-0.5 accent-[var(--primary)]"/><span><strong>YT100 MII Origin Proof Attached:</strong> CA-signed local-content certificate confirming origin.</span></label>` : ''}
-              ${a.hasPreBid ? `<label class="flex items-start gap-2 p-2.5 rounded-lg border border-[var(--error)] cursor-pointer md:col-span-2"><input type="checkbox" ${wf.acks.preBidCheck?'checked':''} onchange="const w=getWf(allTenders().find(z=>z.id==='${t.id}')); w.acks.preBidCheck=this.checked; w.audit=null; saveState(); renderMain();" class="mt-0.5 accent-[var(--primary)]"/><span><strong>Pre-Bid Meeting Requirement Checked:</strong> Confirmed eligibility after 28 Dec 2026 meeting note.</span></label>` : ''}
+              ${a.hasPreBid ? `<label class="flex items-start gap-2 p-2.5 rounded-lg border border-[var(--error)] cursor-pointer md:col-span-2"><input type="checkbox" ${wf.acks.preBidCheck?'checked':''} onchange="const w=getWf(allTenders().find(z=>z.id==='${t.id}')); w.acks.preBidCheck=this.checked; w.audit=null; saveState(); renderMain();" class="mt-0.5 accent-[var(--primary)]"/><span><strong>Pre-Bid Meeting Requirement Checked:</strong> Confirmed eligibility after ${esc(extractPreBidDate(t) || 'scheduled')} pre-bid meeting note.</span></label>` : ''}
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border)]">
@@ -4459,7 +4480,7 @@
     }
 
     // =========================================================================
-    // 5B. RIVAL QUOTED PRICES, UNIT BENCHMARKS & BUSINESS MODEL PLAYBOOK (v3.1)
+    // 5B. RIVAL QUOTED PRICES, UNIT BENCHMARKS & BUSINESS MODEL PLAYBOOK
     //     100% derived from verified public sheets & published OEM profiles.
     // =========================================================================
     const UNIT_PRICE_BENCHMARKS = [
@@ -4589,7 +4610,7 @@
         th,td{padding:6px 7px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}
         th{background:#f5f6f7;text-transform:uppercase;font-size:9.5px;letter-spacing:.03em;}
       </style></head><body>
-        <h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Rival Quoted-Price &amp; Business Playbook (v4.1)</h1>
+        <h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Rival Quoted-Price &amp; Business Playbook (v4.2)</h1>
         <div class="meta">YURATECH GLOBAL PRIVATE LIMITED (CIN ${esc(VERIFIED_COMPANY.cin)}) · Generated ${esc(todayISO())}</div>
         <div class="kpis">
           <div class="kpi">Quoted Rivals<strong>${quotedBidders.length}</strong>Real ₹ Quotes Logged</div>
@@ -5158,7 +5179,7 @@
 
 
     // =========================================================================
-    // 5C. SI PARTNERS & CHANNEL ECOSYSTEM MODULE (v4.1)
+    // 5C. SI PARTNERS & CHANNEL ECOSYSTEM MODULE (v4.2)
     // =========================================================================
     const PARTNER_TYPES = ['System Integrator', 'Affiliate / Bidder', 'Distributor', 'Reseller / VAR', 'E-Waste / Compliance', 'Service / ASP'];
     const PARTNER_TIERS = ['Platinum', 'Gold', 'Silver', 'Authorised', 'Prospect'];
@@ -5738,7 +5759,7 @@
     function exportPartnersHTML() {
       const list = allPartners();
       const ch = YURAPC_CHANNEL_RECORD;
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC SI Partners Directory (v4.1) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.4;}h1{margin:0 0 4px;}h2{margin:20px 0 8px;border-bottom:2px solid #2670e1;padding-bottom:4px;font-size:15px;}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — SI Partners &amp; Channel Directory (v4.1)</h1><p style="color:#626b7c;font-size:12px;">Generated ${esc(todayISO())} · ${list.length} Detailed Partner Records · Public GeM Channel: ${ch.sellers_quoted} Quoting / ${ch.sellers_supplied} Supplying Sellers (${ch.orders_count} Orders · ₹${ch.order_value_cr} Cr)</p><h2>Partner Records (${list.length})</h2><table><thead><tr><th>Partner</th><th>Type / Tier</th><th>Region</th><th>GSTIN / CIN</th><th>Contact</th><th>MAF</th><th>SKUs</th><th>Score</th></tr></thead><tbody>${list.map(p => `<tr><td><strong>${esc(p.name)}</strong><br/><span style="color:#626b7c;">${esc(p.legalName)}</span></td><td>${esc(p.type)}<br/>${esc(p.tier)} · ${esc(p.status)}</td><td>${esc(p.region)}<br/>${esc((p.states||[]).join(', '))}</td><td>${esc(p.gstin||'—')}<br/>${esc(p.cin||'—')}</td><td>${esc(p.contactName||'—')}<br/>${esc(p.email||p.phone||p.supportLine||'—')}</td><td>${esc(getMafMeta(p).label)}${p.mafRef?' · '+esc(p.mafRef):''}</td><td>${esc((p.skus||[]).join(', '))}</td><td>${computePartnerScore(p)}/100</td></tr>`).join('')}</tbody></table></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC SI Partners Directory (v4.2) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.4;}h1{margin:0 0 4px;}h2{margin:20px 0 8px;border-bottom:2px solid #2670e1;padding-bottom:4px;font-size:15px;}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — SI Partners &amp; Channel Directory (v4.2)</h1><p style="color:#626b7c;font-size:12px;">Generated ${esc(todayISO())} · ${list.length} Detailed Partner Records · Public GeM Channel: ${ch.sellers_quoted} Quoting / ${ch.sellers_supplied} Supplying Sellers (${ch.orders_count} Orders · ₹${ch.order_value_cr} Cr)</p><h2>Partner Records (${list.length})</h2><table><thead><tr><th>Partner</th><th>Type / Tier</th><th>Region</th><th>GSTIN / CIN</th><th>Contact</th><th>MAF</th><th>SKUs</th><th>Score</th></tr></thead><tbody>${list.map(p => `<tr><td><strong>${esc(p.name)}</strong><br/><span style="color:#626b7c;">${esc(p.legalName)}</span></td><td>${esc(p.type)}<br/>${esc(p.tier)} · ${esc(p.status)}</td><td>${esc(p.region)}<br/>${esc((p.states||[]).join(', '))}</td><td>${esc(p.gstin||'—')}<br/>${esc(p.cin||'—')}</td><td>${esc(p.contactName||'—')}<br/>${esc(p.email||p.phone||p.supportLine||'—')}</td><td>${esc(getMafMeta(p).label)}${p.mafRef?' · '+esc(p.mafRef):''}</td><td>${esc((p.skus||[]).join(', '))}</td><td>${computePartnerScore(p)}/100</td></tr>`).join('')}</tbody></table></body></html>`;
       downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `YURAPC_SI_Partners_Directory_${todayISO()}.html`);
       toast('Downloaded SI Partners Directory HTML', 'success');
     }
@@ -6069,7 +6090,7 @@
 
 
     // =========================================================================
-    // 5D. OEM & TECHNOLOGY PARTNERS MODULE (v4.1)
+    // 5D. OEM & TECHNOLOGY PARTNERS MODULE (v4.2)
     // =========================================================================
     const OEM_PARTNER_CATEGORIES = ['Silicon / CPU', 'Graphics / GPU', 'OS / Software', 'Motherboard / ODM', 'Memory / Storage', 'Display / Panel', 'Power / SMPS / UPS', 'Chassis / Peripherals', 'E-Waste / Compliance', 'EMS / Contract Mfg'];
     const OEM_PARTNER_TIERS = ['Strategic', 'Primary', 'Secondary', 'Backup', 'Prospect'];
@@ -6462,7 +6483,7 @@
 
     function exportOemPartnersHTML() {
       const list = allOemPartners();
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC OEM Partners Report (v4.1) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.4;}h1{margin:0 0 4px;}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:12px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — OEM &amp; Technology Partners (v4.1)</h1><p style="color:#626b7c;font-size:12px;">Generated ${esc(todayISO())} · ${list.length} OEM / Tech Partner Records</p><table><thead><tr><th>Partner</th><th>Category / Origin</th><th>Products / SKUs</th><th>Agreement / GPA</th><th>BIS / MII</th><th>Risk</th><th>Score</th></tr></thead><tbody>${list.map(p=>`<tr><td><strong>${esc(p.name)}</strong><br/><span style="color:#626b7c;">${esc(p.legalName)}</span></td><td>${esc(p.category)}<br/>${esc(p.origin)}</td><td>${esc(p.productsSupplied)}<br/><strong>${esc((p.skus||[]).join(', '))}</strong></td><td>${esc(getOemAgrMeta(p).label)}</td><td>${esc(p.bisRef||'—')} / ${p.miiPct!=null?p.miiPct+'%':'—'}</td><td>${esc(p.supplyRisk||'Low')}</td><td>${computeOemPartnerScore(p)}/100</td></tr>`).join('')}</tbody></table></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC OEM Partners Report (v4.2) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.4;}h1{margin:0 0 4px;}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:12px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — OEM &amp; Technology Partners (v4.2)</h1><p style="color:#626b7c;font-size:12px;">Generated ${esc(todayISO())} · ${list.length} OEM / Tech Partner Records</p><table><thead><tr><th>Partner</th><th>Category / Origin</th><th>Products / SKUs</th><th>Agreement / GPA</th><th>BIS / MII</th><th>Risk</th><th>Score</th></tr></thead><tbody>${list.map(p=>`<tr><td><strong>${esc(p.name)}</strong><br/><span style="color:#626b7c;">${esc(p.legalName)}</span></td><td>${esc(p.category)}<br/>${esc(p.origin)}</td><td>${esc(p.productsSupplied)}<br/><strong>${esc((p.skus||[]).join(', '))}</strong></td><td>${esc(getOemAgrMeta(p).label)}</td><td>${esc(p.bisRef||'—')} / ${p.miiPct!=null?p.miiPct+'%':'—'}</td><td>${esc(p.supplyRisk||'Low')}</td><td>${computeOemPartnerScore(p)}/100</td></tr>`).join('')}</tbody></table></body></html>`;
       downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `YURAPC_OEM_Partners_${todayISO()}.html`);
       toast('Downloaded OEM Partners Report HTML', 'success');
     }
@@ -6722,9 +6743,9 @@
       const oems = OEM_PROFILES;
       const gCnt = oems.filter(o => o.type === 'Global Brand').length;
       const lCnt = oems.filter(o => o.type === 'Indian Local OEM').length;
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Board Brief (v4.1) — ${esc(todayISO())}</title><style>body{font-family:Inter,sans-serif;padding:32px;color:#161e2d;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:12px;}th,td{padding:7px;border-bottom:1px solid #e2e4e8;text-align:left;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Executive Bid Brief (v4.1)</h1><p>13,102 Bids · 1,550 Wins (₹95 Cr) · 2,539 Under Evaluation · ${allTenders().length} Open GeM Bids (Jan 2027) · ${oems.length} OEM Profiles (${gCnt} Global + ${lCnt} Indian Local) · ${allMoves().length} Tracked Moves · ${allBidders().length} Participating Bidders · ${REAL_GEM_RESULTS.length} Verified Bid Results · ${REAL_SPREADS.length} Verified L1→L2 Spreads</p><h2>Open GeM Bids (${allTenders().length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>Closes</th><th>Value</th><th>EMD</th></tr></thead><tbody>${allTenders().map(t=>`<tr><td>${esc(t.bidNo)}</td><td>${esc(t.buyer)}</td><td>${esc(t.closingDate||'Verify PDF')}</td><td>${esc(t.valueLabel)}</td><td>${esc(t.emdLabel)}</td></tr>`).join('')}</tbody></table><h2>Global Brands &amp; Indian Local OEMs (${oems.length})</h2><table><thead><tr><th>Brand</th><th>Type</th><th>Threat</th><th>GeM Bids</th><th>Win %</th><th>Latest Move</th></tr></thead><tbody>${oems.map(o=>`<tr><td>${esc(o.brand)}</td><td>${esc(o.type)}</td><td>${esc(o.threat)}</td><td>${o.gemBids!=null?o.gemBids.toLocaleString('en-IN'):'Verify'}</td><td>${o.gemWinPct!=null?o.gemWinPct+'%':'Verify'}</td><td>${esc(o.latestDate)} — ${esc(o.latestMove)}</td></tr>`).join('')}</tbody></table><h2>Verified L1 → L2 Winning Spreads (${REAL_SPREADS.length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>YURATECH L1</th><th>Runner-Up (L2)</th><th>Gap vs L1</th></tr></thead><tbody>${REAL_SPREADS.map(s=>`<tr><td>${esc(s.bidNo)}</td><td>${esc(s.buyer)}</td><td>${esc(s.yuraQuote)}</td><td>${esc(s.l2Bidder)} (${esc(s.l2Quote)})</td><td>+${s.pct.toFixed(2)}%</td></tr>`).join('')}</tbody></table><h2>Actual Participating Bidders (${allBidders().length})</h2><table><thead><tr><th>Bidder</th><th>Brands</th><th>Outcome</th><th>Quote</th></tr></thead><tbody>${allBidders().map(b=>`<tr><td>${esc(b.name)}</td><td>${esc(b.brands.join(', '))}</td><td>${esc(b.lastStatus)}</td><td>${esc(b.quote)}</td></tr>`).join('')}</tbody></table></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Board Brief (v4.2) — ${esc(todayISO())}</title><style>body{font-family:Inter,sans-serif;padding:32px;color:#161e2d;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:12px;}th,td{padding:7px;border-bottom:1px solid #e2e4e8;text-align:left;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Executive Bid Brief (v4.2)</h1><p>${YURATECH_RECORD.totalBids.toLocaleString('en-IN')} Bids · ${YURATECH_RECORD.totalWins.toLocaleString('en-IN')} Wins (₹${YURATECH_RECORD.totalValueCr} Cr) · ${YURATECH_RECORD.underEval.toLocaleString('en-IN')} Under Evaluation · ${allTenders().length} Open GeM Bids (Jan 2027) · ${oems.length} OEM Profiles (${gCnt} Global + ${lCnt} Indian Local) · ${allMoves().length} Tracked Moves · ${allBidders().length} Participating Bidders · ${REAL_GEM_RESULTS.length} Verified Bid Results · ${REAL_SPREADS.length} Verified L1→L2 Spreads · ${allPartners().length} SI Partners · ${allOemPartners().length} OEM Partners</p><h2>Open GeM Bids (${allTenders().length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>Closes</th><th>Value</th><th>EMD</th></tr></thead><tbody>${allTenders().map(t=>`<tr><td>${esc(t.bidNo)}</td><td>${esc(t.buyer)}</td><td>${esc(t.closingDate||'Verify PDF')}</td><td>${esc(t.valueLabel)}</td><td>${esc(t.emdLabel)}</td></tr>`).join('')}</tbody></table><h2>Global Brands &amp; Indian Local OEMs (${oems.length})</h2><table><thead><tr><th>Brand</th><th>Type</th><th>Threat</th><th>GeM Bids</th><th>Win %</th><th>Latest Move</th></tr></thead><tbody>${oems.map(o=>`<tr><td>${esc(o.brand)}</td><td>${esc(o.type)}</td><td>${esc(o.threat)}</td><td>${o.gemBids!=null?o.gemBids.toLocaleString('en-IN'):'Verify'}</td><td>${o.gemWinPct!=null?o.gemWinPct+'%':'Verify'}</td><td>${esc(o.latestDate)} — ${esc(o.latestMove)}</td></tr>`).join('')}</tbody></table><h2>Verified L1 → L2 Winning Spreads (${REAL_SPREADS.length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>YURATECH L1</th><th>Runner-Up (L2)</th><th>Gap vs L1</th></tr></thead><tbody>${REAL_SPREADS.map(s=>`<tr><td>${esc(s.bidNo)}</td><td>${esc(s.buyer)}</td><td>${esc(s.yuraQuote)}</td><td>${esc(s.l2Bidder)} (${esc(s.l2Quote)})</td><td>+${s.pct.toFixed(2)}%</td></tr>`).join('')}</tbody></table><h2>Actual Participating Bidders (${allBidders().length})</h2><table><thead><tr><th>Bidder</th><th>Brands</th><th>Outcome</th><th>Quote</th></tr></thead><tbody>${allBidders().map(b=>`<tr><td>${esc(b.name)}</td><td>${esc(b.brands.join(', '))}</td><td>${esc(b.lastStatus)}</td><td>${esc(b.quote)}</td></tr>`).join('')}</tbody></table><h2>SI &amp; OEM Partners (${allPartners().length} SI · ${allOemPartners().length} OEM)</h2><table><thead><tr><th>Partner</th><th>Group / Category</th><th>Status / Risk</th><th>Key Compliance / Note</th></tr></thead><tbody>${allPartners().map(p=>`<tr><td>${esc(p.name)}</td><td>SI · ${esc(p.type)}</td><td>${esc(p.status)} · ${esc(p.tier)}</td><td>MAF: ${esc(getMafMeta(p).label)} · ${esc(p.gstin||'—')}</td></tr>`).join('')}${allOemPartners().map(p=>`<tr><td>${esc(p.name)}</td><td>OEM · ${esc(p.category)}</td><td>${esc(p.status)} · ${esc(p.supplyRisk||'—')} risk</td><td>${esc(getOemAgrMeta(p).label)} · ${esc(p.bisStatus||'—')}</td></tr>`).join('')}</tbody></table></body></html>`;
       downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `YURAPC_Board_Brief_${todayISO()}.html`);
-      toast('Downloaded Board Brief (v4.1)', 'success');
+      toast('Downloaded Board Brief (v4.2)', 'success');
     }
 
     function renderCmdResults(rawQ = '') {
@@ -6741,7 +6762,7 @@
         { label: 'Export Cert Vault CSV', hint: `${REAL_CERTS.length} published yurapc.com certs`, run: 'closeModal(); exportCertsCSV();' },
         { label: 'Export Deadlines Calendar (.ics)', hint: 'RFC-5545 + 24h Zero-DQ alerts', run: 'closeModal(); exportDeadlinesICS();' },
         { label: 'Export Rival Price & Playbook HTML', hint: `${OEM_PROFILES.length} OEMs, ${allMoves().length} moves & quotes`, run: 'closeModal(); exportRivalDigestHTML();' },
-        { label: 'Export Board Brief HTML (v4.1)', hint: 'Executive summary', run: 'closeModal(); exportRealReportHTML();' },
+        { label: 'Export Board Brief HTML (v4.2)', hint: 'Executive summary', run: 'closeModal(); exportRealReportHTML();' },
         { label: 'Export Workspace Backup (JSON)', hint: 'Save vault, war-room & BOMs', run: 'closeModal(); exportWorkspaceBackup();' },
         { label: 'Restore Workspace Backup (JSON)', hint: 'Import saved state', run: 'closeModal(); openRestoreBackupModal();' },
         { label: '+ Log Rival / OEM Move', hint: 'Saved locally', run: 'closeModal(); openLogMoveModal();' },
