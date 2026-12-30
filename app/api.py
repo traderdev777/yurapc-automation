@@ -352,6 +352,24 @@ class TenderOSService:
     def delete_bid_override(self, bid_id: str) -> dict[str, Any]:
         return {"deleted": self.store.delete_bid_override(bid_id)}
 
+    def get_bid_decisions(self) -> dict[str, str]:
+        return self.store.list_bid_decisions()
+
+    def upsert_bid_decision(self, bid_id: str, decision: str) -> dict[str, Any]:
+        bid_key = bid_id.strip()
+        if not bid_key:
+            raise ValueError("bid_id is required")
+        norm = str(decision or "").strip().upper()
+        if norm not in ("", "GO", "WATCH", "NO_GO"):
+            raise ValueError("decision must be '', 'GO', 'WATCH', or 'NO_GO'")
+        if not norm:
+            self.store.delete_bid_decision(bid_key)
+            return {"bid_id": bid_key, "decision": ""}
+        return self.store.upsert_bid_decision(bid_key, norm)
+
+    def delete_bid_decision(self, bid_id: str) -> dict[str, Any]:
+        return {"deleted": self.store.delete_bid_decision(bid_id)}
+
     def get_workspace_snapshot(self) -> dict[str, Any]:
         maf = self.get_maf_locks()
         return {
@@ -360,6 +378,7 @@ class TenderOSService:
             "maf_conflicts": maf["conflict_bids"],
             "orders": self.store.list_orders(),
             "bid_overrides": self.store.list_bid_overrides(),
+            "bid_decisions": self.store.list_bid_decisions(),
         }
 
 

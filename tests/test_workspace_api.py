@@ -105,6 +105,39 @@ class TestWorkspaceApi(unittest.TestCase):
         self.assertEqual(st, 200)
         self.assertEqual(h["version"], "2.0.0")
 
+    def test_bid_decisions_crud_validation_and_snapshot(self) -> None:
+        st, r1 = self._req("PUT", "/api/bid-decisions/real-8412761", {"decision": "go"})
+        self.assertEqual(st, 200)
+        self.assertEqual(r1["decision"], "GO")
+
+        st, r2 = self._req("PUT", "/api/bid-decisions/real-8444216", {"decision": "NO_GO"})
+        self.assertEqual(st, 200)
+        self.assertEqual(r2["decision"], "NO_GO")
+
+        st, _ = self._req("PUT", "/api/bid-decisions/real-8444216", {"decision": "MAYBE"})
+        self.assertEqual(st, 400)
+
+        st, all_dec = self._req("GET", "/api/bid-decisions")
+        self.assertEqual(st, 200)
+        self.assertEqual(all_dec, {"real-8412761": "GO", "real-8444216": "NO_GO"})
+
+        st, ws = self._req("GET", "/api/workspace")
+        self.assertEqual(st, 200)
+        self.assertEqual(ws["bid_decisions"], {"real-8412761": "GO", "real-8444216": "NO_GO"})
+
+        # Clearing with empty string deletes the entry
+        st, r3 = self._req("PUT", "/api/bid-decisions/real-8444216", {"decision": ""})
+        self.assertEqual(st, 200)
+        self.assertEqual(r3["decision"], "")
+
+        st, d1 = self._req("DELETE", "/api/bid-decisions/real-8412761")
+        self.assertEqual(st, 200)
+        self.assertTrue(d1["deleted"])
+
+        st, all_dec2 = self._req("GET", "/api/bid-decisions")
+        self.assertEqual(st, 200)
+        self.assertEqual(all_dec2, {})
+
 
 if __name__ == "__main__":
     unittest.main()

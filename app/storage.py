@@ -74,6 +74,11 @@ class TenderStore:
                     payload TEXT NOT NULL,
                     updated_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS bid_decisions (
+                    bid_id TEXT PRIMARY KEY,
+                    decision TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
                 """
             )
 
@@ -260,4 +265,25 @@ class TenderStore:
     def delete_bid_override(self, bid_id: str) -> bool:
         with self._connect() as conn:
             cur = conn.execute("DELETE FROM bid_overrides WHERE bid_id = ?", (bid_id.strip(),))
+            return cur.rowcount > 0
+
+    def upsert_bid_decision(self, bid_id: str, decision: str) -> dict[str, Any]:
+        now = datetime.now(timezone.utc).isoformat()
+        key = bid_id.strip()
+        val = decision.strip().upper()
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO bid_decisions (bid_id, decision, updated_at) VALUES (?, ?, ?)",
+                (key, val, now),
+            )
+        return {"bid_id": key, "decision": val, "updated_at": now}
+
+    def list_bid_decisions(self) -> dict[str, str]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT bid_id, decision FROM bid_decisions").fetchall()
+            return {r["bid_id"]: r["decision"] for r in rows}
+
+    def delete_bid_decision(self, bid_id: str) -> bool:
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM bid_decisions WHERE bid_id = ?", (bid_id.strip(),))
             return cur.rowcount > 0

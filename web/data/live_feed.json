@@ -1,7 +1,7 @@
 {
-  "schema_version": "3.0",
+  "schema_version": "3.1",
   "mode": "real_data_only",
-  "generated_at": "2026-12-30T06:10:00Z",
+  "generated_at": "2026-12-30T06:22:00Z",
   "sources": [
     "https://tenders.infralens.in/bidder/yuratech-global-pvt-ltd-598c7f3b",
     "https://tenders.infralens.in/gem/brand/yurapc-yuratech-global-private-limited",
@@ -229,8 +229,8 @@
         "HP Resellers",
         "Lenovo Resellers"
       ],
-      "pastAwardNote": "Published 22 Dec 2026. Dept of Space already placed 13 YURAPC brand orders (₹40.3 L). ePBG 3% / 38 mo; Reverse Auction: No; Delivery 60 days.",
-      "riskNote": "Closes 1 Jan 2027. BIS + Make in India mandatory. Verify official PDF for exact budget.",
+      "pastAwardNote": "Published 22 Dec 2026. Dept of Space already placed 13 YURAPC brand orders (₹40.3 L). ePBG 3% / 38 mo; Reverse Auction: No; Delivery 60 days. 30 Dec 2026 corrigendum/amendment posted (date/opening extension).",
+      "riskNote": "Closes 1 Jan 2027 12:00 PM (corrigendum alert 30 Dec 2026: verify extended closing date on GeM). BIS + Make in India mandatory. Verify official PDF for exact budget.",
       "dataSource": "live_verified",
       "sourceUrl": "https://tenders.infralens.in/gem/fixed-computer-workstation-8422201",
       "valueDisclosed": false
@@ -238,12 +238,12 @@
     {
       "id": "real-8401830",
       "bidNo": "GEM/2026/B/8401830",
-      "title": "Tablet Computer (V2) (Q2) — District Collector",
+      "title": "1 Unit: Tablet Computer (V2) (Android 14 / 12GB / 256GB+)",
       "buyer": "District Collector, Thiruvananthapuram, Kerala",
       "portal": "GeM",
       "category": "Tablets",
       "region": "South",
-      "qty": null,
+      "qty": 1,
       "valueCr": null,
       "valueLabel": "Refer Official PDF",
       "emdLakhs": null,
@@ -272,7 +272,7 @@
         "Lenovo",
         "Acer"
       ],
-      "pastAwardNote": "Published 22 Dec 2026; opens 2 Jan 2027. Kerala (LSGD + Higher Ed) is YURAPC's largest brand buyer state.",
+      "pastAwardNote": "Published 22 Dec 2026; opens 2 Jan 2027 12:00 IST. Spec: Android 14 / 12GB RAM / 256GB+ / 10\"–14.9\" / 1-yr warranty. Indicative category range ₹18,871–₹43,190 (buyer budget undisclosed). Kerala is YURAPC's largest brand buyer state.",
       "riskNote": "Closes 1 Jan 2027. YT100 datasheet does NOT state Make in India origin on yurapc.com — attach CA local-content cert.",
       "dataSource": "live_verified",
       "sourceUrl": "https://www.tenderdetail.com/Indian-Tenders/TenderNotice/59193133/66d4b6beba180eb86f523e42f453e630",
@@ -765,15 +765,15 @@
       "qty": 17,
       "valueCr": null,
       "valueLabel": "Verify PDF",
-      "emdLakhs": null,
-      "emdLabel": "Verify PDF",
+      "emdLakhs": 0.71145,
+      "emdLabel": "₹71,145 (No MSE Relax)",
       "closingDate": "2027-01-07",
       "daysLeft": 9,
       "skuId": "sku-yd100",
       "minTurnoverCr": 0.1,
       "minLocalContentPct": 50,
       "minCapacityUnits": 17,
-      "msmeEmdExempt": true,
+      "msmeEmdExempt": false,
       "requiredCerts": [
         "iso9001",
         "bis_crs"
@@ -790,8 +790,8 @@
         "AS TECHNOLOGY",
         "HP Resellers"
       ],
-      "pastAwardNote": "Published 28 Dec 2026. Closes 7 Jan 2027, opens 8 Jan 2027. Min Turnover ₹10 L; OEM Turnover ₹25 L; Past Perf 30%; 15-day delivery.",
-      "riskNote": "Exact spec: Intel i7-12700, 16GB+, 1TB+ NVMe, Tower 13–26L, Win11 Pro, dTPM 2.0, 27\"+ monitor option, 3–5 yr warranty.",
+      "pastAwardNote": "Published 28 Dec 2026. Closes 7 Jan 2027, opens 8 Jan 2027. Min Turnover ₹10 L; OEM Turnover ₹25 L; Exp 3 yrs; Past Perf 30%; ePBG No; Two Packet; RA No; 15-day delivery.",
+      "riskNote": "NO MSE/Startup relaxation or MII pref; ePBG No; 2-Packet; RA No; exact spec: i7-12700, 16GB+, 1TB+ NVMe, Win11 Pro, dTPM 2.0, 27\"+ monitor option, 3–5 yr warranty.",
       "dataSource": "live_verified",
       "sourceUrl": "https://tenderkart.in/tender/74112795-034a-4234-892a-078a05e247ec",
       "valueDisclosed": false
