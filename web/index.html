@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TenderOS · YURAPC v3.5</title>
+  <title>TenderOS · YURAPC v3.6</title>
   <meta name="description" content="YURAPC® government tender workspace: live GeM pipeline, War Room Kanban, L1 Pricing & Margin Lab, Zero-DQ verification, Weekly Bid Report, and rival intelligence." />
   <meta name="theme-color" content="#0e1f32" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -195,7 +195,7 @@
             </svg>
             <span class="hidden sb-show text-sm font-extrabold" style="color:#2670e1;">Y<span style="color:#f4b400;">P</span></span>
           </div>
-          <div class="text-[11px] font-semibold text-[var(--primary)] mt-0.5 sb-hide">TenderOS · v3.5</div>
+          <div class="text-[11px] font-semibold text-[var(--primary)] mt-0.5 sb-hide">TenderOS · v3.6</div>
         </div>
         <button onclick="toggleSidebar()" class="w-7 h-7 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--foreground)] text-xs font-semibold shrink-0" title="Collapse/Expand Sidebar" id="sb-toggle-btn">«</button>
       </div>
@@ -1226,6 +1226,376 @@
   }
 ];
 
+
+    const REAL_OEM_PARTNERS = [
+  {
+    "id": "op-intel",
+    "source": "public_verified",
+    "name": "Intel Corporation",
+    "legalName": "Intel Technology India Pvt. Ltd. / Intel Corporation",
+    "category": "Silicon / CPU",
+    "tier": "Strategic",
+    "status": "Active",
+    "preferred": true,
+    "origin": "USA / Global",
+    "productsSupplied": "Intel Core i3 / i5 / i7 / i9 Processors & Intel UHD Integrated Graphics",
+    "skus": [
+      "YD100",
+      "YA100",
+      "YW100"
+    ],
+    "agreementStatus": "Verify",
+    "agreementRef": "",
+    "agreementExpiry": "",
+    "bisRef": "Verify (per CPU/platform)",
+    "miiPct": null,
+    "certifications": [
+      "RoHS",
+      "Global OEM Platform"
+    ],
+    "moq": "",
+    "leadTimeDays": null,
+    "warrantyYrs": null,
+    "paymentTerms": "",
+    "creditLimitLakhs": null,
+    "rmaDays": null,
+    "doaPct": null,
+    "priceValidTill": "",
+    "supplyRisk": "Medium",
+    "gstin": "",
+    "cin": "",
+    "contactName": "",
+    "email": "",
+    "phone": "",
+    "faeLead": "",
+    "portalUrl": "https://www.intel.in",
+    "publicNote": "Listed explicitly in official YURAPC YD100, YA100 & YW100 pages and YA100 datasheet (Intel Core i3/i5/i7/i9 + Intel UHD Integrated Graphics).",
+    "sourceUrls": [
+      {
+        "label": "YURAPC YD100",
+        "url": "https://yurapc.com/products/yurapc-desktop-yd100"
+      },
+      {
+        "label": "YA100 Datasheet PDF",
+        "url": "https://yurapc.com/datasheets/yurapc-ya100-aio-datasheet.pdf"
+      }
+    ],
+    "notes": []
+  },
+  {
+    "id": "op-amd",
+    "source": "public_verified",
+    "name": "AMD (Advanced Micro Devices)",
+    "legalName": "AMD India Pvt. Ltd. / Advanced Micro Devices, Inc.",
+    "category": "Silicon / CPU",
+    "tier": "Strategic",
+    "status": "Active",
+    "preferred": true,
+    "origin": "USA / Global",
+    "productsSupplied": "AMD Ryzen R3 / R5 / R7 / R9 Processors, Internal & Discrete Graphics",
+    "skus": [
+      "YD100",
+      "YA100",
+      "YW100"
+    ],
+    "agreementStatus": "Verify",
+    "agreementRef": "",
+    "agreementExpiry": "",
+    "bisRef": "Verify (per CPU/platform)",
+    "miiPct": null,
+    "certifications": [
+      "RoHS",
+      "Global OEM Platform"
+    ],
+    "moq": "",
+    "leadTimeDays": null,
+    "warrantyYrs": null,
+    "paymentTerms": "",
+    "creditLimitLakhs": null,
+    "rmaDays": null,
+    "doaPct": null,
+    "priceValidTill": "",
+    "supplyRisk": "Medium",
+    "gstin": "",
+    "cin": "",
+    "contactName": "",
+    "email": "",
+    "phone": "",
+    "faeLead": "",
+    "portalUrl": "https://www.amd.com/en.html",
+    "publicNote": "Dual-platform CPU & graphics option alongside Intel across YURAPC YD100, YA100 & YW100 (reduces single-vendor CPU risk on GeM tenders).",
+    "sourceUrls": [
+      {
+        "label": "YURAPC YD100",
+        "url": "https://yurapc.com/products/yurapc-desktop-yd100"
+      },
+      {
+        "label": "YA100 Datasheet PDF",
+        "url": "https://yurapc.com/datasheets/yurapc-ya100-aio-datasheet.pdf"
+      }
+    ],
+    "notes": []
+  },
+  {
+    "id": "op-nvidia",
+    "source": "public_verified",
+    "name": "NVIDIA Corporation",
+    "legalName": "NVIDIA Graphics Pvt. Ltd. / NVIDIA Corporation",
+    "category": "Graphics / GPU",
+    "tier": "Primary",
+    "status": "Active",
+    "preferred": false,
+    "origin": "USA / Global",
+    "productsSupplied": "Optional Discrete Graphics Cards (2 GB / 4 GB / 8 GB / 12 GB / 16 GB)",
+    "skus": [
+      "YA100",
+      "YW100",
+      "YD100"
+    ],
+    "agreementStatus": "Verify",
+    "agreementRef": "",
+    "agreementExpiry": "",
+    "bisRef": "Verify",
+    "miiPct": null,
+    "certifications": [
+      "Optional Discrete GPU"
+    ],
+    "moq": "",
+    "leadTimeDays": null,
+    "warrantyYrs": null,
+    "paymentTerms": "",
+    "creditLimitLakhs": null,
+    "rmaDays": null,
+    "doaPct": null,
+    "priceValidTill": "",
+    "supplyRisk": "Medium",
+    "gstin": "",
+    "cin": "",
+    "contactName": "",
+    "email": "",
+    "phone": "",
+    "faeLead": "",
+    "portalUrl": "https://www.nvidia.com/en-in/",
+    "publicNote": "Named explicitly as an optional discrete graphics platform (2GB–16GB) in the official YURAPC YA100 AIO datasheet.",
+    "sourceUrls": [
+      {
+        "label": "YA100 Datasheet PDF",
+        "url": "https://yurapc.com/datasheets/yurapc-ya100-aio-datasheet.pdf"
+      }
+    ],
+    "notes": []
+  },
+  {
+    "id": "op-asus",
+    "source": "public_verified",
+    "name": "ASUS (Component / GPU Option)",
+    "legalName": "ASUSTeK Computer Inc. (ASUS India Pvt. Ltd.)",
+    "category": "Graphics / GPU",
+    "tier": "Secondary",
+    "status": "Active",
+    "preferred": false,
+    "origin": "Taiwan / Global",
+    "productsSupplied": "Optional Discrete Graphics Add-in Cards (2 GB – 16 GB configs)",
+    "skus": [
+      "YA100",
+      "YW100"
+    ],
+    "agreementStatus": "Verify",
+    "agreementRef": "",
+    "agreementExpiry": "",
+    "bisRef": "Verify",
+    "miiPct": null,
+    "certifications": [
+      "Optional Add-In GPU"
+    ],
+    "moq": "",
+    "leadTimeDays": null,
+    "warrantyYrs": null,
+    "paymentTerms": "",
+    "creditLimitLakhs": null,
+    "rmaDays": null,
+    "doaPct": null,
+    "priceValidTill": "",
+    "supplyRisk": "Low",
+    "gstin": "",
+    "cin": "",
+    "contactName": "",
+    "email": "",
+    "phone": "",
+    "faeLead": "",
+    "portalUrl": "https://www.asus.com/in/",
+    "publicNote": "Listed explicitly alongside NVIDIA & AMD under optional discrete graphics in the official YURAPC YA100 AIO datasheet (note: ASUS is also tracked under Rivals & OEMs for finished PCs).",
+    "sourceUrls": [
+      {
+        "label": "YA100 Datasheet PDF",
+        "url": "https://yurapc.com/datasheets/yurapc-ya100-aio-datasheet.pdf"
+      }
+    ],
+    "notes": []
+  },
+  {
+    "id": "op-microsoft",
+    "source": "public_verified",
+    "name": "Microsoft Corporation",
+    "legalName": "Microsoft Corporation (India) Pvt. Ltd.",
+    "category": "OS / Software",
+    "tier": "Strategic",
+    "status": "Active",
+    "preferred": true,
+    "origin": "USA / Global",
+    "productsSupplied": "Windows OEM Pre-Load & Microsoft Software Solutions",
+    "skus": [
+      "YD100",
+      "YA100",
+      "YW100"
+    ],
+    "agreementStatus": "Verify",
+    "agreementRef": "",
+    "agreementExpiry": "",
+    "bisRef": "N/A (Software)",
+    "miiPct": null,
+    "certifications": [
+      "Verify OEM / LDP GPA"
+    ],
+    "moq": "",
+    "leadTimeDays": null,
+    "warrantyYrs": null,
+    "paymentTerms": "",
+    "creditLimitLakhs": null,
+    "rmaDays": null,
+    "doaPct": null,
+    "priceValidTill": "",
+    "supplyRisk": "High",
+    "gstin": "",
+    "cin": "",
+    "contactName": "",
+    "email": "",
+    "phone": "",
+    "faeLead": "",
+    "portalUrl": "https://www.microsoft.com/en-in",
+    "publicNote": "Microsoft Software is listed in YURATECH GLOBAL's Devex profile. Critical GeM Zero-DQ note: bids like GEM/2026/B/8253701 require 'Microsoft certified OEM/LDP with valid GPA' & BIOS-injected OS key — record your GPA validity date here to prevent Tech-DQs.",
+    "sourceUrls": [
+      {
+        "label": "YURATECH Devex Profile",
+        "url": "https://www.devex.com/organizations/yuratech-global-private-limited-145931"
+      },
+      {
+        "label": "GeM Bid 8253701 Clause",
+        "url": "https://tenders.infralens.in/gem/entry-and-mid-level-desktop-computer-8253701"
+      }
+    ],
+    "notes": []
+  },
+  {
+    "id": "op-android",
+    "source": "public_verified",
+    "name": "Android OS (Google Ecosystem)",
+    "legalName": "Google LLC (Android Open Source / OS Platform)",
+    "category": "OS / Software",
+    "tier": "Primary",
+    "status": "Active",
+    "preferred": false,
+    "origin": "USA / Global",
+    "productsSupplied": "Android 12 / 13 Operating System for YURATAB Tablets",
+    "skus": [
+      "YT100"
+    ],
+    "agreementStatus": "N/A",
+    "agreementRef": "",
+    "agreementExpiry": "",
+    "bisRef": "N/A (OS)",
+    "miiPct": null,
+    "certifications": [
+      "Android 12 / 13"
+    ],
+    "moq": "",
+    "leadTimeDays": null,
+    "warrantyYrs": null,
+    "paymentTerms": "",
+    "creditLimitLakhs": null,
+    "rmaDays": null,
+    "doaPct": null,
+    "priceValidTill": "",
+    "supplyRisk": "Low",
+    "gstin": "",
+    "cin": "",
+    "contactName": "",
+    "email": "",
+    "phone": "",
+    "faeLead": "",
+    "portalUrl": "https://www.android.com",
+    "publicNote": "Official operating system listed for YURATAB Tablet YT100 (7\" and 10\" IPS display options, quad-core processor, 3GB/4GB RAM, 32GB/64GB storage).",
+    "sourceUrls": [
+      {
+        "label": "YURAPC Home",
+        "url": "https://yurapc.com/"
+      }
+    ],
+    "notes": []
+  },
+  {
+    "id": "op-greenzon",
+    "source": "public_verified",
+    "name": "Greenzon Recycling Pvt. Ltd.",
+    "legalName": "GREENZON RECYCLING PRIVATE LIMITED",
+    "category": "E-Waste / Compliance",
+    "tier": "Strategic",
+    "status": "Active",
+    "preferred": true,
+    "origin": "India (MII)",
+    "productsSupplied": "Nationwide E-Waste Collection, Safe Disposal & EPR Recycling (Sikandrabad UP Plant)",
+    "skus": [
+      "YD100",
+      "YA100",
+      "YW100",
+      "YM100",
+      "YT100"
+    ],
+    "agreementStatus": "Active",
+    "agreementRef": "Published on yurapc.com/e-waste",
+    "agreementExpiry": "",
+    "bisRef": "CPCB Authorised Recycler",
+    "miiPct": 100,
+    "certifications": [
+      "CPCB Authorised",
+      "EPR Recycler",
+      "Active GST"
+    ],
+    "moq": "",
+    "leadTimeDays": null,
+    "warrantyYrs": null,
+    "paymentTerms": "",
+    "creditLimitLakhs": null,
+    "rmaDays": null,
+    "doaPct": null,
+    "priceValidTill": "",
+    "supplyRisk": "Low",
+    "gstin": "09AAGCG4175P1ZX",
+    "cin": "U37100DL2016PTC301664",
+    "contactName": "Chand Malik",
+    "email": "chandmalik76.in@gmail.com",
+    "phone": "1800 274 9111",
+    "faeLead": "E-Waste Pickup Desk",
+    "portalUrl": "https://yurapc.com/e-waste",
+    "publicNote": "Official nationwide e-waste & EPR compliance partner named on yurapc.com/e-waste. FY26 rev ₹3.8 Cr (+13% YoY), GST active (last filed 20 Nov 2026), Plant: R-30 UPSIDC Industrial Area, Sikandrabad, U.P. – 203205.",
+    "sourceUrls": [
+      {
+        "label": "YURAPC E-Waste Page",
+        "url": "https://yurapc.com/e-waste"
+      },
+      {
+        "label": "ZaubaCorp MCA",
+        "url": "https://www.zaubacorp.com/GREENZON-RECYCLING-PRIVATE-LIMITED-U37100DL2016PTC301664"
+      },
+      {
+        "label": "GSTVerify",
+        "url": "https://gst.getbusiness.co.in/gst/ms-greenzon-recycling-private-limited-09aagcg4175p1zx/"
+      }
+    ],
+    "notes": []
+  }
+];
+
     // =========================================================================
     // 2. STATE (Persisted in localStorage)
     // =========================================================================
@@ -1252,6 +1622,15 @@
             if (!s.partnerMaf) s.partnerMaf = 'ALL';
             if (!s.partnerStatus) s.partnerStatus = 'ALL';
             if (!s.partnerSort) s.partnerSort = 'score';
+            if (!Array.isArray(s.userOemPartners)) s.userOemPartners = [];
+            if (!s.oemPartnerOverrides || typeof s.oemPartnerOverrides !== 'object') s.oemPartnerOverrides = {};
+            if (!s.oemPartnerView) s.oemPartnerView = 'cards';
+            if (typeof s.oemPartnerSearch !== 'string') s.oemPartnerSearch = '';
+            if (!s.oemPartnerCategory) s.oemPartnerCategory = 'ALL';
+            if (!s.oemPartnerOrigin) s.oemPartnerOrigin = 'ALL';
+            if (!s.oemPartnerRisk) s.oemPartnerRisk = 'ALL';
+            if (!s.oemPartnerSku) s.oemPartnerSku = 'ALL';
+            if (!s.oemPartnerSort) s.oemPartnerSort = 'score';
             if (!s.rivalsSubTab) s.rivalsSubTab = 'oems';
             if (!s.oemFilter) s.oemFilter = 'ALL';
             if (typeof s.oemSearch !== 'string') s.oemSearch = '';
@@ -1323,6 +1702,15 @@
         partnerMaf: 'ALL',
         partnerStatus: 'ALL',
         partnerSort: 'score',
+        userOemPartners: [],
+        oemPartnerOverrides: {},
+        oemPartnerView: 'cards',
+        oemPartnerSearch: '',
+        oemPartnerCategory: 'ALL',
+        oemPartnerOrigin: 'ALL',
+        oemPartnerRisk: 'ALL',
+        oemPartnerSku: 'ALL',
+        oemPartnerSort: 'score',
         theme: 'light',
         sidebarCollapsed: false,
         feedSyncedAt: '2026-12-29T08:35:00Z'
@@ -1919,7 +2307,7 @@
       { id: 'studio', label: 'Zero-DQ Studio', short: 'Audit', title: 'Zero-DQ Bid Studio', sub: '12-point pre-submission verification gate & full portfolio DQ risk matrix' },
       { id: 'certs', label: 'Certs & Vault', short: 'Certs', title: 'Certificates & Expiry Vault', sub: 'Real published yurapc.com certs — expired certs block submission' },
       { id: 'rivals', label: 'Rivals & OEMs', short: 'Rival', title: 'Rivals, Global Brands & Local OEMs', sub: `${OEM_PROFILES.filter(o=>o.type==='Global Brand').length} global brands, ${OEM_PROFILES.filter(o=>o.type==='Indian Local OEM').length} Indian OEMs, ${REAL_BIDDERS.length} participating bidders, ${REAL_GEM_RESULTS.length} GeM results & ${REAL_RIVAL_MOVES.length} tracked moves` },
-      { id: 'partners', label: 'SI Partners', short: 'SI', title: 'SI Partners & Channel Ecosystem', sub: 'Authorised System Integrators, MAF validity, GST/CIN records, credit terms & GeM channel performance' }
+      { id: 'partners', label: 'SI & OEM Partners', short: 'Part', title: 'SI & OEM Partners Ecosystem', sub: 'Channel System Integrators, Technology/Component OEM Partners, MAF/GPA validity, BIS & MII supply risk' }
     ];
 
     function switchTab(id) { state.tab = id; saveState(); renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
@@ -1947,7 +2335,7 @@
           : n.id === 'warroom' ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-primary tabular">${allTenders().length}</span>`
           : n.id === 'deadlines' ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-warning tabular">${urgentCnt}</span>`
           : n.id === 'rivals' ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-error tabular">${allBidders().length}</span>`
-          : n.id === 'partners' ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-primary tabular">${allPartners().length}</span>` : '';
+          : n.id === 'partners' ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-primary tabular">${allPartners().length + allOemPartners().length}</span>` : '';
         return `<button onclick="switchTab('${n.id}')" title="${esc(n.label)} (${idx === 9 ? '0' : idx + 1})" class="w-full px-3 py-2 rounded-lg text-xs flex items-center gap-2.5 transition-colors ${state.tab === n.id ? 'nav-active' : 'text-[var(--muted-foreground)] hover:bg-[var(--content)] hover:text-[var(--foreground)]'}"><span class="w-4 text-center text-[13px] leading-none shrink-0 opacity-85" aria-hidden="true">${shortIcons[n.id] || '•'}</span><span class="sb-hide truncate">${n.label}</span>${badge}</button>`;
       }).join('');
       document.getElementById('mobile-nav').innerHTML = NAV.map(n => `
@@ -2607,12 +2995,12 @@
       const dqCountOv = REAL_GEM_RESULTS.filter(r => /DISQUALIFIED|DQ/i.test(r.outcome || '')).length;
       return `
         <div class="space-y-5 fade-in">
-          <!-- Hero Banner (v3.5) -->
+          <!-- Hero Banner (v3.6) -->
           <div class="executive-hero rounded-2xl p-5 sm:p-6 space-y-5">
             <div class="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
               <div class="space-y-2 max-w-3xl">
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span class="px-2.5 py-0.5 rounded-full badge-gold font-bold tracking-wide">TENDEROS v3.5</span>
+                  <span class="px-2.5 py-0.5 rounded-full badge-gold font-bold tracking-wide">TENDEROS v3.6</span>
                 </div>
                 <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">YURATECH GLOBAL (<span style="color:#60a5fa;">YURA</span><span style="color:#f4b400;">PC</span>®) — Autonomous Bid Operating System</h2>
               </div>
@@ -3053,7 +3441,7 @@
       const lines = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//YURAPC TenderOS//GeM Deadlines v3.5//EN',
+        'PRODID:-//YURAPC TenderOS//GeM Deadlines v3.6//EN',
         'CALSCALE:GREGORIAN',
         'X-WR-CALNAME:YURAPC Real GeM Bid Deadlines (Jan 2027)'
       ];
@@ -3744,7 +4132,7 @@
         th,td{padding:6px 7px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}
         th{background:#f5f6f7;text-transform:uppercase;font-size:9.5px;letter-spacing:.03em;}
       </style></head><body>
-        <h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Rival Quoted-Price &amp; Business Playbook (v3.5)</h1>
+        <h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Rival Quoted-Price &amp; Business Playbook (v3.6)</h1>
         <div class="meta">YURATECH GLOBAL PRIVATE LIMITED (CIN ${esc(VERIFIED_COMPANY.cin)}) · Generated ${esc(todayISO())}</div>
         <div class="kpis">
           <div class="kpi">Quoted Rivals<strong>${quotedBidders.length}</strong>Real ₹ Quotes Logged</div>
@@ -4274,7 +4662,7 @@
 
 
     // =========================================================================
-    // 5C. SI PARTNERS & CHANNEL ECOSYSTEM MODULE (v3.5)
+    // 5C. SI PARTNERS & CHANNEL ECOSYSTEM MODULE (v3.6)
     // =========================================================================
     const PARTNER_TYPES = ['System Integrator', 'Affiliate / Bidder', 'Distributor', 'Reseller / VAR', 'E-Waste / Compliance', 'Service / ASP'];
     const PARTNER_TIERS = ['Platinum', 'Gold', 'Silver', 'Authorised', 'Prospect'];
@@ -4854,13 +5242,16 @@
     function exportPartnersHTML() {
       const list = allPartners();
       const ch = YURAPC_CHANNEL_RECORD;
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC SI Partners Directory (v3.5) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.4;}h1{margin:0 0 4px;}h2{margin:20px 0 8px;border-bottom:2px solid #2670e1;padding-bottom:4px;font-size:15px;}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — SI Partners &amp; Channel Directory (v3.5)</h1><p style="color:#626b7c;font-size:12px;">Generated ${esc(todayISO())} · ${list.length} Detailed Partner Records · Public GeM Channel: ${ch.sellers_quoted} Quoting / ${ch.sellers_supplied} Supplying Sellers (${ch.orders_count} Orders · ₹${ch.order_value_cr} Cr)</p><h2>Partner Records (${list.length})</h2><table><thead><tr><th>Partner</th><th>Type / Tier</th><th>Region</th><th>GSTIN / CIN</th><th>Contact</th><th>MAF</th><th>SKUs</th><th>Score</th></tr></thead><tbody>${list.map(p => `<tr><td><strong>${esc(p.name)}</strong><br/><span style="color:#626b7c;">${esc(p.legalName)}</span></td><td>${esc(p.type)}<br/>${esc(p.tier)} · ${esc(p.status)}</td><td>${esc(p.region)}<br/>${esc((p.states||[]).join(', '))}</td><td>${esc(p.gstin||'—')}<br/>${esc(p.cin||'—')}</td><td>${esc(p.contactName||'—')}<br/>${esc(p.email||p.phone||p.supportLine||'—')}</td><td>${esc(getMafMeta(p).label)}${p.mafRef?' · '+esc(p.mafRef):''}</td><td>${esc((p.skus||[]).join(', '))}</td><td>${computePartnerScore(p)}/100</td></tr>`).join('')}</tbody></table></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC SI Partners Directory (v3.6) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.4;}h1{margin:0 0 4px;}h2{margin:20px 0 8px;border-bottom:2px solid #2670e1;padding-bottom:4px;font-size:15px;}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — SI Partners &amp; Channel Directory (v3.6)</h1><p style="color:#626b7c;font-size:12px;">Generated ${esc(todayISO())} · ${list.length} Detailed Partner Records · Public GeM Channel: ${ch.sellers_quoted} Quoting / ${ch.sellers_supplied} Supplying Sellers (${ch.orders_count} Orders · ₹${ch.order_value_cr} Cr)</p><h2>Partner Records (${list.length})</h2><table><thead><tr><th>Partner</th><th>Type / Tier</th><th>Region</th><th>GSTIN / CIN</th><th>Contact</th><th>MAF</th><th>SKUs</th><th>Score</th></tr></thead><tbody>${list.map(p => `<tr><td><strong>${esc(p.name)}</strong><br/><span style="color:#626b7c;">${esc(p.legalName)}</span></td><td>${esc(p.type)}<br/>${esc(p.tier)} · ${esc(p.status)}</td><td>${esc(p.region)}<br/>${esc((p.states||[]).join(', '))}</td><td>${esc(p.gstin||'—')}<br/>${esc(p.cin||'—')}</td><td>${esc(p.contactName||'—')}<br/>${esc(p.email||p.phone||p.supportLine||'—')}</td><td>${esc(getMafMeta(p).label)}${p.mafRef?' · '+esc(p.mafRef):''}</td><td>${esc((p.skus||[]).join(', '))}</td><td>${computePartnerScore(p)}/100</td></tr>`).join('')}</tbody></table></body></html>`;
       downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `YURAPC_SI_Partners_Directory_${todayISO()}.html`);
       toast('Downloaded SI Partners Directory HTML', 'success');
     }
 
     function renderPartners() {
       const all = allPartners();
+      const allOem = allOemPartners();
+      const oemHighRisk = allOem.filter(p => p.supplyRisk === 'High' || ['expired','expiring'].includes(getOemAgrMeta(p).key)).length;
+      const isOemMode = state.partnerSubTab === 'oem_partners' || state.partnerSubTab === 'oem_risk';
       const ch = YURAPC_CHANNEL_RECORD;
       const sub = state.partnerSubTab || 'directory';
       const activeCnt = all.filter(p => p.status === 'Active').length;
@@ -5147,27 +5538,600 @@
         <div class="space-y-5 fade-in">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
-              ${subBtn('directory', `Directory (${all.length})`)}
+              ${subBtn('directory', `SI Directory (${all.length})`)}
               ${subBtn('compliance', `MAF & Compliance${mafAlerts ? ` (${mafAlerts}!)` : ''}`)}
-              ${subBtn('performance', 'Deals & Performance')}
-              ${subBtn('channel', `Public GeM Channel (${ch.sellers_quoted}/${ch.sellers_supplied})`)}
+              ${subBtn('performance', 'SI Deals & Credit')}
+              ${subBtn('channel', `GeM Channel (${ch.sellers_quoted}/${ch.sellers_supplied})`)}
+              ${subBtn('oem_partners', `OEM Partners (${allOem.length})`)}
+              ${subBtn('oem_risk', `OEM Risk & BIS${oemHighRisk ? ` (${oemHighRisk}!)` : ''}`)}
             </div>
             <div class="flex flex-wrap items-center gap-1.5 text-xs">
-              <button onclick="openImportPartnersCSVModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-medium hover:border-[var(--primary)]">Import CSV</button>
-              <button onclick="exportPartnersCSV()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-medium hover:border-[var(--primary)]">Export CSV</button>
-              <button onclick="exportPartnersHTML()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-medium hover:border-[var(--primary)]">Print / HTML</button>
-              <button onclick="openPartnerFormModal()" class="yura-btn-primary px-3.5 py-1.5 font-semibold">+ Add SI Partner</button>
+              ${isOemMode ? `
+                <button onclick="openImportOemPartnersCSVModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-medium hover:border-[var(--primary)]">Import CSV</button>
+                <button onclick="exportOemPartnersCSV()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-medium hover:border-[var(--primary)]">Export CSV</button>
+                <button onclick="exportOemPartnersHTML()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-medium hover:border-[var(--primary)]">Print / HTML</button>
+                <button onclick="openOemPartnerFormModal()" class="yura-btn-primary px-3.5 py-1.5 font-semibold">+ Add OEM Partner</button>
+              ` : `
+                <button onclick="openImportPartnersCSVModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-medium hover:border-[var(--primary)]">Import CSV</button>
+                <button onclick="exportPartnersCSV()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-medium hover:border-[var(--primary)]">Export CSV</button>
+                <button onclick="exportPartnersHTML()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-medium hover:border-[var(--primary)]">Print / HTML</button>
+                <button onclick="openPartnerFormModal()" class="yura-btn-primary px-3.5 py-1.5 font-semibold">+ Add SI Partner</button>
+              `}
             </div>
           </div>
 
           <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 text-xs">
-            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-[var(--muted-foreground)]">Detailed Partner Records</div><div class="text-xl font-semibold tabular mt-0.5">${all.length}</div><div class="text-[var(--muted-foreground)]">${activeCnt} Active · ${all.filter(p=>p.preferred).length} ★ Preferred</div></div>
-            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-[var(--muted-foreground)]">GeM Sellers (Public Brand)</div><div class="text-xl font-semibold tabular text-[var(--primary)] mt-0.5">${ch.sellers_quoted} · ${ch.sellers_supplied}</div><div class="text-[var(--muted-foreground)]">Quoted · Supplied (${ch.orders_count} orders, ₹${ch.order_value_cr} Cr)</div></div>
-            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-[var(--muted-foreground)]">MAF Ready / Alerts</div><div class="text-xl font-semibold tabular ${mafAlerts ? 'text-[var(--error)]' : 'text-[var(--success)]'} mt-0.5">${mafValid} · ${mafAlerts}</div><div class="text-[var(--muted-foreground)]">${mafAlerts ? 'Expiring ≤30d / Expired' : 'No expired MAFs flagged'}</div></div>
-            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-[var(--muted-foreground)]">Logged Partner Wins</div><div class="text-xl font-semibold tabular text-[var(--success)] mt-0.5">${totalWonL > 0 ? fmtLakhs(totalWonL) : '—'}</div><div class="text-[var(--muted-foreground)]">${assignedBidsCnt} Open GeM bids linked</div></div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-[var(--muted-foreground)]">SI &amp; Channel Partners</div><div class="text-xl font-semibold tabular mt-0.5">${all.length}</div><div class="text-[var(--muted-foreground)]">${activeCnt} Active · ${ch.sellers_quoted}/${ch.sellers_supplied} GeM sellers</div></div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-[var(--muted-foreground)]">OEM &amp; Tech Partners</div><div class="text-xl font-semibold tabular text-[var(--primary)] mt-0.5">${allOem.length}</div><div class="text-[var(--muted-foreground)]">${allOem.filter(p=>p.origin==='India (MII)').length} India (MII) · ${allOem.filter(p=>p.preferred).length} ★ Strategic</div></div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-[var(--muted-foreground)]">MAF / Supply Alerts</div><div class="text-xl font-semibold tabular ${(mafAlerts + oemHighRisk) ? 'text-[var(--error)]' : 'text-[var(--success)]'} mt-0.5">${mafAlerts + oemHighRisk}</div><div class="text-[var(--muted-foreground)]">${mafAlerts} MAF · ${oemHighRisk} High-Risk / GPA</div></div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-[var(--muted-foreground)]">Logged SI Wins / Bids</div><div class="text-xl font-semibold tabular text-[var(--success)] mt-0.5">${totalWonL > 0 ? fmtLakhs(totalWonL) : '—'}</div><div class="text-[var(--muted-foreground)]">${assignedBidsCnt} Open GeM bids linked</div></div>
           </div>
 
-          ${sub === 'directory' ? directoryView() : sub === 'compliance' ? complianceView() : sub === 'performance' ? performanceView() : channelView()}
+          ${sub === 'directory' ? directoryView() : sub === 'compliance' ? complianceView() : sub === 'performance' ? performanceView() : sub === 'channel' ? channelView() : sub === 'oem_risk' ? renderOemPartnersSection(true) : renderOemPartnersSection(false)}
+        </div>`;
+    }
+
+
+    // =========================================================================
+    // 5D. OEM & TECHNOLOGY PARTNERS MODULE (v3.6)
+    // =========================================================================
+    const OEM_PARTNER_CATEGORIES = ['Silicon / CPU', 'Graphics / GPU', 'OS / Software', 'Motherboard / ODM', 'Memory / Storage', 'Display / Panel', 'Power / SMPS / UPS', 'Chassis / Peripherals', 'E-Waste / Compliance', 'EMS / Contract Mfg'];
+    const OEM_PARTNER_TIERS = ['Strategic', 'Primary', 'Secondary', 'Backup', 'Prospect'];
+    const OEM_PARTNER_ORIGINS = ['India (MII)', 'USA / Global', 'Taiwan / Global', 'Japan / Global', 'Korea / Global', 'Europe / Global', 'Other'];
+    const OEM_PARTNER_STATUSES = ['Active', 'Qualifying', 'On Hold', 'Inactive'];
+    const OEM_PARTNER_RISKS = ['Low', 'Medium', 'High'];
+
+    function allOemPartners() {
+      const ov = state.oemPartnerOverrides || {};
+      const base = REAL_OEM_PARTNERS.map(p => ov[p.id] ? { ...p, ...ov[p.id], source: p.source, _hasOverride: true } : { ...p });
+      const user = Array.isArray(state.userOemPartners) ? state.userOemPartners.map(p => ({ ...p, source: 'team_added' })) : [];
+      return [...base, ...user];
+    }
+    function findOemPartner(id) { return allOemPartners().find(p => p.id === id) || null; }
+
+    function getOemAgrMeta(p) {
+      if (p.agreementStatus === 'N/A') return { label: 'N/A', cls: 'soft-badge-primary', key: 'na', days: null };
+      if (p.agreementExpiry && /^\d{4}-\d{2}-\d{2}$/.test(p.agreementExpiry)) {
+        const d = computeDaysLeft(p.agreementExpiry, null);
+        if (d < 0) return { label: `Expired (${Math.abs(d)}d ago)`, cls: 'soft-badge-error', key: 'expired', days: d };
+        if (d <= 30) return { label: `Expiring (${d}d)`, cls: 'soft-badge-warning', key: 'expiring', days: d };
+        return { label: `Active (${d}d)`, cls: 'soft-badge-success', key: 'active', days: d };
+      }
+      if (p.agreementStatus === 'Active') return { label: 'Active', cls: 'soft-badge-success', key: 'active', days: null };
+      if (p.agreementStatus === 'Expired') return { label: 'Expired', cls: 'soft-badge-error', key: 'expired', days: -1 };
+      return { label: p.agreementStatus || 'Verify', cls: 'soft-badge-warning', key: 'verify', days: null };
+    }
+    function oemRiskClass(r) {
+      if (r === 'High') return 'soft-badge-error font-semibold';
+      if (r === 'Medium') return 'soft-badge-warning font-semibold';
+      return 'soft-badge-success font-semibold';
+    }
+    function computeOemPartnerScore(p) {
+      let pts = 0;
+      if (p.legalName) pts += 8;
+      if (p.productsSupplied) pts += 10;
+      if ((p.skus || []).length) pts += 10;
+      if (p.origin) pts += 6;
+      if (p.status === 'Active') pts += 12;
+      const ag = getOemAgrMeta(p);
+      if (ag.key === 'active' || ag.key === 'na') pts += 12;
+      if (p.bisRef) pts += 8;
+      if (p.miiPct != null) pts += 6;
+      if (p.gstin || p.cin) pts += 6;
+      if (p.contactName || p.email || p.phone) pts += 8;
+      if (p.leadTimeDays != null) pts += 6;
+      if (p.warrantyYrs != null || p.rmaDays != null) pts += 8;
+      return Math.min(100, pts);
+    }
+
+    function toggleOemPartnerPreferred(id) {
+      const p = findOemPartner(id); if (!p) return;
+      const next = !p.preferred;
+      if (p.source === 'public_verified') {
+        if (!state.oemPartnerOverrides) state.oemPartnerOverrides = {};
+        state.oemPartnerOverrides[id] = { ...(state.oemPartnerOverrides[id] || {}), preferred: next };
+      } else {
+        const idx = (state.userOemPartners || []).findIndex(x => x.id === id);
+        if (idx >= 0) state.userOemPartners[idx].preferred = next;
+      }
+      saveState(); renderAll();
+      toast(next ? `Marked ${p.name} as Strategic ★` : `Removed star on ${p.name}`, 'info');
+    }
+
+    function copyOemRfqDraft(id) {
+      const p = findOemPartner(id); if (!p) return;
+      const txt = [
+        `OEM / COMPONENT SUPPLY RFQ — YURATECH GLOBAL PVT. LTD. (YURAPC®)`,
+        `Date: ${todayISO()} · CIN: ${VERIFIED_COMPANY.cin} · GSTIN: ${VERIFIED_COMPANY.gstin}`,
+        `Vendor: ${p.legalName || p.name} (${p.category})`,
+        `Covered YURAPC SKUs: ${(p.skus || []).join(', ') || 'YD100 / YA100 / YW100'}`,
+        `Scope / Items: ${p.productsSupplied || '[Specify specs & qty]'}`,
+        ``,
+        `Please share your best OEM bid-support quote & compliance pack:`,
+        `1. Unit Price (excl. GST), MOQ & Price Validity Date`,
+        `2. Delivery Lead Time & Credit / Payment Terms`,
+        `3. Warranty Back-to-Back (1 / 3 / 5 Year) & RMA TAT`,
+        `4. BIS R-Number / RoHS / CE / FCC / UL Certificates (if applicable)`,
+        `5. MII Local Content (%) Declaration (for GeM Class-I / Class-II eligibility)`,
+        `6. OEM Authorisation / GPA / LOA Validity Letter (if OS/software/branded component)`,
+        ``,
+        `Reply to: info@yuratechglobal.com`
+      ].join('\n');
+      navigator.clipboard?.writeText(txt).catch(() => {});
+      toast(`Copied OEM RFQ draft for ${p.name}`, 'success');
+    }
+
+    function copyOemChecklist() {
+      const txt = [
+        `YURAPC® OEM / Component Supplier Qualification Checklist`,
+        `1. Legal Entity, GSTIN/CIN (India) & Origin Country (GFR 144(xi) land-border compliance)`,
+        `2. BIS CRS R-No., RoHS, CE/FCC/UL & Energy Star/BEE applicability`,
+        `3. MII Local Content (%) declaration supporting >=50% Class-I build`,
+        `4. Microsoft OEM/LDP GPA validity (if OS pre-load) & BIOS key injection support`,
+        `5. MOQ, Lead Time, Price Lock Validity, Credit Terms & Back-to-Back Warranty`,
+        `6. RMA Turnaround SLA, DOA replacement policy & Escalation FAE contacts`
+      ].join('\n');
+      navigator.clipboard?.writeText(txt).catch(() => {});
+      toast('Copied OEM Supplier Qualification Checklist', 'success');
+    }
+
+    function addOemPartnerNote(id) {
+      const text = (document.getElementById('op-new-note')?.value || '').trim();
+      if (!text) { toast('Write a note first', 'warning'); return; }
+      const p = findOemPartner(id); if (!p) return;
+      const notes = [{ date: todayISO(), text }, ...(Array.isArray(p.notes) ? p.notes : [])];
+      if (p.source === 'public_verified') {
+        if (!state.oemPartnerOverrides) state.oemPartnerOverrides = {};
+        state.oemPartnerOverrides[id] = { ...(state.oemPartnerOverrides[id] || {}), notes };
+      } else {
+        const idx = (state.userOemPartners || []).findIndex(x => x.id === id);
+        if (idx >= 0) state.userOemPartners[idx].notes = notes;
+      }
+      saveState(); openOemPartnerDrawer(id);
+      toast('Saved note to OEM partner', 'success');
+    }
+
+    function deleteUserOemPartner(id) {
+      state.userOemPartners = (state.userOemPartners || []).filter(p => p.id !== id);
+      saveState(); closeDrawer(); renderAll();
+      toast('Removed OEM partner from local workspace', 'info');
+    }
+    function resetOemPartnerOverride(id) {
+      if (state.oemPartnerOverrides && state.oemPartnerOverrides[id]) {
+        delete state.oemPartnerOverrides[id];
+        saveState(); closeDrawer(); renderAll();
+        toast('Reset OEM partner to verified public record', 'info');
+      }
+    }
+
+    function openOemPartnerDrawer(id) {
+      const p = findOemPartner(id); if (!p) return;
+      const ag = getOemAgrMeta(p);
+      const sc = computeOemPartnerScore(p);
+      const row = (l, v, copyVal = '') => `<div class="flex items-start justify-between gap-2 py-1.5 border-b border-[var(--border)] last:border-b-0"><span class="text-[var(--muted-foreground)] shrink-0">${l}</span><span class="text-right font-medium text-[var(--foreground)] break-words min-w-0">${v}${copyVal ? ` <button onclick="copyPartnerField('${esc(l)}','${esc(copyVal)}')" class="ml-1 text-[10px] text-[var(--primary)] hover:underline">⧉</button>` : ''}</span></div>`;
+      const srcs = (p.sourceUrls || []).filter(u => /^https?:\/\//i.test(u?.url || '')).map(u => `<a href="${esc(u.url)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-[11px] font-medium text-[var(--primary)]">${esc(u.label || 'Source')} ↗</a>`).join('');
+
+      const body = `
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-2 py-0.5 rounded font-semibold soft-badge-primary">${esc(p.category)}</span>
+          <span class="px-2 py-0.5 rounded font-semibold ${partnerTierClass(p.tier === 'Strategic' ? 'Platinum' : p.tier === 'Primary' ? 'Gold' : 'Silver')}">${esc(p.tier)}</span>
+          <span class="px-2 py-0.5 rounded font-semibold ${oemRiskClass(p.supplyRisk)}">Risk: ${esc(p.supplyRisk || 'Low')}</span>
+          <span class="px-2 py-0.5 rounded font-semibold ${ag.cls}">Agreement: ${esc(ag.label)}</span>
+          <span class="px-2 py-0.5 rounded border border-[var(--border)] font-semibold tabular">Readiness ${sc}/100</span>
+        </div>
+        ${p.publicNote ? `<div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] leading-relaxed">${esc(p.publicNote)}</div>` : ''}
+        <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--primary)] mb-1.5">1 · Identity &amp; Product Scope</div>
+          ${row('Legal Entity', esc(p.legalName || '—'))}
+          ${row('Origin / Region', esc(p.origin || '—'))}
+          ${row('Components / Platform', esc(p.productsSupplied || '—'))}
+          ${row('YURAPC SKUs', (p.skus || []).map(sk => `<span class="inline-block px-1.5 py-0.5 rounded soft-badge-primary text-[10px] font-semibold mr-1">${esc(sk)}</span>`).join('') || '—')}
+          ${p.gstin ? row('GSTIN', `<span class="font-mono">${esc(p.gstin)}</span>`, p.gstin) : ''}
+          ${p.cin ? row('CIN', `<span class="font-mono">${esc(p.cin)}</span>`, p.cin) : ''}
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--primary)] mb-1.5">2 · Agreement, BIS &amp; MII Compliance</div>
+          ${row('Agreement / GPA / LOA', `${esc(ag.label)}${p.agreementRef ? ' · ' + esc(p.agreementRef) : ''}`)}
+          ${row('Agreement Expiry', esc(p.agreementExpiry || 'Not set'))}
+          ${row('BIS R-No. / Approval', esc(p.bisRef || 'Verify'))}
+          ${row('MII Local Content %', p.miiPct != null ? `${p.miiPct}%` : 'Verify')}
+          ${row('Certifications / Tags', (p.certifications || []).map(c => `<span class="inline-block px-1.5 py-0.5 rounded soft-badge-success text-[10px] font-medium mr-1 mb-0.5">${esc(c)}</span>`).join('') || '—')}
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--primary)] mb-1.5">3 · Supply Chain, Commercial &amp; Quality SLA</div>
+          ${row('MOQ', esc(p.moq || 'Verify'))}
+          ${row('Lead Time', p.leadTimeDays != null ? `${p.leadTimeDays} days` : 'Verify')}
+          ${row('Warranty Back-to-Back', p.warrantyYrs != null ? `${p.warrantyYrs} yr(s)` : 'Verify')}
+          ${row('Payment Terms / Credit', `${esc(p.paymentTerms || 'Verify')} · ${fmtLakhs(p.creditLimitLakhs)}`)}
+          ${row('Price List Valid Till', esc(p.priceValidTill || 'Verify'))}
+          ${row('RMA TAT / DOA %', `${p.rmaDays != null ? p.rmaDays + 'd' : '—'} · ${p.doaPct != null ? p.doaPct + '%' : '—'}`)}
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--primary)] mb-1.5">4 · Account Manager, FAE &amp; Portal</div>
+          ${row('Primary Contact', esc(p.contactName || 'Add contact'))}
+          ${row('Email', p.email ? `<a href="mailto:${esc(p.email)}" class="text-[var(--primary)] hover:underline">${esc(p.email)}</a>` : '—', p.email)}
+          ${row('Phone / Support', p.phone ? `<a href="tel:${esc(p.phone)}" class="text-[var(--primary)] hover:underline">${esc(p.phone)}</a>` : '—', p.phone)}
+          ${row('FAE / Technical Lead', esc(p.faeLead || '—'))}
+          ${p.portalUrl && /^https?:\/\//i.test(p.portalUrl) ? row('Partner Portal', `<a href="${esc(p.portalUrl)}" target="_blank" rel="noopener noreferrer" class="text-[var(--primary)] hover:underline">${esc(p.portalUrl)} ↗</a>`) : ''}
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--primary)]">5 · Notes &amp; Public Sources</div>
+          <div class="flex gap-2">
+            <input id="op-new-note" type="text" placeholder="Add GPA renewal, price revision, RMA note…" class="flex-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] ring-focus"/>
+            <button onclick="addOemPartnerNote('${esc(p.id)}')" class="yura-btn-primary px-3 py-1.5 font-semibold shrink-0">Add</button>
+          </div>
+          ${(p.notes || []).length ? (p.notes || []).map(n => `<div class="p-2 rounded-lg bg-[var(--card)] border border-[var(--border)]"><span class="font-mono text-[10px] text-[var(--muted-foreground)]">${esc(n.date)}</span> · ${esc(n.text)}</div>`).join('') : `<div class="text-[var(--muted-foreground)]">No internal notes logged yet.</div>`}
+          ${srcs ? `<div class="flex flex-wrap gap-1.5 pt-2 border-t border-[var(--border)]">${srcs}</div>` : ''}
+        </div>`;
+
+      const footer = `
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="openOemPartnerFormModal('${esc(p.id)}')" class="yura-btn-primary px-3 py-1.5 text-xs font-semibold">Edit OEM Partner</button>
+          <button onclick="copyOemRfqDraft('${esc(p.id)}')" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium hover:border-[var(--primary)]">Copy RFQ Draft</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          ${p.source === 'team_added' ? `<button onclick="deleteUserOemPartner('${esc(p.id)}')" class="px-2.5 py-1.5 rounded-lg border border-[var(--error)] text-[var(--error)] text-xs font-medium">Delete</button>` : (p._hasOverride ? `<button onclick="resetOemPartnerOverride('${esc(p.id)}')" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)]">Reset</button>` : '')}
+          <button onclick="closeDrawer()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium">Close</button>
+        </div>`;
+      openDrawer(`OEM Partner · ${p.category}`, `${p.preferred ? '★ ' : ''}${p.name}`, body, footer);
+    }
+
+    function openOemPartnerFormModal(editId = '') {
+      const p = editId ? findOemPartner(editId) : null;
+      const val = k => esc(p && p[k] != null ? p[k] : '');
+      const csvVal = k => esc(p && Array.isArray(p[k]) ? p[k].join(', ') : '');
+      const opt = (arr, cur) => arr.map(x => `<option value="${esc(x)}" ${cur === x ? 'selected' : ''}>${esc(x)}</option>`).join('');
+      const inp = (id, lbl, v, type = 'text', ph = '') => `<label class="block"><span class="text-[11px] font-medium text-[var(--muted-foreground)]">${lbl}</span><input id="${id}" type="${type}" value="${v}" placeholder="${esc(ph)}" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs ring-focus"/></label>`;
+      const selSkus = Array.isArray(p?.skus) ? p.skus : [];
+      openModal(p ? `Edit OEM Partner — ${p.name}` : 'Add OEM / Component Partner (Saved Locally)', `
+        <div class="space-y-4 text-xs">
+          <div class="p-3 rounded-xl surface-subtle border border-[var(--border)] space-y-2.5">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--primary)]">Identity &amp; Supply Scope</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${inp('op-name', 'Display Name *', val('name'), 'text', 'e.g. Example Motherboard ODM')}
+              ${inp('op-legal', 'Legal Entity Name', val('legalName'))}
+              <label class="block"><span class="text-[11px] font-medium text-[var(--muted-foreground)]">Category</span><select id="op-cat" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus">${opt(OEM_PARTNER_CATEGORIES, p?.category || 'Motherboard / ODM')}</select></label>
+              <label class="block"><span class="text-[11px] font-medium text-[var(--muted-foreground)]">Tier</span><select id="op-tier" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus">${opt(OEM_PARTNER_TIERS, p?.tier || 'Primary')}</select></label>
+              <label class="block"><span class="text-[11px] font-medium text-[var(--muted-foreground)]">Status</span><select id="op-status" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus">${opt(OEM_PARTNER_STATUSES, p?.status || 'Active')}</select></label>
+              <label class="block"><span class="text-[11px] font-medium text-[var(--muted-foreground)]">Origin</span><select id="op-origin" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus">${opt(OEM_PARTNER_ORIGINS, p?.origin || 'India (MII)')}</select></label>
+            </div>
+            ${inp('op-prod', 'Products / Components Supplied', val('productsSupplied'), 'text', 'e.g. H610/B760 Motherboards, DDR4/DDR5 RAM, NVMe SSD, UPS…')}
+            <div class="flex flex-wrap gap-2">${YURAPC_SKUS.map(sk => `<label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] cursor-pointer"><input type="checkbox" class="op-sku accent-[var(--primary)]" value="${sk}" ${selSkus.includes(sk) ? 'checked' : ''}/><span>${sk}</span></label>`).join('')}</div>
+          </div>
+          <div class="p-3 rounded-xl surface-subtle border border-[var(--border)] space-y-2.5">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--primary)]">Agreement / GPA, BIS, MII &amp; Risk</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <label class="block"><span class="text-[11px] font-medium text-[var(--muted-foreground)]">Agreement / GPA</span><select id="op-ag-st" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus">${opt(['Active','Verify','Expired','N/A'], p?.agreementStatus || 'Verify')}</select></label>
+              ${inp('op-ag-ref', 'Agreement / GPA Ref', val('agreementRef'))}
+              ${inp('op-ag-exp', 'Valid Till', val('agreementExpiry'), 'date')}
+              ${inp('op-bis', 'BIS R-No. / Approval', val('bisRef'), 'text', 'R-4100XXXX')}
+              ${inp('op-mii', 'MII Local Content (%)', val('miiPct'), 'number')}
+              <label class="block"><span class="text-[11px] font-medium text-[var(--muted-foreground)]">Single-Source Risk</span><select id="op-risk" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus">${opt(OEM_PARTNER_RISKS, p?.supplyRisk || 'Low')}</select></label>
+              ${inp('op-gstin', 'GSTIN (if Indian)', val('gstin'))}
+              ${inp('op-cin', 'CIN (if Indian)', val('cin'))}
+              ${inp('op-certs', 'Compliance Tags (CSV)', csvVal('certifications'), 'text', 'BIS, RoHS, CE, FCC, UL')}
+            </div>
+          </div>
+          <div class="p-3 rounded-xl surface-subtle border border-[var(--border)] space-y-2.5">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--primary)]">Commercial, Lead Time &amp; Quality SLA</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              ${inp('op-moq', 'MOQ', val('moq'), 'text', '50 units')}
+              ${inp('op-lt', 'Lead Time (days)', val('leadTimeDays'), 'number')}
+              ${inp('op-war', 'Warranty (yrs)', val('warrantyYrs'), 'number')}
+              ${inp('op-price-exp', 'Price Valid Till', val('priceValidTill'), 'date')}
+              ${inp('op-terms', 'Payment Terms', val('paymentTerms'), 'text', 'Net 30 / LC')}
+              ${inp('op-credit', 'Credit Limit (₹ L)', val('creditLimitLakhs'), 'number')}
+              ${inp('op-rma', 'RMA TAT (days)', val('rmaDays'), 'number')}
+              ${inp('op-doa', 'DOA Rate (%)', val('doaPct'), 'number')}
+            </div>
+          </div>
+          <div class="p-3 rounded-xl surface-subtle border border-[var(--border)] space-y-2.5">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--primary)]">Contacts &amp; Portal</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              ${inp('op-cname', 'Account Manager', val('contactName'))}
+              ${inp('op-email', 'Email', val('email'), 'email')}
+              ${inp('op-phone', 'Phone', val('phone'), 'tel')}
+              ${inp('op-fae', 'FAE / Technical Lead', val('faeLead'))}
+              ${inp('op-portal', 'Vendor Portal (https://)', val('portalUrl'), 'url')}
+            </div>
+            <label class="inline-flex items-center gap-2 cursor-pointer pt-1"><input id="op-pref" type="checkbox" class="accent-[var(--primary)]" ${p?.preferred ? 'checked' : ''}/><span>Mark as Strategic Partner (★)</span></label>
+          </div>
+        </div>`,
+        `<button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs">Cancel</button>
+         <button onclick="saveOemPartnerForm('${esc(editId)}')" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">${p ? 'Save Changes' : 'Add OEM Partner'}</button>`
+      );
+    }
+
+    function saveOemPartnerForm(editId = '') {
+      const g = id => (document.getElementById(id)?.value || '').trim();
+      const num = id => { const v = g(id); if (v === '') return null; const n = Number(v); return isFinite(n) ? n : null; };
+      const name = g('op-name');
+      if (!name) { toast('OEM Partner Name is required', 'warning'); return; }
+      const rawUrl = g('op-portal');
+      const rec = {
+        name,
+        legalName: g('op-legal') || name,
+        category: g('op-cat') || 'Motherboard / ODM',
+        tier: g('op-tier') || 'Primary',
+        status: g('op-status') || 'Active',
+        preferred: Boolean(document.getElementById('op-pref')?.checked),
+        origin: g('op-origin') || 'India (MII)',
+        productsSupplied: g('op-prod'),
+        skus: [...document.querySelectorAll('.op-sku:checked')].map(el => el.value),
+        agreementStatus: g('op-ag-st') || 'Verify',
+        agreementRef: g('op-ag-ref'),
+        agreementExpiry: g('op-ag-exp'),
+        bisRef: g('op-bis'),
+        miiPct: num('op-mii'),
+        supplyRisk: g('op-risk') || 'Low',
+        gstin: g('op-gstin').toUpperCase(),
+        cin: g('op-cin').toUpperCase(),
+        certifications: g('op-certs').split(',').map(x => x.trim()).filter(Boolean),
+        moq: g('op-moq'),
+        leadTimeDays: num('op-lt'),
+        warrantyYrs: num('op-war'),
+        priceValidTill: g('op-price-exp'),
+        paymentTerms: g('op-terms'),
+        creditLimitLakhs: num('op-credit'),
+        rmaDays: num('op-rma'),
+        doaPct: num('op-doa'),
+        contactName: g('op-cname'),
+        email: g('op-email'),
+        phone: g('op-phone'),
+        faeLead: g('op-fae'),
+        portalUrl: rawUrl && /^https?:\/\//i.test(rawUrl) ? rawUrl : ''
+      };
+      const ex = editId ? findOemPartner(editId) : null;
+      if (ex && ex.source === 'public_verified') {
+        if (!state.oemPartnerOverrides) state.oemPartnerOverrides = {};
+        state.oemPartnerOverrides[editId] = { ...(state.oemPartnerOverrides[editId] || {}), ...rec };
+        toast(`Updated ${name} (local overlay)`, 'success');
+      } else if (ex) {
+        const idx = (state.userOemPartners || []).findIndex(x => x.id === editId);
+        if (idx >= 0) state.userOemPartners[idx] = { ...state.userOemPartners[idx], ...rec };
+        toast(`Updated ${name}`, 'success');
+      } else {
+        if (!Array.isArray(state.userOemPartners)) state.userOemPartners = [];
+        state.userOemPartners.unshift({ id: 'op-u-' + Date.now(), source: 'team_added', sourceUrls: [], notes: [], publicNote: '', ...rec });
+        toast(`Added OEM Partner: ${name}`, 'success');
+      }
+      saveState(); closeModal(); renderAll();
+    }
+
+    function openImportOemPartnersCSVModal() {
+      openModal('Bulk Import OEM / Component Partners (CSV)', `
+        <div class="space-y-3 text-xs">
+          <p class="text-[var(--muted-foreground)]">Paste rows from Excel/Sheets (header optional): <code>name,category,tier,origin,productsSupplied,skus,bisRef,miiPct,leadTimeDays,moq,warrantyYrs,supplyRisk,contactName,email,phone</code></p>
+          <textarea id="op-csv-in" class="w-full h-36 p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono ring-focus" placeholder="name,category,origin,productsSupplied,skus,bisRef,miiPct,leadTimeDays,supplyRisk&#10;Example Display Co,Display / Panel,India (MII),21.5 & 23.8 IPS Panels,YD100;YM100,R-41009999,55,14,Low"></textarea>
+        </div>`,
+        `<button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs">Cancel</button>
+         <button onclick="importOemPartnersCSV()" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Import CSV</button>`
+      );
+    }
+    function importOemPartnersCSV() {
+      const raw = (document.getElementById('op-csv-in')?.value || '').trim();
+      if (!raw) { toast('Paste CSV rows first', 'warning'); return; }
+      const parseLine = line => {
+        const out = []; let cur = '', q = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"' && q && line[i + 1] === '"') { cur += '"'; i++; }
+          else if (ch === '"') q = !q;
+          else if (ch === ',' && !q) { out.push(cur.trim()); cur = ''; }
+          else cur += ch;
+        }
+        out.push(cur.trim()); return out;
+      };
+      const lines = raw.split(/\r?\n/).filter(l => l.trim());
+      if (!lines.length) return;
+      const first = parseLine(lines[0]).map(x => x.toLowerCase().replace(/[^a-z]/g, ''));
+      const hasHeader = first.includes('name') || first.includes('category');
+      const headers = hasHeader ? first : ['name','category','origin','productssupplied','skus','bisref','miipct','leadtimedays','supplyrisk'];
+      const idxOf = (...k) => headers.findIndex(h => k.includes(h));
+      let added = 0;
+      if (!Array.isArray(state.userOemPartners)) state.userOemPartners = [];
+      for (let i = hasHeader ? 1 : 0; i < lines.length; i++) {
+        const cols = parseLine(lines[i]);
+        const get = (...k) => { const idx = idxOf(...k); return idx >= 0 ? (cols[idx] || '').trim() : ''; };
+        const name = get('name', 'vendor', 'oem');
+        if (!name || allOemPartners().some(x => x.name.toLowerCase() === name.toLowerCase())) continue;
+        const miiR = get('miipct', 'mii'), ltR = get('leadtimedays', 'leadtime'), wR = get('warrantyyrs', 'warranty');
+        state.userOemPartners.unshift({
+          id: 'op-csv-' + Date.now() + '-' + i, source: 'team_added', name, legalName: name,
+          category: get('category', 'type') || 'Motherboard / ODM', tier: get('tier') || 'Primary', status: 'Active', preferred: false,
+          origin: get('origin', 'country') || 'India (MII)', productsSupplied: get('productssupplied', 'products'),
+          skus: get('skus', 'models').split(/[;|]/).map(x => x.trim().toUpperCase()).filter(Boolean),
+          agreementStatus: 'Verify', agreementRef: '', agreementExpiry: '', bisRef: get('bisref', 'bis'),
+          miiPct: miiR !== '' && isFinite(Number(miiR)) ? Number(miiR) : null,
+          leadTimeDays: ltR !== '' && isFinite(Number(ltR)) ? Number(ltR) : null,
+          moq: get('moq'), warrantyYrs: wR !== '' && isFinite(Number(wR)) ? Number(wR) : null,
+          supplyRisk: ['Low','Medium','High'].includes(get('supplyrisk','risk')) ? get('supplyrisk','risk') : 'Low',
+          contactName: get('contactname','contact'), email: get('email'), phone: get('phone'),
+          certifications: [], sourceUrls: [], notes: []
+        });
+        added++;
+      }
+      saveState(); closeModal(); renderAll();
+      toast(added > 0 ? `Imported ${added} OEM partner(s)` : 'No new unique OEM partners found', added > 0 ? 'success' : 'info');
+    }
+
+    function exportOemPartnersCSV() {
+      const rows = [['Name','Legal Name','Category','Tier','Status','Origin','Products Supplied','SKUs','Agreement Status','Agreement Ref','Agreement Expiry','BIS R-No','MII %','Supply Risk','MOQ','Lead Time (d)','Warranty (yrs)','Payment Terms','Credit (L)','RMA (d)','DOA %','Price Valid Till','GSTIN','CIN','Contact','Email','Phone','Portal','Readiness Score']];
+      allOemPartners().forEach(p => {
+        rows.push([p.name, p.legalName, p.category, p.tier, p.status, p.origin, p.productsSupplied, (p.skus||[]).join('; '), getOemAgrMeta(p).label, p.agreementRef, p.agreementExpiry, p.bisRef, p.miiPct ?? '', p.supplyRisk, p.moq, p.leadTimeDays ?? '', p.warrantyYrs ?? '', p.paymentTerms, p.creditLimitLakhs ?? '', p.rmaDays ?? '', p.doaPct ?? '', p.priceValidTill, p.gstin, p.cin, p.contactName, p.email, p.phone, p.portalUrl, computeOemPartnerScore(p)]);
+      });
+      downloadBlob(new Blob([rows.map(r => r.map(safeCsvCell).join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' }), `YURAPC_OEM_Partners_${todayISO()}.csv`);
+      toast(`Exported ${allOemPartners().length} OEM partner(s) CSV`, 'success');
+    }
+
+    function exportOemPartnersHTML() {
+      const list = allOemPartners();
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC OEM Partners Report (v3.6) — ${esc(todayISO())}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;line-height:1.4;}h1{margin:0 0 4px;}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:12px;}th,td{padding:6px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f4f7fb;text-transform:uppercase;font-size:10px;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — OEM &amp; Technology Partners (v3.6)</h1><p style="color:#626b7c;font-size:12px;">Generated ${esc(todayISO())} · ${list.length} OEM / Tech Partner Records</p><table><thead><tr><th>Partner</th><th>Category / Origin</th><th>Products / SKUs</th><th>Agreement / GPA</th><th>BIS / MII</th><th>Risk</th><th>Score</th></tr></thead><tbody>${list.map(p=>`<tr><td><strong>${esc(p.name)}</strong><br/><span style="color:#626b7c;">${esc(p.legalName)}</span></td><td>${esc(p.category)}<br/>${esc(p.origin)}</td><td>${esc(p.productsSupplied)}<br/><strong>${esc((p.skus||[]).join(', '))}</strong></td><td>${esc(getOemAgrMeta(p).label)}</td><td>${esc(p.bisRef||'—')} / ${p.miiPct!=null?p.miiPct+'%':'—'}</td><td>${esc(p.supplyRisk||'Low')}</td><td>${computeOemPartnerScore(p)}/100</td></tr>`).join('')}</tbody></table></body></html>`;
+      downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `YURAPC_OEM_Partners_${todayISO()}.html`);
+      toast('Downloaded OEM Partners Report HTML', 'success');
+    }
+
+    function renderOemPartnersSection(isRiskOnly = false) {
+      const listAll = allOemPartners();
+      const q = (state.oemPartnerSearch || '').trim().toLowerCase();
+      const filtered = listAll.filter(p => {
+        if (state.oemPartnerCategory !== 'ALL' && p.category !== state.oemPartnerCategory) return false;
+        if (state.oemPartnerOrigin !== 'ALL' && p.origin !== state.oemPartnerOrigin) return false;
+        if (state.oemPartnerRisk !== 'ALL' && p.supplyRisk !== state.oemPartnerRisk) return false;
+        if (state.oemPartnerSku !== 'ALL' && !(p.skus || []).includes(state.oemPartnerSku)) return false;
+        if (q) {
+          const hay = [p.name, p.legalName, p.category, p.origin, p.productsSupplied, p.bisRef, p.gstin, p.cin, (p.skus||[]).join(' '), (p.certifications||[]).join(' ')].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }).sort((a, b) => {
+        const s = state.oemPartnerSort || 'score';
+        if (s === 'name') return a.name.localeCompare(b.name);
+        if (s === 'risk') return ({ High: 0, Medium: 1, Low: 2 }[a.supplyRisk] ?? 3) - ({ High: 0, Medium: 1, Low: 2 }[b.supplyRisk] ?? 3);
+        if (s === 'lt') return (a.leadTimeDays ?? 999) - (b.leadTimeDays ?? 999);
+        return computeOemPartnerScore(b) - computeOemPartnerScore(a);
+      });
+
+      if (isRiskOnly) {
+        return `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden text-xs">
+            <div class="px-4 py-3 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-sm text-[var(--foreground)]">OEM Supply, BIS, MII &amp; Single-Source Risk Matrix</h3>
+                <p class="text-[11px] text-[var(--muted-foreground)]">Verify GPA/LOA letters, BIS R-Numbers, MII local-content % and backup vendors before bidding large GeM RFPs.</p>
+              </div>
+              <button onclick="copyOemChecklist()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] font-semibold hover:border-[var(--primary)]">Copy Qualification Checklist</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="surface-subtle text-[var(--muted-foreground)] text-[11px] uppercase tracking-wide">
+                  <tr>
+                    <th class="text-left py-2.5 px-3">OEM Partner</th>
+                    <th class="text-left py-2.5 px-3">Category / Origin</th>
+                    <th class="text-left py-2.5 px-3">Risk</th>
+                    <th class="text-left py-2.5 px-3">Agreement / GPA</th>
+                    <th class="text-left py-2.5 px-3">BIS R-No.</th>
+                    <th class="text-right py-2.5 px-3">MII %</th>
+                    <th class="text-right py-2.5 px-3">Lead / RMA</th>
+                    <th class="text-right py-2.5 px-3">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${listAll.sort((a,b) => ({High:0,Medium:1,Low:2}[a.supplyRisk]??3) - ({High:0,Medium:1,Low:2}[b.supplyRisk]??3)).map(p => {
+                    const ag = getOemAgrMeta(p);
+                    return `<tr class="hover:bg-[var(--background)]">
+                      <td class="py-3 px-3"><button onclick="openOemPartnerDrawer('${esc(p.id)}')" class="font-semibold hover:text-[var(--primary)] text-left">${esc(p.name)}</button><div class="text-[11px] text-[var(--muted-foreground)]">${esc((p.skus||[]).join(', '))}</div></td>
+                      <td class="py-3 px-3 whitespace-nowrap">${esc(p.category)}<div class="text-[11px] text-[var(--muted-foreground)]">${esc(p.origin)}</div></td>
+                      <td class="py-3 px-3 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded text-[10px] ${oemRiskClass(p.supplyRisk)}">${esc(p.supplyRisk||'Low')}</span></td>
+                      <td class="py-3 px-3 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${ag.cls}">${esc(ag.label)}</span></td>
+                      <td class="py-3 px-3 text-[11px] font-mono">${esc(p.bisRef || 'Verify')}</td>
+                      <td class="py-3 px-3 text-right tabular">${p.miiPct != null ? p.miiPct + '%' : '—'}</td>
+                      <td class="py-3 px-3 text-right tabular whitespace-nowrap">${p.leadTimeDays != null ? p.leadTimeDays + 'd' : '—'} / ${p.rmaDays != null ? p.rmaDays + 'd' : '—'}</td>
+                      <td class="py-3 px-3 text-right whitespace-nowrap"><button onclick="copyOemRfqDraft('${esc(p.id)}')" class="px-2 py-1 rounded border border-[var(--border)] text-[11px] hover:border-[var(--primary)] mr-1">RFQ</button><button onclick="openOemPartnerFormModal('${esc(p.id)}')" class="px-2 py-1 rounded border border-[var(--border)] text-[11px] hover:border-[var(--primary)]">Update</button></td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+      }
+
+      return `
+        <div class="space-y-4">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="search" value="${esc(state.oemPartnerSearch || '')}" oninput="state.oemPartnerSearch=this.value; saveState(); renderMain();" placeholder="Search OEM partner, Intel, AMD, Microsoft, GPU, BIS R-No., SKU…" class="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus"/>
+              <select onchange="state.oemPartnerCategory=this.value; saveState(); renderMain();" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus">
+                <option value="ALL">All Categories</option>${OEM_PARTNER_CATEGORIES.map(c => `<option value="${esc(c)}" ${state.oemPartnerCategory===c?'selected':''}>${esc(c)}</option>`).join('')}
+              </select>
+              <select onchange="state.oemPartnerOrigin=this.value; saveState(); renderMain();" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus">
+                <option value="ALL">All Origins</option>${OEM_PARTNER_ORIGINS.map(o => `<option value="${esc(o)}" ${state.oemPartnerOrigin===o?'selected':''}>${esc(o)}</option>`).join('')}
+              </select>
+              <select onchange="state.oemPartnerSku=this.value; saveState(); renderMain();" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus">
+                <option value="ALL">All SKUs</option>${YURAPC_SKUS.map(sk => `<option value="${sk}" ${state.oemPartnerSku===sk?'selected':''}>${sk}</option>`).join('')}
+              </select>
+              <select onchange="state.oemPartnerRisk=this.value; saveState(); renderMain();" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] ring-focus">
+                <option value="ALL">All Risk Levels</option>${OEM_PARTNER_RISKS.map(r => `<option value="${r}" ${state.oemPartnerRisk===r?'selected':''}>Risk: ${r}</option>`).join('')}
+              </select>
+              <div class="inline-flex rounded-lg border border-[var(--border)] overflow-hidden">
+                <button onclick="state.oemPartnerView='cards'; saveState(); renderMain();" class="px-2.5 py-1.5 font-semibold ${state.oemPartnerView!=='table'?'yura-btn-primary rounded-none':'bg-[var(--background)] text-[var(--muted-foreground)]'}">Cards</button>
+                <button onclick="state.oemPartnerView='table'; saveState(); renderMain();" class="px-2.5 py-1.5 font-semibold ${state.oemPartnerView==='table'?'yura-btn-primary rounded-none':'bg-[var(--background)] text-[var(--muted-foreground)]'}">Table</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--muted-foreground)]">
+              <span>Showing <strong>${filtered.length}</strong> of ${listAll.length} OEM / technology partners · Looking for competing PC brands (HP, Dell, Lenovo, VOLTRIQ)? <button onclick="switchTab('rivals')" class="text-[var(--primary)] font-semibold hover:underline">Open Rivals &amp; OEMs →</button></span>
+              <button onclick="copyOemChecklist()" class="text-[var(--primary)] font-semibold hover:underline">Copy Qualification Checklist</button>
+            </div>
+          </div>
+
+          ${!filtered.length ? `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-10 text-center text-xs text-[var(--muted-foreground)] space-y-2"><div>No OEM partners match your filter.</div><button onclick="openOemPartnerFormModal()" class="yura-btn-primary px-4 py-2 font-semibold">+ Add OEM Partner</button></div>`
+          : state.oemPartnerView === 'table' ? `
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs">
+                  <thead class="surface-subtle text-[var(--muted-foreground)] text-[11px] uppercase tracking-wide">
+                    <tr><th class="text-left py-2.5 px-3">OEM Partner</th><th class="text-left py-2.5 px-3">Category / Origin</th><th class="text-left py-2.5 px-3">Supplied Platform / SKUs</th><th class="text-left py-2.5 px-3">Agreement</th><th class="text-left py-2.5 px-3">Risk</th><th class="text-right py-2.5 px-3">Score</th><th class="text-right py-2.5 px-3">Actions</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-[var(--border)]">
+                    ${filtered.map(p => `<tr class="hover:bg-[var(--background)]">
+                      <td class="py-3 px-3"><button onclick="openOemPartnerDrawer('${esc(p.id)}')" class="font-bold hover:text-[var(--primary)] text-left">${p.preferred?'★ ':''}${esc(p.name)}</button><div class="text-[11px] text-[var(--muted-foreground)] truncate max-w-[200px]">${esc(p.legalName)}</div></td>
+                      <td class="py-3 px-3 whitespace-nowrap">${esc(p.category)}<div class="text-[11px] text-[var(--muted-foreground)]">${esc(p.origin)}</div></td>
+                      <td class="py-3 px-3 min-w-[200px]"><div class="truncate max-w-[260px]">${esc(p.productsSupplied)}</div><div class="text-[10px] text-[var(--primary)] font-semibold">${esc((p.skus||[]).join(', '))}</div></td>
+                      <td class="py-3 px-3 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${getOemAgrMeta(p).cls}">${esc(getOemAgrMeta(p).label)}</span></td>
+                      <td class="py-3 px-3 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded text-[10px] ${oemRiskClass(p.supplyRisk)}">${esc(p.supplyRisk||'Low')}</span></td>
+                      <td class="py-3 px-3 text-right font-bold tabular text-[var(--primary)]">${computeOemPartnerScore(p)}</td>
+                      <td class="py-3 px-3 text-right whitespace-nowrap"><button onclick="openOemPartnerDrawer('${esc(p.id)}')" class="px-2 py-1 rounded border border-[var(--border)] text-[11px] mr-1 hover:border-[var(--primary)]">View</button><button onclick="openOemPartnerFormModal('${esc(p.id)}')" class="px-2 py-1 rounded border border-[var(--border)] text-[11px] hover:border-[var(--primary)]">Edit</button></td>
+                    </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>`
+          : `
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+              ${filtered.map(p => {
+                const ag = getOemAgrMeta(p);
+                const sc = computeOemPartnerScore(p);
+                return `
+                  <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 flex flex-col gap-3 text-xs">
+                    <div class="flex items-start justify-between gap-3">
+                      <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                          <span class="px-2 py-0.5 rounded text-[10px] font-semibold soft-badge-primary">${esc(p.category)}</span>
+                          <span class="px-2 py-0.5 rounded text-[10px] ${oemRiskClass(p.supplyRisk)}">Risk: ${esc(p.supplyRisk||'Low')}</span>
+                          <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${ag.cls}">${esc(ag.label)}</span>
+                          ${p.source === 'public_verified' ? `<span class="px-1.5 py-0.5 rounded text-[10px] soft-badge-success font-medium">Verified Public</span>` : ''}
+                        </div>
+                        <button onclick="openOemPartnerDrawer('${esc(p.id)}')" class="text-left text-base font-bold text-[var(--foreground)] hover:text-[var(--primary)]">${esc(p.name)}</button>
+                        <div class="text-[11px] text-[var(--muted-foreground)] truncate">${esc(p.legalName)} · ${esc(p.origin)}</div>
+                      </div>
+                      <button onclick="toggleOemPartnerPreferred('${esc(p.id)}')" title="Toggle Strategic Partner" class="w-8 h-8 rounded-lg border shrink-0 flex items-center justify-center text-sm ${p.preferred ? 'border-[#f4b400] bg-[#f4b400]/15 text-[#d99b00]' : 'border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)]'}">${p.preferred ? '★' : '☆'}</button>
+                    </div>
+                    <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[11px]">
+                      <div class="text-[var(--muted-foreground)]">Platform / Components Supplied</div>
+                      <div class="font-semibold text-[var(--foreground)] mt-0.5">${esc(p.productsSupplied || '—')}</div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] tabular">
+                      <div><span class="text-[var(--muted-foreground)] block">BIS / Approval</span><strong class="truncate block">${esc(p.bisRef || 'Verify')}</strong></div>
+                      <div><span class="text-[var(--muted-foreground)] block">MII %</span><strong>${p.miiPct != null ? p.miiPct + '%' : 'Verify'}</strong></div>
+                      <div><span class="text-[var(--muted-foreground)] block">Lead / RMA</span><strong>${p.leadTimeDays != null ? p.leadTimeDays + 'd' : '—'} / ${p.rmaDays != null ? p.rmaDays + 'd' : '—'}</strong></div>
+                      <div><span class="text-[var(--muted-foreground)] block">Readiness</span><strong class="text-[var(--primary)]">${sc}/100</strong></div>
+                    </div>
+                    ${p.publicNote ? `<p class="text-[11px] text-[var(--muted-foreground)] leading-relaxed">${esc(p.publicNote)}</p>` : ''}
+                    <div class="flex flex-wrap gap-1.5">
+                      ${(p.skus||[]).map(sk => `<span class="px-1.5 py-0.5 rounded soft-badge-primary text-[10px] font-semibold">${esc(sk)}</span>`).join('')}
+                      ${(p.certifications||[]).map(c => `<span class="px-1.5 py-0.5 rounded soft-badge-success text-[10px] font-medium">${esc(c)}</span>`).join('')}
+                    </div>
+                    <div class="mt-auto pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <span class="text-[var(--muted-foreground)] truncate">${esc(p.tier)} · ${esc(p.status)}</span>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="copyOemRfqDraft('${esc(p.id)}')" class="px-2.5 py-1 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] font-medium">RFQ Draft</button>
+                        <button onclick="openOemPartnerFormModal('${esc(p.id)}')" class="px-2.5 py-1 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] font-medium">Edit</button>
+                        <button onclick="openOemPartnerDrawer('${esc(p.id)}')" class="yura-btn-primary px-3 py-1 font-semibold">Full Profile →</button>
+                      </div>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>`}
         </div>`;
     }
 
@@ -5262,9 +6226,9 @@
       const oems = OEM_PROFILES;
       const gCnt = oems.filter(o => o.type === 'Global Brand').length;
       const lCnt = oems.filter(o => o.type === 'Indian Local OEM').length;
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Board Brief (v3.5) — ${esc(todayISO())}</title><style>body{font-family:Inter,sans-serif;padding:32px;color:#161e2d;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:12px;}th,td{padding:7px;border-bottom:1px solid #e2e4e8;text-align:left;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Executive Bid Brief (v3.5)</h1><p>13,102 Bids · 1,550 Wins (₹95 Cr) · 2,539 Under Evaluation · ${allTenders().length} Open GeM Bids (Jan 2027) · ${oems.length} OEM Profiles (${gCnt} Global + ${lCnt} Indian Local) · ${allMoves().length} Tracked Moves · ${allBidders().length} Participating Bidders · ${REAL_GEM_RESULTS.length} Verified Bid Results · ${REAL_SPREADS.length} Verified L1→L2 Spreads</p><h2>Open GeM Bids (${allTenders().length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>Closes</th><th>Value</th><th>EMD</th></tr></thead><tbody>${allTenders().map(t=>`<tr><td>${esc(t.bidNo)}</td><td>${esc(t.buyer)}</td><td>${esc(t.closingDate||'Verify PDF')}</td><td>${esc(t.valueLabel)}</td><td>${esc(t.emdLabel)}</td></tr>`).join('')}</tbody></table><h2>Global Brands &amp; Indian Local OEMs (${oems.length})</h2><table><thead><tr><th>Brand</th><th>Type</th><th>Threat</th><th>GeM Bids</th><th>Win %</th><th>Latest Move</th></tr></thead><tbody>${oems.map(o=>`<tr><td>${esc(o.brand)}</td><td>${esc(o.type)}</td><td>${esc(o.threat)}</td><td>${o.gemBids!=null?o.gemBids.toLocaleString('en-IN'):'Verify'}</td><td>${o.gemWinPct!=null?o.gemWinPct+'%':'Verify'}</td><td>${esc(o.latestDate)} — ${esc(o.latestMove)}</td></tr>`).join('')}</tbody></table><h2>Verified L1 → L2 Winning Spreads (${REAL_SPREADS.length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>YURATECH L1</th><th>Runner-Up (L2)</th><th>Gap vs L1</th></tr></thead><tbody>${REAL_SPREADS.map(s=>`<tr><td>${esc(s.bidNo)}</td><td>${esc(s.buyer)}</td><td>${esc(s.yuraQuote)}</td><td>${esc(s.l2Bidder)} (${esc(s.l2Quote)})</td><td>+${s.pct.toFixed(2)}%</td></tr>`).join('')}</tbody></table><h2>Actual Participating Bidders (${allBidders().length})</h2><table><thead><tr><th>Bidder</th><th>Brands</th><th>Outcome</th><th>Quote</th></tr></thead><tbody>${allBidders().map(b=>`<tr><td>${esc(b.name)}</td><td>${esc(b.brands.join(', '))}</td><td>${esc(b.lastStatus)}</td><td>${esc(b.quote)}</td></tr>`).join('')}</tbody></table></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Board Brief (v3.6) — ${esc(todayISO())}</title><style>body{font-family:Inter,sans-serif;padding:32px;color:#161e2d;}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:12px;}th,td{padding:7px;border-bottom:1px solid #e2e4e8;text-align:left;}</style></head><body><h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Executive Bid Brief (v3.6)</h1><p>13,102 Bids · 1,550 Wins (₹95 Cr) · 2,539 Under Evaluation · ${allTenders().length} Open GeM Bids (Jan 2027) · ${oems.length} OEM Profiles (${gCnt} Global + ${lCnt} Indian Local) · ${allMoves().length} Tracked Moves · ${allBidders().length} Participating Bidders · ${REAL_GEM_RESULTS.length} Verified Bid Results · ${REAL_SPREADS.length} Verified L1→L2 Spreads</p><h2>Open GeM Bids (${allTenders().length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>Closes</th><th>Value</th><th>EMD</th></tr></thead><tbody>${allTenders().map(t=>`<tr><td>${esc(t.bidNo)}</td><td>${esc(t.buyer)}</td><td>${esc(t.closingDate||'Verify PDF')}</td><td>${esc(t.valueLabel)}</td><td>${esc(t.emdLabel)}</td></tr>`).join('')}</tbody></table><h2>Global Brands &amp; Indian Local OEMs (${oems.length})</h2><table><thead><tr><th>Brand</th><th>Type</th><th>Threat</th><th>GeM Bids</th><th>Win %</th><th>Latest Move</th></tr></thead><tbody>${oems.map(o=>`<tr><td>${esc(o.brand)}</td><td>${esc(o.type)}</td><td>${esc(o.threat)}</td><td>${o.gemBids!=null?o.gemBids.toLocaleString('en-IN'):'Verify'}</td><td>${o.gemWinPct!=null?o.gemWinPct+'%':'Verify'}</td><td>${esc(o.latestDate)} — ${esc(o.latestMove)}</td></tr>`).join('')}</tbody></table><h2>Verified L1 → L2 Winning Spreads (${REAL_SPREADS.length})</h2><table><thead><tr><th>Bid No</th><th>Buyer</th><th>YURATECH L1</th><th>Runner-Up (L2)</th><th>Gap vs L1</th></tr></thead><tbody>${REAL_SPREADS.map(s=>`<tr><td>${esc(s.bidNo)}</td><td>${esc(s.buyer)}</td><td>${esc(s.yuraQuote)}</td><td>${esc(s.l2Bidder)} (${esc(s.l2Quote)})</td><td>+${s.pct.toFixed(2)}%</td></tr>`).join('')}</tbody></table><h2>Actual Participating Bidders (${allBidders().length})</h2><table><thead><tr><th>Bidder</th><th>Brands</th><th>Outcome</th><th>Quote</th></tr></thead><tbody>${allBidders().map(b=>`<tr><td>${esc(b.name)}</td><td>${esc(b.brands.join(', '))}</td><td>${esc(b.lastStatus)}</td><td>${esc(b.quote)}</td></tr>`).join('')}</tbody></table></body></html>`;
       downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `YURAPC_Board_Brief_${todayISO()}.html`);
-      toast('Downloaded Board Brief (v3.5)', 'success');
+      toast('Downloaded Board Brief (v3.6)', 'success');
     }
 
     function renderCmdResults(rawQ = '') {
@@ -5281,10 +6245,13 @@
         { label: 'Export Cert Vault CSV', hint: `${REAL_CERTS.length} published yurapc.com certs`, run: 'closeModal(); exportCertsCSV();' },
         { label: 'Export Deadlines Calendar (.ics)', hint: 'RFC-5545 + 24h Zero-DQ alerts', run: 'closeModal(); exportDeadlinesICS();' },
         { label: 'Export Rival Price & Playbook HTML', hint: `${OEM_PROFILES.length} OEMs, ${allMoves().length} moves & quotes`, run: 'closeModal(); exportRivalDigestHTML();' },
-        { label: 'Export Board Brief HTML (v3.5)', hint: 'Executive summary', run: 'closeModal(); exportRealReportHTML();' },
+        { label: 'Export Board Brief HTML (v3.6)', hint: 'Executive summary', run: 'closeModal(); exportRealReportHTML();' },
         { label: 'Export Workspace Backup (JSON)', hint: 'Save vault, war-room & BOMs', run: 'closeModal(); exportWorkspaceBackup();' },
         { label: 'Restore Workspace Backup (JSON)', hint: 'Import saved state', run: 'closeModal(); openRestoreBackupModal();' },
         { label: '+ Log Rival / OEM Move', hint: 'Saved locally', run: 'closeModal(); openLogMoveModal();' },
+        { label: '+ Add OEM / Component Partner', hint: 'Silicon, GPU, OS, ODM, BIS & MII profile', run: 'closeModal(); openOemPartnerFormModal();' },
+        { label: 'View OEM Partners & Supply Risk', hint: `${allOemPartners().length} verified/team OEM partners`, run: "closeModal(); state.partnerSubTab='oem_partners'; switchTab('partners');" },
+        { label: 'Export OEM Partners CSV', hint: `${allOemPartners().length} OEM & tech partners`, run: 'closeModal(); exportOemPartnersCSV();' },
         { label: '+ Add SI / Channel Partner', hint: 'Full statutory, MAF & credit profile', run: 'closeModal(); openPartnerFormModal();' },
         { label: 'Bulk Import SI Partners (CSV)', hint: 'Paste Excel/Sheets roster', run: 'closeModal(); openImportPartnersCSVModal();' },
         { label: 'Export SI Partners CSV', hint: `${allPartners().length} detailed partner records`, run: 'closeModal(); exportPartnersCSV();' },
@@ -5295,12 +6262,14 @@
       const oemHits = OEM_PROFILES.filter(o => q && (o.brand + ' ' + o.legal + ' ' + o.type + ' ' + o.hq).toLowerCase().includes(q)).slice(0, 6);
       const bidderHits = allBidders().filter(b => q && (b.name + ' ' + (b.brands || []).join(' ')).toLowerCase().includes(q)).slice(0, 5);
       const partnerHits = allPartners().filter(p => q && (p.name + ' ' + (p.legalName||'') + ' ' + (p.gstin||'') + ' ' + (p.cin||'') + ' ' + (p.region||'') + ' ' + (p.states||[]).join(' ')).toLowerCase().includes(q)).slice(0, 5);
+      const oemPartnerHits = allOemPartners().filter(p => q && (p.name + ' ' + (p.legalName||'') + ' ' + (p.category||'') + ' ' + (p.productsSupplied||'') + ' ' + (p.bisRef||'') + ' ' + (p.skus||[]).join(' ')).toLowerCase().includes(q)).slice(0, 5);
 
       const section = (title, itemsHtml) => itemsHtml ? `<div class="space-y-1"><div class="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted-foreground)] px-1">${title}</div>${itemsHtml}</div>` : '';
       const html = [
         section('Navigation', navHits.map(n => `<button onclick="closeModal(); switchTab('${n.id}');" class="w-full text-left px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] flex items-center justify-between gap-2"><div class="min-w-0"><strong>${esc(n.label)}</strong><div class="text-[11px] text-[var(--muted-foreground)] truncate">${esc(n.sub)}</div></div><span class="kbd shrink-0">${n.key}</span></button>`).join('')),
         section(`Open GeM Bids (${bidHits.length})`, bidHits.map(t => `<div class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] flex items-center justify-between gap-2"><div class="min-w-0"><div class="font-mono font-semibold">${esc(t.bidNo)}</div><div class="text-[11px] text-[var(--muted-foreground)] truncate">${esc(t.buyer)} · ${esc(t.closingDate || 'Verify')}</div></div><div class="flex items-center gap-1.5 shrink-0"><button onclick="closeModal(); openBidInPricing('${t.id}');" class="px-2 py-1 rounded border border-[var(--border)] text-[11px] hover:border-[var(--primary)]">Price</button><button onclick="closeModal(); openBidDrawer('${t.id}');" class="px-2 py-1 rounded border border-[var(--border)] text-[11px] hover:border-[var(--primary)]">View</button><button onclick="closeModal(); openBidInStudio('${t.id}');" class="yura-btn-primary px-2 py-1 text-[11px] font-semibold">Audit</button></div></div>`).join('')),
         section(`Global Brands & Local OEMs (${oemHits.length})`, oemHits.map(o => `<button onclick="closeModal(); openOemDrawer('${o.id}');" class="w-full text-left px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] flex items-center justify-between gap-2"><div class="min-w-0"><strong>${esc(o.brand)}</strong> <span class="text-[11px] text-[var(--muted-foreground)]">· ${esc(o.type)}</span><div class="text-[11px] text-[var(--muted-foreground)] truncate">${esc(o.legal)}</div></div><span class="px-1.5 py-0.5 rounded font-semibold shrink-0 ${o.threat==='CRITICAL'?'soft-badge-error':o.threat==='HIGH'?'soft-badge-warning':'soft-badge-primary'}">${esc(o.threat)}</span></button>`).join('')),
+        section(`OEM Partners (${oemPartnerHits.length})`, oemPartnerHits.map(p => `<button onclick="closeModal(); openOemPartnerDrawer('${esc(p.id)}');" class="w-full text-left px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] flex items-center justify-between gap-2"><div class="min-w-0"><strong>${p.preferred?'★ ':''}${esc(p.name)}</strong> <span class="text-[11px] text-[var(--muted-foreground)]">· ${esc(p.category)}</span><div class="text-[11px] text-[var(--muted-foreground)] truncate">${esc(p.productsSupplied || p.origin || '')}</div></div><span class="px-1.5 py-0.5 rounded font-semibold shrink-0 ${oemRiskClass(p.supplyRisk)}">${esc(p.supplyRisk||'Low')}</span></button>`).join('')),
         section(`SI Partners (${partnerHits.length})`, partnerHits.map(p => `<button onclick="closeModal(); openPartnerDrawer('${esc(p.id)}');" class="w-full text-left px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] flex items-center justify-between gap-2"><div class="min-w-0"><strong>${p.preferred?'★ ':''}${esc(p.name)}</strong> <span class="text-[11px] text-[var(--muted-foreground)]">· ${esc(p.type)}</span><div class="text-[11px] text-[var(--muted-foreground)] truncate">${esc(p.gstin || p.region || '')}</div></div><span class="px-1.5 py-0.5 rounded font-semibold shrink-0 ${partnerStatusClass(p.status)}">${esc(p.status)}</span></button>`).join('')),
         section(`Participating Bidders (${bidderHits.length})`, bidderHits.map(b => `<button onclick="closeModal(); state.rivalsSubTab='bidders'; state.bidderSearch='${esc(b.name).replace(/'/g, "\\'")}'; switchTab('rivals');" class="w-full text-left px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] flex items-center justify-between gap-2"><div class="min-w-0"><strong class="truncate block">${esc(b.name)}</strong><div class="text-[11px] text-[var(--muted-foreground)] truncate">${esc((b.brands || []).join(', '))}</div></div><span class="text-[11px] text-[var(--muted-foreground)] shrink-0">${esc(b.lastStatus)}</span></button>`).join('')),
         section('Quick Actions', actions.map(a => `<button onclick="${a.run}" class="w-full text-left px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] flex items-center justify-between gap-2"><strong>${esc(a.label)}</strong><span class="text-[11px] text-[var(--muted-foreground)] shrink-0">${esc(a.hint)}</span></button>`).join(''))
@@ -5348,7 +6317,7 @@
       if (el) el.textContent = text;
     }
     function mergeFeedDetailed(data) {
-      const counts = { tenders: 0, oems: 0, moves: 0, spreads: 0, partners: 0 };
+      const counts = { tenders: 0, oems: 0, moves: 0, spreads: 0, partners: 0, oemPartners: 0 };
       if (!data || typeof data !== 'object') return { ...counts, total: 0 };
       if (Array.isArray(data.live_tenders)) {
         data.live_tenders.forEach(t => {
@@ -5394,7 +6363,14 @@
           counts.partners++;
         });
       }
-      const total = counts.tenders + counts.oems + counts.moves + counts.spreads + counts.partners;
+      if (Array.isArray(data.oem_partners)) {
+        data.oem_partners.forEach(op => {
+          if (!op?.id || REAL_OEM_PARTNERS.some(x => x.id === op.id)) return;
+          REAL_OEM_PARTNERS.push(op);
+          counts.oemPartners++;
+        });
+      }
+      const total = counts.tenders + counts.oems + counts.moves + counts.spreads + counts.partners + counts.oemPartners;
       if (data.generated_at) state.feedSyncedAt = data.generated_at;
       else if (total > 0) state.feedSyncedAt = new Date().toISOString();
       if (total > 0 || data.generated_at) saveState();

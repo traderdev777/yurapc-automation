@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.5",
+  "schema_version": "2.6",
   "mode": "real_data_only",
   "generated_at": "2026-12-29T08:47:00Z",
   "sources": [
@@ -2269,6 +2269,374 @@
         {
           "label": "Tracxn FY26",
           "url": "https://tracxn.com/d/legal-entities/india/greenzon-recycling-private-limited/__qM2UaXyyoj0cr58DknmJdy1x1Q2vq-I6eU5pk2p4UEs"
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "oem_partners": [
+    {
+      "id": "op-intel",
+      "source": "public_verified",
+      "name": "Intel Corporation",
+      "legalName": "Intel Technology India Pvt. Ltd. / Intel Corporation",
+      "category": "Silicon / CPU",
+      "tier": "Strategic",
+      "status": "Active",
+      "preferred": true,
+      "origin": "USA / Global",
+      "productsSupplied": "Intel Core i3 / i5 / i7 / i9 Processors & Intel UHD Integrated Graphics",
+      "skus": [
+        "YD100",
+        "YA100",
+        "YW100"
+      ],
+      "agreementStatus": "Verify",
+      "agreementRef": "",
+      "agreementExpiry": "",
+      "bisRef": "Verify (per CPU/platform)",
+      "miiPct": null,
+      "certifications": [
+        "RoHS",
+        "Global OEM Platform"
+      ],
+      "moq": "",
+      "leadTimeDays": null,
+      "warrantyYrs": null,
+      "paymentTerms": "",
+      "creditLimitLakhs": null,
+      "rmaDays": null,
+      "doaPct": null,
+      "priceValidTill": "",
+      "supplyRisk": "Medium",
+      "gstin": "",
+      "cin": "",
+      "contactName": "",
+      "email": "",
+      "phone": "",
+      "faeLead": "",
+      "portalUrl": "https://www.intel.in",
+      "publicNote": "Listed explicitly in official YURAPC YD100, YA100 & YW100 pages and YA100 datasheet (Intel Core i3/i5/i7/i9 + Intel UHD Integrated Graphics).",
+      "sourceUrls": [
+        {
+          "label": "YURAPC YD100",
+          "url": "https://yurapc.com/products/yurapc-desktop-yd100"
+        },
+        {
+          "label": "YA100 Datasheet PDF",
+          "url": "https://yurapc.com/datasheets/yurapc-ya100-aio-datasheet.pdf"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "op-amd",
+      "source": "public_verified",
+      "name": "AMD (Advanced Micro Devices)",
+      "legalName": "AMD India Pvt. Ltd. / Advanced Micro Devices, Inc.",
+      "category": "Silicon / CPU",
+      "tier": "Strategic",
+      "status": "Active",
+      "preferred": true,
+      "origin": "USA / Global",
+      "productsSupplied": "AMD Ryzen R3 / R5 / R7 / R9 Processors, Internal & Discrete Graphics",
+      "skus": [
+        "YD100",
+        "YA100",
+        "YW100"
+      ],
+      "agreementStatus": "Verify",
+      "agreementRef": "",
+      "agreementExpiry": "",
+      "bisRef": "Verify (per CPU/platform)",
+      "miiPct": null,
+      "certifications": [
+        "RoHS",
+        "Global OEM Platform"
+      ],
+      "moq": "",
+      "leadTimeDays": null,
+      "warrantyYrs": null,
+      "paymentTerms": "",
+      "creditLimitLakhs": null,
+      "rmaDays": null,
+      "doaPct": null,
+      "priceValidTill": "",
+      "supplyRisk": "Medium",
+      "gstin": "",
+      "cin": "",
+      "contactName": "",
+      "email": "",
+      "phone": "",
+      "faeLead": "",
+      "portalUrl": "https://www.amd.com/en.html",
+      "publicNote": "Dual-platform CPU & graphics option alongside Intel across YURAPC YD100, YA100 & YW100 (reduces single-vendor CPU risk on GeM tenders).",
+      "sourceUrls": [
+        {
+          "label": "YURAPC YD100",
+          "url": "https://yurapc.com/products/yurapc-desktop-yd100"
+        },
+        {
+          "label": "YA100 Datasheet PDF",
+          "url": "https://yurapc.com/datasheets/yurapc-ya100-aio-datasheet.pdf"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "op-nvidia",
+      "source": "public_verified",
+      "name": "NVIDIA Corporation",
+      "legalName": "NVIDIA Graphics Pvt. Ltd. / NVIDIA Corporation",
+      "category": "Graphics / GPU",
+      "tier": "Primary",
+      "status": "Active",
+      "preferred": false,
+      "origin": "USA / Global",
+      "productsSupplied": "Optional Discrete Graphics Cards (2 GB / 4 GB / 8 GB / 12 GB / 16 GB)",
+      "skus": [
+        "YA100",
+        "YW100",
+        "YD100"
+      ],
+      "agreementStatus": "Verify",
+      "agreementRef": "",
+      "agreementExpiry": "",
+      "bisRef": "Verify",
+      "miiPct": null,
+      "certifications": [
+        "Optional Discrete GPU"
+      ],
+      "moq": "",
+      "leadTimeDays": null,
+      "warrantyYrs": null,
+      "paymentTerms": "",
+      "creditLimitLakhs": null,
+      "rmaDays": null,
+      "doaPct": null,
+      "priceValidTill": "",
+      "supplyRisk": "Medium",
+      "gstin": "",
+      "cin": "",
+      "contactName": "",
+      "email": "",
+      "phone": "",
+      "faeLead": "",
+      "portalUrl": "https://www.nvidia.com/en-in/",
+      "publicNote": "Named explicitly as an optional discrete graphics platform (2GB–16GB) in the official YURAPC YA100 AIO datasheet.",
+      "sourceUrls": [
+        {
+          "label": "YA100 Datasheet PDF",
+          "url": "https://yurapc.com/datasheets/yurapc-ya100-aio-datasheet.pdf"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "op-asus",
+      "source": "public_verified",
+      "name": "ASUS (Component / GPU Option)",
+      "legalName": "ASUSTeK Computer Inc. (ASUS India Pvt. Ltd.)",
+      "category": "Graphics / GPU",
+      "tier": "Secondary",
+      "status": "Active",
+      "preferred": false,
+      "origin": "Taiwan / Global",
+      "productsSupplied": "Optional Discrete Graphics Add-in Cards (2 GB – 16 GB configs)",
+      "skus": [
+        "YA100",
+        "YW100"
+      ],
+      "agreementStatus": "Verify",
+      "agreementRef": "",
+      "agreementExpiry": "",
+      "bisRef": "Verify",
+      "miiPct": null,
+      "certifications": [
+        "Optional Add-In GPU"
+      ],
+      "moq": "",
+      "leadTimeDays": null,
+      "warrantyYrs": null,
+      "paymentTerms": "",
+      "creditLimitLakhs": null,
+      "rmaDays": null,
+      "doaPct": null,
+      "priceValidTill": "",
+      "supplyRisk": "Low",
+      "gstin": "",
+      "cin": "",
+      "contactName": "",
+      "email": "",
+      "phone": "",
+      "faeLead": "",
+      "portalUrl": "https://www.asus.com/in/",
+      "publicNote": "Listed explicitly alongside NVIDIA & AMD under optional discrete graphics in the official YURAPC YA100 AIO datasheet (note: ASUS is also tracked under Rivals & OEMs for finished PCs).",
+      "sourceUrls": [
+        {
+          "label": "YA100 Datasheet PDF",
+          "url": "https://yurapc.com/datasheets/yurapc-ya100-aio-datasheet.pdf"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "op-microsoft",
+      "source": "public_verified",
+      "name": "Microsoft Corporation",
+      "legalName": "Microsoft Corporation (India) Pvt. Ltd.",
+      "category": "OS / Software",
+      "tier": "Strategic",
+      "status": "Active",
+      "preferred": true,
+      "origin": "USA / Global",
+      "productsSupplied": "Windows OEM Pre-Load & Microsoft Software Solutions",
+      "skus": [
+        "YD100",
+        "YA100",
+        "YW100"
+      ],
+      "agreementStatus": "Verify",
+      "agreementRef": "",
+      "agreementExpiry": "",
+      "bisRef": "N/A (Software)",
+      "miiPct": null,
+      "certifications": [
+        "Verify OEM / LDP GPA"
+      ],
+      "moq": "",
+      "leadTimeDays": null,
+      "warrantyYrs": null,
+      "paymentTerms": "",
+      "creditLimitLakhs": null,
+      "rmaDays": null,
+      "doaPct": null,
+      "priceValidTill": "",
+      "supplyRisk": "High",
+      "gstin": "",
+      "cin": "",
+      "contactName": "",
+      "email": "",
+      "phone": "",
+      "faeLead": "",
+      "portalUrl": "https://www.microsoft.com/en-in",
+      "publicNote": "Microsoft Software is listed in YURATECH GLOBAL's Devex profile. Critical GeM Zero-DQ note: bids like GEM/2026/B/8253701 require 'Microsoft certified OEM/LDP with valid GPA' & BIOS-injected OS key — record your GPA validity date here to prevent Tech-DQs.",
+      "sourceUrls": [
+        {
+          "label": "YURATECH Devex Profile",
+          "url": "https://www.devex.com/organizations/yuratech-global-private-limited-145931"
+        },
+        {
+          "label": "GeM Bid 8253701 Clause",
+          "url": "https://tenders.infralens.in/gem/entry-and-mid-level-desktop-computer-8253701"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "op-android",
+      "source": "public_verified",
+      "name": "Android OS (Google Ecosystem)",
+      "legalName": "Google LLC (Android Open Source / OS Platform)",
+      "category": "OS / Software",
+      "tier": "Primary",
+      "status": "Active",
+      "preferred": false,
+      "origin": "USA / Global",
+      "productsSupplied": "Android 12 / 13 Operating System for YURATAB Tablets",
+      "skus": [
+        "YT100"
+      ],
+      "agreementStatus": "N/A",
+      "agreementRef": "",
+      "agreementExpiry": "",
+      "bisRef": "N/A (OS)",
+      "miiPct": null,
+      "certifications": [
+        "Android 12 / 13"
+      ],
+      "moq": "",
+      "leadTimeDays": null,
+      "warrantyYrs": null,
+      "paymentTerms": "",
+      "creditLimitLakhs": null,
+      "rmaDays": null,
+      "doaPct": null,
+      "priceValidTill": "",
+      "supplyRisk": "Low",
+      "gstin": "",
+      "cin": "",
+      "contactName": "",
+      "email": "",
+      "phone": "",
+      "faeLead": "",
+      "portalUrl": "https://www.android.com",
+      "publicNote": "Official operating system listed for YURATAB Tablet YT100 (7\" and 10\" IPS display options, quad-core processor, 3GB/4GB RAM, 32GB/64GB storage).",
+      "sourceUrls": [
+        {
+          "label": "YURAPC Home",
+          "url": "https://yurapc.com/"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "op-greenzon",
+      "source": "public_verified",
+      "name": "Greenzon Recycling Pvt. Ltd.",
+      "legalName": "GREENZON RECYCLING PRIVATE LIMITED",
+      "category": "E-Waste / Compliance",
+      "tier": "Strategic",
+      "status": "Active",
+      "preferred": true,
+      "origin": "India (MII)",
+      "productsSupplied": "Nationwide E-Waste Collection, Safe Disposal & EPR Recycling (Sikandrabad UP Plant)",
+      "skus": [
+        "YD100",
+        "YA100",
+        "YW100",
+        "YM100",
+        "YT100"
+      ],
+      "agreementStatus": "Active",
+      "agreementRef": "Published on yurapc.com/e-waste",
+      "agreementExpiry": "",
+      "bisRef": "CPCB Authorised Recycler",
+      "miiPct": 100,
+      "certifications": [
+        "CPCB Authorised",
+        "EPR Recycler",
+        "Active GST"
+      ],
+      "moq": "",
+      "leadTimeDays": null,
+      "warrantyYrs": null,
+      "paymentTerms": "",
+      "creditLimitLakhs": null,
+      "rmaDays": null,
+      "doaPct": null,
+      "priceValidTill": "",
+      "supplyRisk": "Low",
+      "gstin": "09AAGCG4175P1ZX",
+      "cin": "U37100DL2016PTC301664",
+      "contactName": "Chand Malik",
+      "email": "chandmalik76.in@gmail.com",
+      "phone": "1800 274 9111",
+      "faeLead": "E-Waste Pickup Desk",
+      "portalUrl": "https://yurapc.com/e-waste",
+      "publicNote": "Official nationwide e-waste & EPR compliance partner named on yurapc.com/e-waste. FY26 rev ₹3.8 Cr (+13% YoY), GST active (last filed 20 Nov 2026), Plant: R-30 UPSIDC Industrial Area, Sikandrabad, U.P. – 203205.",
+      "sourceUrls": [
+        {
+          "label": "YURAPC E-Waste Page",
+          "url": "https://yurapc.com/e-waste"
+        },
+        {
+          "label": "ZaubaCorp MCA",
+          "url": "https://www.zaubacorp.com/GREENZON-RECYCLING-PRIVATE-LIMITED-U37100DL2016PTC301664"
+        },
+        {
+          "label": "GSTVerify",
+          "url": "https://gst.getbusiness.co.in/gst/ms-greenzon-recycling-private-limited-09aagcg4175p1zx/"
         }
       ],
       "notes": []
