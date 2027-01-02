@@ -2856,6 +2856,7 @@
           <a href="https://wa.me/?text=${encodeURIComponent(getBidShareText(t))}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium text-[var(--success)] hover:border-[var(--success)]">WhatsApp ↗</a>
           <button onclick="shareBidEmail('${t.id}')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium hover:border-[var(--primary)]">Email</button>
           <button onclick="printBidSheetHTML('${t.id}')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium hover:border-[var(--primary)]">Bid Sheet</button>
+          <button onclick="exportCover1PackHTML('${t.id}')" class="px-3 py-1.5 rounded-lg border border-[var(--success)] text-[var(--success)] text-xs font-semibold hover:bg-[var(--success)]/10">📦 Cover-1 Pack</button>
           ${t.sourceUrl ? `<a href="${esc(t.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs text-[var(--link)] font-medium hover:border-[var(--primary)]">Source ↗</a>` : ''}
         </div>
         <div class="flex items-center gap-2">
@@ -2867,6 +2868,125 @@
 
     function getBidShareText(t) {
       return `YURAPC Tender Alert: ${t.bidNo}\nBuyer: ${t.buyer}\nCategory: ${t.category} | Closes: ${t.closingDate || 'Verify PDF'} (${fmtDaysLeft(t.daysLeft)})\nValue: ${t.valueLabel} | EMD: ${t.emdLabel}${t.sourceUrl ? '\nSource: ' + t.sourceUrl : ''}`;
+    }
+    function exportCover1PackHTML(id) {
+      const t = allTenders().find(x => x.id === id);
+      if (!t) return;
+      const wf = getWf(t);
+      const fit = evaluateBidQualificationFit(t);
+      const chk = (state.bidApplyChecks && state.bidApplyChecks[t.id]) || {};
+      const chkDone = Object.values(chk).filter(Boolean).length;
+      const sku = (typeof getProductById === 'function' ? getProductById(wf.skuId || t.skuId) : null);
+      const modelLabel = sku ? `${sku.code} — ${sku.name}` : (t.category || 'YURAPC® Series');
+      const isTablet = t.category === 'Tablets' || t.skuId === 'sku-yt100';
+      const miiWarn = isTablet
+        ? 'CAUTION: YT100 Make in India % is NOT stated on yurapc.com and linked PDF says YT701. Enter exact CA-certified % and attach CA UDIN certificate before signing.'
+        : 'Verify exact local content % for the offered configuration and attach CA-signed UDIN certificate if bid value exceeds ₹10 Cr.';
+
+      const verifiedVaultList = [
+        ['ISO 9001:2015', 'UK-02-VS-04054 (exp 2029-09-08)', 'web/vault/certificates/'],
+        ['ISO 14001:2015', 'UK-02-VS-04084 (exp 2029-09-10)', 'web/vault/certificates/'],
+        ['ISO/IEC 20000-1:2018', 'UK-02-VS-04086 (exp 2029-09-10)', 'web/vault/certificates/'],
+        ['ISO 45001:2018', 'UK-02-VS-04085 (exp 2029-09-10)', 'web/vault/certificates/'],
+        ['ISO/IEC 27001:2022', 'IM-56250/0925 (exp 2028-09-14)', 'web/vault/certificates/'],
+        ['ISO 50001:2018', 'EM-47412/824 (exp 2027-08-21)', 'web/vault/certificates/'],
+        ['CE LVD 2014/35/EU', 'IPAFG0093 (exp 2029-01-20 · ⚠ 1st Surv. due 2027-01-20)', 'web/vault/certificates/'],
+        ['FCC Part 15 Class B', 'IPAFG0136 (exp 2029-08-19)', 'web/vault/certificates/'],
+        ['UL Compliance', 'IPAFG0137 (exp 2029-08-19)', 'web/vault/certificates/'],
+        ['MIL-STD-810H', 'CM-49016/1124 (exp 2027-11-12)', 'web/vault/certificates/'],
+        ['MSME ZED Pledge', 'ZED_18092023_84440 · UDYAM-MH-18-0272018', 'web/vault/certificates/']
+      ];
+      const privateChecklist = [
+        'CA-signed Class-I Local Content Certificate (exact bid no + exact model name)',
+        'Udyam Registration Certificate PDF (UDYAM-MH-18-0272018)',
+        'CPCB E-Waste EPR Certificate (Rules 2022 — NOT Rules 2016)',
+        'BIS CRS R-Number Certificate matching exact offered model',
+        'Audited Balance Sheet & CA Turnover Certificate (FY23 / FY24 / FY25 — ₹55.52 Cr FY25)',
+        'Bidder-Specific MAF (if bidding via SI partner) on YURATECH letterhead'
+      ];
+
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/>
+      <title>Cover-1 Submission Pack — ${esc(t.bidNo)}</title>
+      <style>
+        body{font-family:Inter,Arial,sans-serif;color:#0f172a;max-width:820px;margin:0 auto;padding:28px;line-height:1.5;font-size:12.5px;}
+        h1{font-size:20px;margin:0 0 4px;}
+        h2{font-size:14px;border-bottom:2px solid #1f64c8;padding-bottom:4px;margin:20px 0 10px;text-transform:uppercase;letter-spacing:.03em;}
+        .hdr{background:#0e1f32;color:#fff;padding:18px 22px;border-top:4px solid #f4b400;border-radius:10px;margin-bottom:18px;}
+        .meta{font-size:11.5px;color:#cbd5e1;margin-top:4px;}
+        .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 16px;font-size:12px;margin:10px 0;}
+        .box{border:1px solid #cbd5e1;border-radius:8px;padding:14px 16px;margin-top:10px;background:#f8fafc;}
+        .warn{border:1px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:8px;padding:8px 12px;font-size:11.5px;margin-top:8px;}
+        .sig{margin-top:26px;display:flex;justify-content:space-between;font-size:11.5px;}
+        table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px;}
+        th,td{padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:left;}
+        th{background:#f1f5f9;font-size:10.5px;text-transform:uppercase;}
+        .pb{page-break-before:always;}
+        @media print{body{padding:10px;} .noprint{display:none;}}
+      </style></head><body>
+      <div class="noprint" style="margin-bottom:12px;text-align:right;"><button onclick="window.print()" style="background:#1f64c8;color:#fff;border:0;padding:8px 14px;border-radius:6px;font-weight:700;cursor:pointer;">🖨 Print / Save as PDF</button></div>
+
+      <div class="hdr">
+        <h1><span style="color:#60a5fa;">YURA</span><span style="color:#f4b400;">PC</span>® — Cover-1 GeM Submission Pack (v8.4)</h1>
+        <div class="meta">YURATECH GLOBAL PRIVATE LIMITED · CIN: U72100MH2019PTC331014 · GSTIN: 27AABCY1647F1ZC · Udyam: UDYAM-MH-18-0272018</div>
+      </div>
+
+      <h2>Cover Sheet — Bid &amp; Readiness Summary</h2>
+      <div class="grid">
+        <div><strong>Bid No:</strong> ${esc(t.bidNo)}</div>
+        <div><strong>Closing Date:</strong> ${esc(t.closingDate || 'Verify PDF')}</div>
+        <div><strong>Buyer:</strong> ${esc(t.buyer)}</div>
+        <div><strong>Category / SKU:</strong> ${esc(t.category)} (${esc(modelLabel)})</div>
+        <div><strong>Quantity:</strong> ${t.qty != null ? esc(t.qty) : 'Verify PDF'}</div>
+        <div><strong>Disclosed Value:</strong> ${esc(t.valueLabel)}</div>
+        <div><strong>EMD:</strong> ${esc(t.emdLabel)}</div>
+        <div><strong>Qualification Fit:</strong> <strong>${fit.verdict === 'SKIP_CHECK' ? 'CHECK' : esc(fit.verdict)}</strong> (${fit.score}/100) · Checklist ${chkDone}/7</div>
+      </div>
+      <div class="box">
+        <strong>Summary Assessment:</strong> ${esc(fit.summaryLine)}
+        ${fit.fixPoints.length ? `<br/><br/><strong>Fix Before Final Upload:</strong><ul>${fit.fixPoints.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      </div>
+
+      <div class="pb"></div>
+      <h2>Annexure A — PPP-MII Class-I Local Content Self-Declaration</h2>
+      <div class="box">
+        <p><strong>Date:</strong> ${esc(todayISO())}<br/><strong>To:</strong> ${esc(t.buyer)}<br/><strong>Subject:</strong> Self-Declaration under Public Procurement (Preference to Make in India) Order, 2017 (as amended) for GeM Bid No. <strong>${esc(t.bidNo)}</strong></p>
+        <p>We, <strong>YURATECH GLOBAL PRIVATE LIMITED</strong> (Brand: <strong>YURAPC®</strong>, CIN: <strong>U72100MH2019PTC331014</strong>, GSTIN: <strong>27AABCY1647F1ZC</strong>, Udyam: <strong>UDYAM-MH-18-0272018</strong>), hereby declare that the offered product <strong>${esc(modelLabel)}</strong> meets the local content threshold specified in the above bid, and that our local content percentage is <strong>[____% — VERIFY &amp; FILL EXACT %]</strong>.</p>
+        <p>Location of local value addition / assembly: <strong>[FILL VERIFIED MANUFACTURING/ASSEMBLY ADDRESS]</strong>.</p>
+        <p>False declaration will be in breach of the Code of Integrity under Rule 175(1)(i)(h) of GFR 2017 and may result in debarment.</p>
+        <div class="warn">⚠ ${esc(miiWarn)}</div>
+        <div class="sig"><div>For <strong>YURATECH GLOBAL PRIVATE LIMITED</strong><br/><br/>Authorized Signatory &amp; Stamp</div><div>Date: ${esc(todayISO())}<br/>Place: Mumbai, Maharashtra</div></div>
+      </div>
+
+      <h2>Annexure B — GFR 144(xi) Land-Border Sharing Compliance Declaration</h2>
+      <div class="box">
+        <p><strong>To:</strong> ${esc(t.buyer)} &nbsp;|&nbsp; <strong>Bid No:</strong> ${esc(t.bidNo)}</p>
+        <p>I have read the clause regarding restrictions on procurement from a bidder of a country which shares a land border with India (Rule 144(xi) of GFR 2017, DoE OM F.No.6/18/2019-PPD). I certify that <strong>YURATECH GLOBAL PRIVATE LIMITED</strong> is <strong>not</strong> from such a country and is eligible to be considered for this bid.</p>
+        <div class="sig"><div>For <strong>YURATECH GLOBAL PRIVATE LIMITED</strong><br/><br/>Authorized Signatory &amp; Stamp</div><div>Date: ${esc(todayISO())}</div></div>
+      </div>
+
+      <h2>Annexure C — Non-Blacklisting / Non-Debarment Undertaking</h2>
+      <div class="box">
+        <p><strong>To:</strong> ${esc(t.buyer)} &nbsp;|&nbsp; <strong>Bid No:</strong> ${esc(t.bidNo)}</p>
+        <p>We hereby confirm that <strong>YURATECH GLOBAL PRIVATE LIMITED</strong> (CIN: <strong>U72100MH2019PTC331014</strong>) has not been blacklisted, debarred, or banned by any Central/State Government Department, PSU, or Autonomous Body as of <strong>${esc(todayISO())}</strong>, and no criminal/insolvency proceeding is pending that disqualifies us from bidding.</p>
+        <div class="sig"><div>For <strong>YURATECH GLOBAL PRIVATE LIMITED</strong><br/><br/>Authorized Signatory &amp; Stamp</div><div>Date: ${esc(todayISO())}</div></div>
+      </div>
+
+      <div class="pb"></div>
+      <h2>Annexure D — Cover-1 Doc Vault Attachment Checklist</h2>
+      <p style="font-size:11.5px;color:#475569;">Attach these verified scans from your TenderOS <strong>Doc Vault</strong> (<code>web/vault/</code>) plus the private documents below before hitting Submit on GeM.</p>
+      <table>
+        <thead><tr><th style="width:28px;">☑</th><th>Certificate / Standard</th><th>Verified Number &amp; Validity</th><th>Vault Location</th></tr></thead>
+        <tbody>
+          ${verifiedVaultList.map(([name, meta, path]) => `<tr><td>☐</td><td><strong>${esc(name)}</strong></td><td>${esc(meta)}</td><td><code>${esc(path)}</code></td></tr>`).join('')}
+        </tbody>
+      </table>
+      <h2 style="margin-top:18px;">Mandatory Private / Bid-Specific Uploads (Verify Manually)</h2>
+      <ul style="line-height:1.8;">${privateChecklist.map(item => `<li>☐ ${esc(item)}</li>`).join('')}</ul>
+      <p style="font-size:11px;color:#64748b;margin-top:18px;">Generated by YURAPC® TenderOS v8.4 on ${esc(todayISO())} · Support: ${esc(YURAPC_SUPPORT_CONTACT.email)} · ${esc(YURAPC_SUPPORT_CONTACT.phone)}</p>
+      </body></html>`;
+
+      downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8;' }), `Cover1_Pack_${t.bidNo.replace(/[^a-zA-Z0-9_-]/g, '_')}.html`);
+      toast(`Downloaded Cover-1 Pack for ${t.bidNo}`, 'success');
     }
     function printBidSheetHTML(id) {
       const t = allTenders().find(x => x.id === id); if (!t) return;
