@@ -94,6 +94,16 @@ class TenderStore:
                     payload TEXT NOT NULL,
                     updated_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS service_tickets (
+                    id TEXT PRIMARY KEY,
+                    payload TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS warranty_assets (
+                    id TEXT PRIMARY KEY,
+                    payload TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
                 """
             )
 
@@ -365,3 +375,46 @@ class TenderStore:
         with self._connect() as conn:
             cur = conn.execute("DELETE FROM user_products WHERE id = ?", (product_id.strip(),))
             return cur.rowcount > 0
+
+    def upsert_service_ticket(self, ticket_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        now = datetime.now(timezone.utc).isoformat()
+        key = ticket_id.strip()
+        rec = {**payload, "id": key, "updated_at": now}
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO service_tickets (id, payload, updated_at) VALUES (?, ?, ?)",
+                (key, json.dumps(rec), now),
+            )
+        return rec
+
+    def list_service_tickets(self) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT payload FROM service_tickets ORDER BY updated_at DESC").fetchall()
+            return [json.loads(r["payload"]) for r in rows]
+
+    def delete_service_ticket(self, ticket_id: str) -> bool:
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM service_tickets WHERE id = ?", (ticket_id.strip(),))
+            return cur.rowcount > 0
+
+    def upsert_warranty_asset(self, asset_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        now = datetime.now(timezone.utc).isoformat()
+        key = asset_id.strip()
+        rec = {**payload, "id": key, "updated_at": now}
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO warranty_assets (id, payload, updated_at) VALUES (?, ?, ?)",
+                (key, json.dumps(rec), now),
+            )
+        return rec
+
+    def list_warranty_assets(self) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT payload FROM warranty_assets ORDER BY updated_at DESC").fetchall()
+            return [json.loads(r["payload"]) for r in rows]
+
+    def delete_warranty_asset(self, asset_id: str) -> bool:
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM warranty_assets WHERE id = ?", (asset_id.strip(),))
+            return cur.rowcount > 0
+

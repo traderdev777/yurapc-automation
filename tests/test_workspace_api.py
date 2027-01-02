@@ -218,6 +218,80 @@ class TestWorkspaceApi(unittest.TestCase):
         self.assertEqual(st, 200)
         self.assertTrue(d2["deleted"])
 
+    def test_aftersales_crud_validation_and_snapshot(self) -> None:
+        # Validation: missing buyer/summary must return 400
+        st, _ = self._req("PUT", "/api/tickets/tk-bad", {"buyer": ""})
+        self.assertEqual(st, 400)
+
+        st, tk = self._req(
+            "PUT",
+            "/api/tickets/tk-1",
+            {
+                "ticketNo": "SRV-20270102-001",
+                "buyer": "IIT Bombay",
+                "gemcNo": "GEMC-511687712345",
+                "sku": "YD100",
+                "serialNo": "YUR-2027-001",
+                "issueType": "Hardware Fault",
+                "priority": "CRITICAL",
+                "city": "Mumbai",
+                "engineer": "Field Lead",
+                "summary": "PSU replacement request",
+                "status": "OPEN",
+                "createdAt": "2027-01-02",
+            },
+        )
+        self.assertEqual(st, 200)
+        self.assertEqual(tk["record"]["buyer"], "IIT Bombay")
+        self.assertEqual(tk["record"]["priority"], "CRITICAL")
+
+        st, tlist = self._req("GET", "/api/tickets")
+        self.assertEqual(st, 200)
+        self.assertEqual(len(tlist["items"]), 1)
+        self.assertEqual(tlist["items"][0]["id"], "tk-1")
+
+        # Warranty asset validation & CRUD
+        st, _ = self._req("PUT", "/api/warranty-assets/as-bad", {"serialNo": ""})
+        self.assertEqual(st, 400)
+
+        st, ast = self._req(
+            "PUT",
+            "/api/warranty-assets/as-1",
+            {
+                "serialNo": "YUR-2027-001",
+                "sku": "YD100",
+                "buyer": "IIT Bombay",
+                "gemcNo": "GEMC-511687712345",
+                "deliveryDate": "2027-01-02",
+                "warrantyYears": 3,
+                "warrantyEnd": "2030-01-02",
+                "nonReturnHdd": True,
+                "notes": "CRAC signed",
+            },
+        )
+        self.assertEqual(st, 200)
+        self.assertEqual(ast["record"]["serialNo"], "YUR-2027-001")
+        self.assertTrue(ast["record"]["nonReturnHdd"])
+
+        st, alist = self._req("GET", "/api/warranty-assets")
+        self.assertEqual(st, 200)
+        self.assertEqual(len(alist["items"]), 1)
+
+        st, ws = self._req("GET", "/api/workspace")
+        self.assertEqual(st, 200)
+        self.assertEqual(len(ws["service_tickets"]), 1)
+        self.assertEqual(ws["service_tickets"][0]["ticketNo"], "SRV-20270102-001")
+        self.assertEqual(len(ws["warranty_assets"]), 1)
+        self.assertEqual(ws["warranty_assets"][0]["warrantyEnd"], "2030-01-02")
+
+        st, d1 = self._req("DELETE", "/api/tickets/tk-1")
+        self.assertEqual(st, 200)
+        self.assertTrue(d1["deleted"])
+
+        st, d2 = self._req("DELETE", "/api/warranty-assets/as-1")
+        self.assertEqual(st, 200)
+        self.assertTrue(d2["deleted"])
+
 
 if __name__ == "__main__":
     unittest.main()

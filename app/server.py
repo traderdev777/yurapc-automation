@@ -75,6 +75,10 @@ def build_handler(service: TenderOSService):
                 self._send_json(200, service.get_products())
             elif path == "/api/product-overrides":
                 self._send_json(200, service.get_product_overrides())
+            elif path == "/api/tickets":
+                self._send_json(200, service.get_service_tickets())
+            elif path == "/api/warranty-assets":
+                self._send_json(200, service.get_warranty_assets())
             elif path == "/api/profile":
                 self._send_json(200, service.get_profile().to_dict())
             elif path == "/api/certificates/recommendations":
@@ -149,6 +153,12 @@ def build_handler(service: TenderOSService):
                 elif path.startswith("/api/products/"):
                     pid = path.split("/", 3)[3]
                     self._send_json(200, service.upsert_user_product(pid, self._read_json()))
+                elif path.startswith("/api/tickets/"):
+                    tid = path.split("/", 3)[3]
+                    self._send_json(200, service.upsert_service_ticket(tid, self._read_json()))
+                elif path.startswith("/api/warranty-assets/"):
+                    aid = path.split("/", 3)[3]
+                    self._send_json(200, service.upsert_warranty_asset(aid, self._read_json()))
                 else:
                     self._send_json(404, {"error": f"Unknown endpoint: {path}"})
             except (KeyError, ValueError) as exc:
@@ -177,6 +187,12 @@ def build_handler(service: TenderOSService):
             elif path.startswith("/api/products/"):
                 pid = path.split("/", 3)[3]
                 self._send_json(200, service.delete_user_product(pid))
+            elif path.startswith("/api/tickets/"):
+                tid = path.split("/", 3)[3]
+                self._send_json(200, service.delete_service_ticket(tid))
+            elif path.startswith("/api/warranty-assets/"):
+                aid = path.split("/", 3)[3]
+                self._send_json(200, service.delete_warranty_asset(aid))
             else:
                 self._send_json(404, {"error": f"Unknown endpoint: {path}"})
 

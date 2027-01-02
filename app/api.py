@@ -434,6 +434,40 @@ class TenderOSService:
     def delete_user_product(self, product_id: str) -> dict[str, Any]:
         return {"deleted": self.store.delete_user_product(product_id)}
 
+    def get_service_tickets(self) -> dict[str, Any]:
+        return {"items": self.store.list_service_tickets()}
+
+    def upsert_service_ticket(self, ticket_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        key = ticket_id.strip()
+        if not key:
+            raise ValueError("ticket_id is required")
+        buyer = str(payload.get("buyer", "")).strip()
+        summary = str(payload.get("summary", "")).strip()
+        if not buyer or not summary:
+            raise ValueError("buyer and summary are required")
+        clean = {**payload, "id": key, "buyer": buyer, "summary": summary}
+        return {"id": key, "record": self.store.upsert_service_ticket(key, clean)}
+
+    def delete_service_ticket(self, ticket_id: str) -> dict[str, Any]:
+        return {"deleted": self.store.delete_service_ticket(ticket_id)}
+
+    def get_warranty_assets(self) -> dict[str, Any]:
+        return {"items": self.store.list_warranty_assets()}
+
+    def upsert_warranty_asset(self, asset_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        key = asset_id.strip()
+        if not key:
+            raise ValueError("asset_id is required")
+        serial_no = str(payload.get("serialNo", payload.get("serial_no", ""))).strip()
+        buyer = str(payload.get("buyer", "")).strip()
+        if not serial_no or not buyer:
+            raise ValueError("serialNo and buyer are required")
+        clean = {**payload, "id": key, "serialNo": serial_no, "buyer": buyer}
+        return {"id": key, "record": self.store.upsert_warranty_asset(key, clean)}
+
+    def delete_warranty_asset(self, asset_id: str) -> dict[str, Any]:
+        return {"deleted": self.store.delete_warranty_asset(asset_id)}
+
     def get_workspace_snapshot(self) -> dict[str, Any]:
         maf = self.get_maf_locks()
         return {
@@ -446,6 +480,8 @@ class TenderOSService:
             "compliances": self.store.list_compliances(),
             "product_overrides": self.store.list_product_overrides(),
             "user_products": self.store.list_user_products(),
+            "service_tickets": self.store.list_service_tickets(),
+            "warranty_assets": self.store.list_warranty_assets(),
         }
 
 
@@ -612,5 +648,35 @@ def create_fastapi_app(db_path: str | Path = "tenderos.db"):
     @app.get("/api/submissions")
     def submissions() -> list[dict[str, Any]]:
         return svc.store.list_submissions()
+
+    @app.get("/api/tickets")
+    def get_tickets() -> dict[str, Any]:
+        return svc.get_service_tickets()
+
+    @app.put("/api/tickets/{ticket_id}")
+    def upsert_ticket(ticket_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        try:
+            return svc.upsert_service_ticket(ticket_id, payload)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.delete("/api/tickets/{ticket_id}")
+    def delete_ticket(ticket_id: str) -> dict[str, Any]:
+        return svc.delete_service_ticket(ticket_id)
+
+    @app.get("/api/warranty-assets")
+    def get_warranty_assets() -> dict[str, Any]:
+        return svc.get_warranty_assets()
+
+    @app.put("/api/warranty-assets/{asset_id}")
+    def upsert_warranty_asset(asset_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        try:
+            return svc.upsert_warranty_asset(asset_id, payload)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.delete("/api/warranty-assets/{asset_id}")
+    def delete_warranty_asset(asset_id: str) -> dict[str, Any]:
+        return svc.delete_warranty_asset(asset_id)
 
     return app
