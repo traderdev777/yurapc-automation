@@ -709,7 +709,7 @@
       iso14001: { standard: 'ISO 14001:2015 (EMS)', scope: 'Manufacturing & Assembly Facility', owner: 'Quality / EHS Lead', leadDays: 90, dqImpact: 'Required in green-procurement & Ministry/Railways tenders.', portalLabel: 'IAF CertSearch', portalUrl: 'https://www.iafcertsearch.org/', checklist: ['Valid 3-yr certificate + annual surveillance stamp', 'Facility address matches registered/plant address'] },
       iso20000: { standard: 'ISO/IEC 20000-1:2018 (ITSM)', scope: 'On-site Warranty & SLA Service Delivery', owner: 'Service Delivery Head', leadDays: 90, dqImpact: 'Frequently required for 3–5 yr comprehensive on-site warranty & FMS bids.', portalLabel: 'IAF CertSearch', portalUrl: 'https://www.iafcertsearch.org/', checklist: ['Verify current 2018 edition (not legacy 2011)', 'Attach escalation matrix & support portal URL'] },
       iso45001: { standard: 'ISO 45001:2018 (OHSMS)', scope: 'Assembly & Field Installation Ops', owner: 'Quality / EHS Lead', leadDays: 90, dqImpact: 'Marks/eligibility on Defence, Atomic Energy & large PSU tenders.', portalLabel: 'IAF CertSearch', portalUrl: 'https://www.iafcertsearch.org/', checklist: ['Active certificate PDF & IAF check', 'Latest surveillance audit completed'] },
-      iso27001: { standard: 'ISO/IEC 27001:2013 → 2022 (ISMS)', scope: 'Information Security & OEM Operations', owner: 'CISO / Quality Lead', leadDays: 60, dqImpact: 'CRITICAL: Legacy 2013 edition transitioned out — triggers Tech-DQ on banking, Defence & security bids!', portalLabel: 'IAF CertSearch', portalUrl: 'https://www.iafcertsearch.org/', checklist: ['Complete transition audit to 2022 edition', 'Update yurapc.com certifications page', 'Upload new PDF & toggle Upgraded 2022 in Vault'] },
+      iso27001: { standard: 'ISO/IEC 27001:2022 (ISMS · IM-56250/0925)', scope: 'Information Security & OEM Operations (PQC)', owner: 'CISO / Quality Lead', leadDays: 60, dqImpact: 'VERIFIED 2022 EDITION from certificate-current-6.jpg (exp 2028-09-14). Confirm 1st Surv. (was due 2026-09-14) completed.', portalLabel: 'PQC Verify', portalUrl: 'https://pqcert.in/certified-clients/', checklist: ['Confirm 1st Surveillance Audit (2026-09-14) stamp', 'Prepare for 2nd Surveillance (2027-09-14)', 'Attach certificate-current-6.jpg scan in Cover-1'] },
       bis_crs: { standard: 'IS 13252 (Part 1):2010 / IEC 60950-1 (CRS)', scope: 'Desktop, AIO, Workstation, Monitor, Tablet', owner: 'Regulatory / Lab Lead', leadDays: 60, dqImpact: 'INSTANT TECH-DQ if R-number is missing, expired, or does not list exact offered SKU model suffix.', portalLabel: 'BIS CRS Portal', portalUrl: 'https://www.crsbis.in/BIS/', checklist: ['Verify active R-number per product category on crsbis.in', 'Exact model/series suffix matches GeM catalogue', 'Monitor & Tablet R-numbers filed separately'] },
       ce_fcc_ul: { standard: 'CE LVD 2014/35/EU & EMC 2014/30/EU · FCC · UL', scope: 'Electrical Safety & Electromagnetic Emissions', owner: 'Regulatory / Lab Lead', leadDays: 90, dqImpact: 'Listed on yurapc.com; required on high-end workstation, lab & Defence bids.', portalLabel: 'YURAPC Site', portalUrl: 'https://yurapc.com/', checklist: ['Model-wise lab test report PDFs ready', 'Confirm LVD 2014/35/EU & EMC 2014/30/EU citations'] },
       rohs: { standard: 'RoHS Directive 2011/65/EU (Lead/Hg/Cd/Cr6+)', scope: 'All Computing Hardware & Displays', owner: 'Regulatory / Quality', leadDays: 90, dqImpact: 'Mandatory environmental compliance declaration in GeM Q2/V2 computer categories.', portalLabel: 'YURAPC Site', portalUrl: 'https://yurapc.com/', checklist: ['Signed RoHS 2011/65/EU compliance declaration', 'Component supplier declarations archived'] },
@@ -725,7 +725,7 @@
       { id: 'mii', mandate: 'PPP-MII Order 2017 (Class-1 ≥50%)', authority: 'DPIIT / MeitY', yuraStatus: 'WARN', note: 'YD100/YA100/YW100/YM100 state MII; YT100 origin unstated — attach CA cert on Tablet bids.', matchFn: t => (t.minLocalContentPct || 0) >= 50 || (t.requiredCerts || []).includes('mii_class1'), filterChip: 'ALL', filterLabel: 'Review Bids' },
       { id: 'land_border', mandate: 'GFR Rule 144(xi) Land-Border Declaration', authority: 'Dept. of Expenditure (MoF)', yuraStatus: 'OK', note: 'Standard mandatory Cover-1 undertaking for all Indian public procurement bids.', matchFn: () => true, filterChip: 'ALL', filterLabel: 'All Open Bids' },
       { id: 'bis', mandate: 'BIS IS 13252 (Part 1) CRS Registration', authority: 'BIS India / MeitY', yuraStatus: 'OK', note: 'Published on yurapc.com — verify exact R-number covers offered SKU model suffix.', matchFn: t => (t.requiredCerts || []).includes('bis_crs'), filterChip: 'ALL', filterLabel: 'Check Studio' },
-      { id: 'iso27001', mandate: 'ISO/IEC 27001:2022 (Upgrade from 2013)', authority: 'IAF Accredited CB', yuraStatus: 'UPGRADE', note: 'yurapc.com lists legacy 2013 edition — upgrade urgently to avoid security/banking DQ.', matchFn: () => true, filterChip: 'HIGH_DQ', filterLabel: 'High-DQ Bids' },
+      { id: 'iso27001', mandate: 'ISO/IEC 27001:2022 (IM-56250/0925)', authority: 'PQC (Paramount Quality)', yuraStatus: 'VERIFY', note: 'Verified 2022 scan in Doc Vault (exp 2028-09-14). Confirm 1st Surv. (was due 2026-09-14) is completed.', matchFn: () => true, filterChip: 'HIGH_DQ', filterLabel: 'High-DQ Bids' },
       { id: 'epr', mandate: 'CPCB E-Waste EPR (Rules 2022)', authority: 'CPCB / MoEFCC', yuraStatus: 'UPGRADE', note: 'Confirm registration is active under E-Waste Management Rules 2022 (not 2016).', matchFn: () => true, filterChip: 'ALL', filterLabel: 'Verify Vault' },
       { id: 'mse_emd', mandate: 'MSE / Udyam EMD Exemption Eligibility', authority: 'MoMSME / GeM GTC', yuraStatus: 'OK', note: 'Disabled on select bids (e.g. 8436140, 8444216, 8415834) — budget liquid EMD cash.', matchFn: t => !t.msmeEmdExempt, filterChip: 'ALL', filterLabel: 'Non-Exempt' },
       { id: 'zero_emd', mandate: 'Zero-EMD / Exempt Fast-Track Bids', authority: 'GeM Buyer Policy', yuraStatus: 'OK', note: 'No working-capital lockup on EMD; prioritize fast Zero-DQ submission.', matchFn: t => t.emdLakhs === 0 || t.msmeEmdExempt, filterChip: 'ZERO_EMD', filterLabel: 'Filter Zero-EMD' },
@@ -2034,6 +2034,9 @@
             if (!s.qualFitFilter) s.qualFitFilter = 'ALL_ACTIVE';
             if (!s.bidApplyChecks || typeof s.bidApplyChecks !== 'object') s.bidApplyChecks = {};
             if (!s.bidOutcomes || typeof s.bidOutcomes !== 'object') s.bidOutcomes = {};
+            if (!s.certVault || typeof s.certVault !== 'object') s.certVault = {};
+            const _seed = { iso9001:{certNo:'UK-02-VS-04054',expiresOn:'2029-09-08'}, iso14001:{certNo:'UK-02-VS-04084',expiresOn:'2029-09-10'}, iso20000:{certNo:'UK-02-VS-04086',expiresOn:'2029-09-10'}, iso45001:{certNo:'UK-02-VS-04085',expiresOn:'2029-09-10'}, iso27001:{certNo:'IM-56250/0925',expiresOn:'2028-09-14',upgraded2022:true}, ce_fcc_ul:{certNo:'IPAFG0093 / 0136 / 0137',expiresOn:'2029-01-20'}, zed:{certNo:'ZED_18092023_84440'}, dpiit:{certNo:'UDYAM-MH-18-0272018'} };
+            if (!s.vaultScansSeededV1) { Object.keys(_seed).forEach(k => { if (!s.certVault[k] || (!s.certVault[k].certNo && !s.certVault[k].expiresOn)) s.certVault[k] = { ...(s.certVault[k]||{}), ..._seed[k] }; }); s.vaultScansSeededV1 = true; }
             return s;
           }
         }
@@ -2076,7 +2079,8 @@
         oemSearch: '',
         moveTypeFilter: 'ALL',
         watchedOems: ['hp', 'acer', 'voltriq', 'cmpl', 'gray', 'pixaarnext'],
-        certVault: {},
+        vaultScansSeededV1: true,
+        certVault: { iso9001:{certNo:'UK-02-VS-04054',expiresOn:'2029-09-08'}, iso14001:{certNo:'UK-02-VS-04084',expiresOn:'2029-09-10'}, iso20000:{certNo:'UK-02-VS-04086',expiresOn:'2029-09-10'}, iso45001:{certNo:'UK-02-VS-04085',expiresOn:'2029-09-10'}, iso27001:{certNo:'IM-56250/0925',expiresOn:'2028-09-14',upgraded2022:true}, ce_fcc_ul:{certNo:'IPAFG0093 / 0136 / 0137',expiresOn:'2029-01-20'}, zed:{certNo:'ZED_18092023_84440'}, dpiit:{certNo:'UDYAM-MH-18-0272018'} },
         workflows: {},
         userTenders: [],
         userBidders: [],
@@ -3092,7 +3096,7 @@
     }
 
     // =========================================================================
-    // 3. ZERO-DQ 12-POINT PRE-SUBMISSION AUDIT (REAL CHECKS ONLY)
+    // 3. ZERO-DQ 13-POINT PRE-SUBMISSION AUDIT (REAL CHECKS ONLY)
     // =========================================================================
     function computeFingerprint(t, wf) {
       const vaultSig = (t.requiredCerts || []).map(id => `${id}:${(state.certVault[id] || {}).expiresOn || ''}`).join(',');
@@ -3121,8 +3125,8 @@
 
       const iso27 = REAL_CERTS.find(c => c.id === 'iso27001');
       const isoSt = getVaultStatus(iso27);
-      add('iso27001', 'Certificates & Expiry', 'ISO 27001:2013 → 2022 Risk', isoSt.status === 'LEGACY_2013' ? 'WARN' : 'PASS',
-        isoSt.status === 'LEGACY_2013' ? 'yurapc.com shows legacy ISO 27001:2013 — upload 2022 cert if tender mandates ISMS.' : '2022 transition recorded in Vault.', 'Update in Certs & Vault.');
+      add('iso27001', 'Certificates & Expiry', 'ISO/IEC 27001:2022 Status', isoSt.status === 'LEGACY_2013' ? 'WARN' : 'PASS',
+        isoSt.status === 'LEGACY_2013' ? 'Mark upgraded2022 in Vault (verified scan IM-56250/0925 exists in Doc Vault).' : 'ISO 27001:2022 verified (IM-56250/0925, exp 2028-09-14). Confirm 1st Surv. (2026-09-14).', 'Check Doc Vault.');
 
       const epr = REAL_CERTS.find(c => c.id === 'epr_ewaste');
       const eprSet = Boolean((state.certVault.epr_ewaste || {}).expiresOn);
@@ -4316,7 +4320,7 @@
             badge: 'LOST · TECH-DQ',
             cls: 'soft-badge-error',
             reason: `Disqualified before Reverse Auction (${r.l1Winner} won at ${r.l1Quote}). Eligibility/document gap prevented price competition.`,
-            betterment: 'Upgrade ISO 27001:2013 → 2022, attach active CPCB EPR Rules 2022 PDF, and verify exact bid-number MAF suffix before submitting.'
+            betterment: 'Complete CE LVD IPAFG0093 1st Surv. (due 20 Jan 2027), confirm ISO 27001:2022 surv., upload BIS R-numbers & CPCB EPR 2022 PDF, and verify exact bid-number MAF suffix.'
           };
         }
         return {
@@ -4588,7 +4592,7 @@
             </button>
             <button onclick="switchTab('certs')" class="text-left p-3 rounded-xl border border-[var(--border)] surface-subtle hover:border-[var(--primary)] transition-colors space-y-0.5">
               <div class="font-bold text-[var(--warning)]">2. Fix Cert &amp; Cash-EMD Gaps</div>
-              <div class="text-[var(--muted-foreground)] leading-snug">Upgrade ISO 27001:2013 → 2022, verify EPR Rules 2022 PDF &amp; flag NO MSE Relax bids in Certs &amp; Vault →</div>
+              <div class="text-[var(--muted-foreground)] leading-snug">CE LVD IPAFG0093 surv. due 20 Jan 2027! Verify EPR Rules 2022 &amp; BIS PDFs in Doc Vault →</div>
             </button>
             <button onclick="switchTab('pricing')" class="text-left p-3 rounded-xl border border-[var(--border)] surface-subtle hover:border-[var(--primary)] transition-colors space-y-0.5">
               <div class="font-bold text-[var(--primary)]">3. Protect Margin on L1 Wins</div>
@@ -5650,9 +5654,9 @@
                   <span class="font-semibold">ISO 27001 &amp; E-Waste EPR</span>
                   <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${iso27WarnCnt || eprWarnCnt ? 'soft-badge-warning' : 'soft-badge-success'}">${Math.max(iso27WarnCnt, eprWarnCnt)} WARN</span>
                 </div>
-                <div class="text-[11px] text-[var(--muted-foreground)]">ISO 27001 (legacy 2013): <strong>${iso27WarnCnt}</strong> warn · CPCB EPR 2022 unlogged: <strong>${eprWarnCnt}</strong> warn.</div>
+                <div class="text-[11px] text-[var(--muted-foreground)]">ISO 27001:2022: <strong>${iso27WarnCnt ? iso27WarnCnt + ' warn' : 'PASS'}</strong> · CPCB EPR 2022: <strong>${eprWarnCnt}</strong> warn.</div>
                 <div class="flex flex-wrap gap-3 pt-1">
-                  <button onclick="state.complianceSubTab='vault'; switchTab('certs'); openCertDetailDrawer('iso27001');" class="text-[11px] font-semibold text-[var(--link)] hover:underline">Upgrade ISO 27001 →</button>
+                  <button onclick="state.complianceSubTab='vault'; switchTab('certs'); openCertDetailDrawer('iso27001');" class="text-[11px] font-semibold text-[var(--link)] hover:underline">View ISO 27001:2022 →</button>
                   <button onclick="state.complianceSubTab='vault'; switchTab('certs'); openCertDetailDrawer('epr_ewaste');" class="text-[11px] font-semibold text-[var(--link)] hover:underline">Log EPR 2022 →</button>
                 </div>
               </div>
@@ -6675,7 +6679,7 @@
           ['BIS Safety Mark (IS 13252)', `${activeItems.length} / ${activeItems.length} active bids`, 'Published on yurapc.com', 'CHECK', 'Verify exact model suffix on crsbis.in before bidding. Separate R-numbers for Monitors & Tablets.'],
           ['ISO 9001:2015 (Quality)', `${activeItems.length} / ${activeItems.length} active bids`, 'Published on yurapc.com', 'PASS', 'Keep live certificate number, expiry date & latest surveillance stamp logged in Vault.'],
           ['Make in India (≥50% local)', `${activeItems.filter(x => (x.t.minLocalContentPct || 0) >= 50).length} / ${activeItems.length} active bids`, `PC/AIO/WS/Monitor: Yes · YT100 Tablet: Unstated (${tabletMiiCount} bids)`, tabletMiiCount ? 'GAP' : 'PASS', 'Get a CA local-content certificate for YT100 Tablet & update yurapc.com datasheet.'],
-          ['ISO/IEC 27001 (InfoSec)', 'Defence, IIT, PSU & security bids', 'Legacy 2013 edition on yurapc.com', 'RISK', 'Transition 2013 → 2022 edition immediately so security-sensitive bids do not flag a Tech-DQ.'],
+          ['ISO/IEC 27001:2022 (InfoSec)', 'Defence, IIT, PSU & security bids', 'IM-56250/0925 (Exp 2028-09-14)', 'CHECK', 'Already on 2022 edition! Confirm 1st Surv. (was due 2026-09-14) stamp is attached.'],
           ['MSE / Startup Exemption & EMD', `${noMseCount} say NO relaxation · ${zeroEmdCount} are ₹0 EMD`, 'DPIIT & Udyam/MSE verified on GeM', cashEmdBids.length ? 'WARN' : 'PASS', `${cashEmdBids.length} active bids require cash EMD totaling ₹${cashEmdTotal.toLocaleString('en-IN')}. Prioritize zero-EMD bids first.`],
           ['Windows 11 Pro Licensing', `${win11Count} mention Win 11 Pro · ${noOsCount} DOS/No OS`, 'Verify Microsoft GPA template', 'CHECK', 'Keep signed Microsoft GPA proof ready; DOS / Without-OS bids avoid license risk entirely.'],
           ['Bundle Items (Non-YURAPC)', `${bundleCount} multi-item bundle bids`, '5 core product lines on yurapc.com', bundleCount ? 'WARN' : 'PASS', 'Pre-arrange partner OEM MAFs for Printers/MFPs, Online UPS (IS 16242), and Laptops.'],
@@ -6752,7 +6756,7 @@
             </div>
             <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1.5">
               <div class="text-[11px] font-bold uppercase text-[var(--warning)]">2. This Month — Protect Cash &amp; Margin</div>
-              <p class="text-[var(--muted-foreground)]">• Upgrade <strong>ISO/IEC 27001</strong> from legacy 2013 → 2022 edition.</p>
+              <p class="text-[var(--muted-foreground)]">• Complete <strong>CE LVD IPAFG0093</strong> 1st Surveillance Audit (due <strong>20 Jan 2027</strong>!).</p>
               <p class="text-[var(--muted-foreground)]">• Pre-line up partner MAFs for <strong>${bundleCount} bundle bids</strong> (Printer / UPS / Laptop).</p>
               <p class="text-[var(--muted-foreground)]">• Focus on <strong>${zeroEmdCount} zero-EMD</strong> bids before locking ₹${cashEmdTotal.toLocaleString('en-IN')} cash.</p>
             </div>
@@ -6777,7 +6781,7 @@
               ${[
                 ['1. BIS R-Numbers', `${activeItems.length} bids`, 'Match model suffix on crsbis.in & log expiry in Vault.', `state.complianceSubTab='vault'; renderMain(); openCertDetailDrawer('bis_crs');`],
                 ['2. YT100 Tablet MII', `${tabletMiiCount} bids`, 'Attach CA local-content cert & update yurapc.com.', `state.complianceSubTab='vault'; renderMain(); openCertDetailDrawer('mii_class1');`],
-                ['3. ISO 27001 → 2022', 'Security / PSU', 'Upgrade legacy 2013 cert to prevent Tech-DQ.', `state.complianceSubTab='vault'; renderMain(); openCertDetailDrawer('iso27001');`],
+                ['3. CE LVD Surv. Audit', 'Due 20 Jan', 'IPAFG0093 1st Surv. due in 18 days — schedule now.', `state.complianceSubTab='docs'; renderMain();`],
                 ['4. Win 11 Pro GPA', `${win11Count} bids`, 'Keep signed Microsoft GPA proof ready before submit.', `state.complianceSubTab='declarations'; renderMain();`],
                 ['5. Bundle Partner MAFs', `${bundleCount} bids`, 'Lock Printer / UPS / Laptop partner MAFs early.', `state.partnerSubTab='maf_ledger'; switchTab('partners');`]
               ].map(([title, cnt, tip, act]) => `
