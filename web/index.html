@@ -3499,6 +3499,35 @@
         });
       }
 
+      // After-Sales & Service Desk alerts (Critical SLA tickets + AMC renewals ≤90d)
+      (state.serviceTickets || []).filter(tk => !['RESOLVED', 'CLOSED'].includes(tk.status) && tk.priority === 'CRITICAL').forEach(tk => {
+        push({
+          id: `srv-${tk.id}`,
+          category: 'aftersales',
+          severity: 'CRITICAL',
+          title: `SLA Ticket (24h): ${tk.ticketNo} — ${tk.buyer}`,
+          detail: `${tk.sku}${tk.serialNo ? ' · ' + tk.serialNo : ''} · ${tk.summary}`,
+          actionKind: 'aftersales_tickets',
+          actionRef: tk.id,
+          actionLabel: 'Service Desk'
+        });
+      });
+      (state.warrantyAssets || []).forEach(a => {
+        const dl = computeDaysLeft(a.warrantyEnd, 999);
+        if (dl >= 0 && dl <= 90) {
+          push({
+            id: `amc-${a.id}`,
+            category: 'aftersales',
+            severity: dl <= 30 ? 'HIGH' : 'WARN',
+            title: `AMC Renewal (${dl}d left): ${a.serialNo}`,
+            detail: `${a.buyer} · ${a.sku} warranty expires ${a.warrantyEnd}. Pitch AMC renewal now.`,
+            actionKind: 'aftersales_warranty',
+            actionRef: a.id,
+            actionLabel: 'Warranty'
+          });
+        }
+      });
+
       if (prefs.certs !== false) {
         allProducts().forEach(p => {
           const ov = p.overrides || {};
@@ -3601,6 +3630,8 @@
       else if (a.actionKind === 'oem') { state.partnerSubTab = 'oem_risk'; switchTab('partners'); }
       else if (a.actionKind === 'orders') { switchTab('orders'); }
       else if (a.actionKind === 'product') { state.productsSubTab = 'catalog'; switchTab('products'); openProductDrawer(a.actionRef); }
+      else if (a.actionKind === 'aftersales_tickets') { state.afterSalesSubTab = 'tickets'; switchTab('aftersales'); }
+      else if (a.actionKind === 'aftersales_warranty') { state.afterSalesSubTab = 'warranty'; switchTab('aftersales'); }
     }
     function enableBrowserAlerts() {
       if (typeof Notification === 'undefined') {
@@ -9677,6 +9708,7 @@
             <div class="relative z-10 flex flex-wrap gap-2 shrink-0">
               <button onclick="importSubmittedBidsToOrders()" class="px-3 py-2 rounded-xl glass-chip text-white hover:bg-white/15 font-medium">Import Submitted Bids</button>
               <button onclick="exportOrdersCSV()" class="px-3 py-2 rounded-xl glass-chip text-white hover:bg-white/15 font-medium">Export CSV</button>
+              <button onclick="state.afterSalesSubTab='warranty'; switchTab('aftersales');" class="px-3 py-2 rounded-xl border border-white/25 bg-white/10 text-white hover:bg-white/20 font-semibold text-xs">Service Desk (S) →</button>
               <button onclick="openOrderModal()" class="px-4 py-2 rounded-xl bg-[#f4b400] text-[#0e1f32] hover:bg-[#ffca2c] font-bold shadow-lg">+ Log Order / GEMC</button>
             </div>
           </div>
