@@ -9903,6 +9903,7 @@
         ['Internal Datasheet Ref', ov.datasheetFile || 'Not attached'],
         ['Team Notes', ov.notes || '—']
       ];
+      const vaultSheets = (typeof DOC_VAULT_MANIFEST !== 'undefined' ? DOC_VAULT_MANIFEST.datasheets : []).filter(s => String(s.sku || '').toUpperCase().includes(String(p.code || '').toUpperCase()));
       const body = `
         <div class="space-y-4 text-xs">
           <div class="rounded-xl border border-[var(--border)] surface-subtle p-4 flex flex-col sm:flex-row items-center gap-4">
@@ -9924,6 +9925,26 @@
               </div>
             </div>
           </div>
+          ${vaultSheets.length ? `
+            <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--card)] space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-semibold text-[var(--foreground)]">Saved Datasheet PDFs in Doc Vault (${vaultSheets.length})</span>
+                <button onclick="closeDrawer(); state.complianceSubTab='docs'; switchTab('certs');" class="text-[11px] font-semibold text-[var(--link)] hover:underline">All Docs →</button>
+              </div>
+              <div class="space-y-1.5">
+                ${vaultSheets.map(vs => `
+                  <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg border border-[var(--border)] surface-subtle">
+                    <div class="min-w-0">
+                      <div class="font-medium text-[11px]">${esc(vs.title)} <span class="text-[var(--muted-foreground)]">(${esc(vs.sizeLabel)})</span></div>
+                      <div class="text-[10.5px] ${/WARN|typo/i.test(vs.note)?'text-[var(--warning)]':'text-[var(--muted-foreground)]'}">${esc(vs.note)}</div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0 text-[11px]">
+                      <a href="./${esc(vs.file)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-[var(--link)] hover:underline">Open PDF ↗</a>
+                      <a href="./${esc(vs.file)}" download class="font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)]">↓</a>
+                    </div>
+                  </div>`).join('')}
+              </div>
+            </div>` : ''}
 
           ${p.originGapAlert ? `<div class="rounded-xl border border-[var(--error)]/40 bg-[var(--error)]/10 p-3 text-[11px]"><strong>⚠ Origin / MII Alert:</strong> ${esc(p.originGapAlert)}</div>` : ''}
           ${p.datasheetDiscrepancy ? `<div class="rounded-xl border border-[var(--warning)]/40 bg-[var(--warning)]/10 p-3 text-[11px]"><strong>⚠ Datasheet Discrepancy:</strong> ${esc(p.datasheetDiscrepancy)}</div>` : ''}
@@ -10770,6 +10791,7 @@
         { label: '+ Log Post-Bid Order / GEMC', hint: 'Shortcut: O', run: 'closeModal(); openOrderModal();' },
         { label: 'Export Cert Vault CSV', hint: `${REAL_CERTS.length} published yurapc.com certs`, run: 'closeModal(); exportCertsCSV();' },
         { label: 'Compliances: Corporate & Statutory', hint: 'MCA/ROC, GST, DPIIT & Charge ID 100400055', run: "closeModal(); state.complianceSubTab='statutory'; switchTab('certs');" },
+        { label: 'Compliances: Doc Vault (18 Real Scans & PDFs)', hint: '11 official cert scans + 7 datasheet PDFs', run: "closeModal(); state.complianceSubTab='docs'; switchTab('certs');" },
         { label: 'Compliances: Qualification Fit (Go / Fix / Skip)', hint: `Active bids vs YURATECH quality & compliances`, run: "closeModal(); state.complianceSubTab='fit'; switchTab('certs');" },
         { label: 'Export: Qualification Fit CSV', hint: 'Bid-by-bid Go / Fix / Check matrix', run: "closeModal(); exportQualificationFitCSV();" },
         { label: 'Compliances: Tender Regulatory Matrix', hint: `${TENDER_REG_RULES.length} mandates × ${allTenders().length} bids`, run: "closeModal(); state.complianceSubTab='matrix'; switchTab('certs');" },
