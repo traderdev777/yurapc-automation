@@ -1,7 +1,7 @@
 {
   "schema_version": "3.2",
   "mode": "real_data_only",
-  "generated_at": "2027-01-02T11:25:00Z",
+  "generated_at": "2027-01-02T11:42:00Z",
   "sources": [
     "https://tenders.infralens.in/bidder/yuratech-global-pvt-ltd-598c7f3b",
     "https://tenders.infralens.in/gem/brand/yurapc-yuratech-global-private-limited",
@@ -2319,6 +2319,171 @@
       "riskNote": "HIGH DQ RISK (ATC Trap): Bidder must have REGISTERED OFFICE IN KERALA (outside Kerala not preferred), 4-star GeM rating, 3-yr exp & NO MSE/Startup relaxation. Only bid via Kerala SI partner.",
       "dataSource": "live_verified",
       "sourceUrl": "https://tenders.infralens.in/gem/entry-and-mid-level-desktop-computer-8463041",
+      "valueDisclosed": false
+    },
+    {
+      "id": "real-8461298",
+      "bidNo": "GEM/2027/B/8461298",
+      "title": "11 Units: All-in-One Personal Computers (YA100 Fit)",
+      "buyer": "Mahatma Phule Krishi College of Agriculture, Pune — Nashik 423105 (Maharashtra)",
+      "portal": "GeM",
+      "category": "All-in-One PCs",
+      "region": "West",
+      "qty": 11,
+      "valueCr": null,
+      "valueLabel": "Verify PDF",
+      "emdLakhs": 0,
+      "emdLabel": "Not Required (₹0)",
+      "closingDate": "2027-01-16",
+      "daysLeft": 14,
+      "skuId": "sku-ya100",
+      "minTurnoverCr": null,
+      "minLocalContentPct": 0,
+      "minCapacityUnits": 11,
+      "msmeEmdExempt": true,
+      "requiredCerts": [
+        "bis_crs",
+        "iso9001"
+      ],
+      "preferredCerts": [],
+      "l1Low": null,
+      "l1High": null,
+      "strategicBase": 88,
+      "competitionCount": 4,
+      "competitors": [
+        "Acer Resellers",
+        "HP Resellers",
+        "Local MH SIs"
+      ],
+      "pastAwardNote": "Published 1 Jan 2027 · Closes 16 Jan 2027 · Delivery Nashik 423105 within 15 days · Installation included · ePBG: No · Open to new sellers: Yes.",
+      "riskNote": "STRONG HOME-STATE GO CANDIDATE (MH + ₹0 EMD + ₹0 ePBG + Open to new sellers). Confirm ready YA100 stock for 15-day delivery & exact BIS R-number.",
+      "dataSource": "live_verified",
+      "sourceUrl": "https://tenders.infralens.in/gem/all-in-one-personal-computers-8461298",
+      "valueDisclosed": false
+    },
+    {
+      "id": "real-8463130",
+      "bidNo": "GEM/2027/B/8463130",
+      "title": "30 Units: Fixed Computer Workstation (V2) (YW100 Fit)",
+      "buyer": "National Institute of Technology (NIT) Hamirpur (Himachal Pradesh)",
+      "portal": "GeM",
+      "category": "Workstations",
+      "region": "North",
+      "qty": 30,
+      "valueCr": null,
+      "valueLabel": "Verify PDF",
+      "emdLakhs": 2.0,
+      "emdLabel": "₹2,00,000 (Verify MSE)",
+      "closingDate": "2027-01-16",
+      "daysLeft": 14,
+      "skuId": "sku-yw100",
+      "minTurnoverCr": 0.24,
+      "minLocalContentPct": 50,
+      "minCapacityUnits": 30,
+      "msmeEmdExempt": false,
+      "requiredCerts": [
+        "bis_crs",
+        "iso9001"
+      ],
+      "preferredCerts": [
+        "mii_class1"
+      ],
+      "l1Low": null,
+      "l1High": null,
+      "strategicBase": 80,
+      "competitionCount": 5,
+      "competitors": [
+        "Dell Resellers",
+        "HP Resellers",
+        "Lenovo Resellers"
+      ],
+      "pastAwardNote": "Published 1 Jan 2027 · Closes 16 Jan 2027 · 30 Fixed Computer Workstations · 90-day delivery · ePBG 3% (36m) · Turnover ₹24 L · 3-yr exp · Make in India: Yes · BIS req.",
+      "riskNote": "High-value NIT Workstation order (30 units). Verify MSE EMD exemption on ₹2 L EMD, GPU/CPU lead times for YW100, and CA MII Class-I proof.",
+      "dataSource": "live_verified",
+      "sourceUrl": "https://tenders.infralens.in/gem/fixed-computer-workstation-8463130",
+      "valueDisclosed": false
+    },
+    {
+      "id": "real-8461746",
+      "bidNo": "GEM/2027/B/8461746",
+      "title": "Fixed Computer Workstation (V2) (Q2) — ₹34.99 L (YW100 Fit)",
+      "buyer": "Institute of Physics (Khordha, Odisha)",
+      "portal": "GeM",
+      "category": "Workstations",
+      "region": "East",
+      "qty": null,
+      "valueCr": 0.3499,
+      "valueLabel": "₹34.99 L",
+      "emdLakhs": 0.45,
+      "emdLabel": "₹44,997 (MSE/Startup Exempt)",
+      "closingDate": "2027-01-11",
+      "daysLeft": 9,
+      "skuId": "sku-yw100",
+      "minTurnoverCr": null,
+      "minLocalContentPct": 50,
+      "minCapacityUnits": null,
+      "msmeEmdExempt": true,
+      "requiredCerts": [
+        "bis_crs",
+        "iso9001"
+      ],
+      "preferredCerts": [
+        "mii_class1"
+      ],
+      "l1Low": null,
+      "l1High": null,
+      "strategicBase": 81,
+      "competitionCount": 4,
+      "competitors": [
+        "Dell Resellers",
+        "HP Resellers",
+        "Local Odisha SIs"
+      ],
+      "pastAwardNote": "Published 1 Jan 2027 · Closes 11 Jan 2027 · Opens 12 Jan 2027 · Estimated Value ₹34.99 L · EMD ₹44,997 with exemption available.",
+      "riskNote": "Verify exact quantity, GPU/CPU specs, and delivery timeline in official GeM PDF before bidding.",
+      "dataSource": "live_verified",
+      "sourceUrl": "https://www.tenderdetail.com/Indian-Tenders/TenderNotice/59413247/50bc987883d4af52b94ac47f431cc4ee",
+      "valueDisclosed": true
+    },
+    {
+      "id": "real-8461496",
+      "bidNo": "GEM/2027/B/8461496",
+      "title": "30 Sets: Augmentation of Existing Desktop Computer (PAC)",
+      "buyer": "Indian Institute of Technology (IIT) Kanpur (Uttar Pradesh)",
+      "portal": "GeM",
+      "category": "Desktops",
+      "region": "North",
+      "qty": 30,
+      "valueCr": null,
+      "valueLabel": "Verify PDF",
+      "emdLakhs": 0.7,
+      "emdLabel": "₹70,000 (MSE/Startup Exempt)",
+      "closingDate": "2027-01-22",
+      "daysLeft": 20,
+      "skuId": "sku-yd100",
+      "minTurnoverCr": 0.17,
+      "minLocalContentPct": 50,
+      "minCapacityUnits": 30,
+      "msmeEmdExempt": true,
+      "requiredCerts": [
+        "bis_crs",
+        "iso9001"
+      ],
+      "preferredCerts": [
+        "mii_class1"
+      ],
+      "l1Low": null,
+      "l1High": null,
+      "strategicBase": 66,
+      "competitionCount": 4,
+      "competitors": [
+        "OEM Authorized PAC Bidders",
+        "Local UP SIs"
+      ],
+      "pastAwardNote": "Published 1 Jan 2027 · Closes 22 Jan 2027 · Opens 23 Jan 2027 · 30 sets · ePBG 3% (39m) · Turnover ₹17 L · 3-yr exp · MSE & Startup exemption available · Make in India: Yes.",
+      "riskNote": "CHECK PAC CLAUSE (HIGH DQ RISK IF BRAND-LOCKED): 'PAC' = Proprietary Article Certificate for augmenting existing desktops. Confirm in PDF whether YURATECH components/systems are permitted.",
+      "dataSource": "live_verified",
+      "sourceUrl": "https://tenders.infralens.in/gem/augmentation-of-existing-desktop-computer-8461496",
       "valueDisclosed": false
     }
   ],
