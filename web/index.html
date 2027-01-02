@@ -2034,6 +2034,12 @@
             if (!s.qualFitFilter) s.qualFitFilter = 'ALL_ACTIVE';
             if (!s.bidApplyChecks || typeof s.bidApplyChecks !== 'object') s.bidApplyChecks = {};
             if (!s.bidOutcomes || typeof s.bidOutcomes !== 'object') s.bidOutcomes = {};
+            if (!s.afterSalesSubTab) s.afterSalesSubTab = 'tickets';
+            if (!Array.isArray(s.serviceTickets)) s.serviceTickets = [];
+            if (!Array.isArray(s.warrantyAssets)) s.warrantyAssets = [];
+            if (!s.ticketFilter) s.ticketFilter = 'ALL';
+            if (typeof s.ticketSearch !== 'string') s.ticketSearch = '';
+            if (typeof s.assetSearch !== 'string') s.assetSearch = '';
             if (!s.certVault || typeof s.certVault !== 'object') s.certVault = {};
             const _seed = { iso9001:{certNo:'UK-02-VS-04054',expiresOn:'2029-09-08'}, iso14001:{certNo:'UK-02-VS-04084',expiresOn:'2029-09-10'}, iso20000:{certNo:'UK-02-VS-04086',expiresOn:'2029-09-10'}, iso45001:{certNo:'UK-02-VS-04085',expiresOn:'2029-09-10'}, iso27001:{certNo:'IM-56250/0925',expiresOn:'2028-09-14',upgraded2022:true}, ce_fcc_ul:{certNo:'IPAFG0093 / 0136 / 0137',expiresOn:'2029-01-20'}, zed:{certNo:'ZED_18092023_84440'}, dpiit:{certNo:'UDYAM-MH-18-0272018'} };
             if (!s.vaultScansSeededV1) { Object.keys(_seed).forEach(k => { if (!s.certVault[k] || (!s.certVault[k].certNo && !s.certVault[k].expiresOn)) s.certVault[k] = { ...(s.certVault[k]||{}), ..._seed[k] }; }); s.vaultScansSeededV1 = true; }
@@ -2132,6 +2138,12 @@
         qualFitFilter: 'ALL_ACTIVE',
         bidApplyChecks: {},
         bidOutcomes: {},
+        afterSalesSubTab: 'tickets',
+        serviceTickets: [],
+        warrantyAssets: [],
+        ticketFilter: 'ALL',
+        ticketSearch: '',
+        assetSearch: '',
         theme: 'light',
         sidebarCollapsed: false,
         feedSyncedAt: '2027-01-02T04:40:00Z'
@@ -3251,10 +3263,11 @@
       { id: 'rivals', label: 'Rivals & OEMs', short: 'Rival', title: 'Rivals, Global Brands & Local OEMs', sub: `${OEM_PROFILES.filter(o=>o.type==='Global Brand').length} global brands, ${OEM_PROFILES.filter(o=>o.type==='Indian Local OEM').length} Indian OEMs, ${REAL_BIDDERS.length} participating bidders, ${REAL_GEM_RESULTS.length} GeM results & ${REAL_RIVAL_MOVES.length} tracked moves` },
       { id: 'partners', label: 'SI & OEM Partners', short: 'Part', title: 'SI & OEM Partners Ecosystem', sub: 'Channel System Integrators, MAF Conflict Ledger, Technology/Component OEM Partners, BIS & MII risk' },
       { id: 'orders', label: 'Orders & Cash', short: 'Cash', title: 'Post-Bid Orders, CRAC & Receivables', sub: 'Track Submitted → GeM Contract (GEMC) → Dispatch → CRAC → Payment → ePBG Release & LD penalties' },
-      { id: 'products', label: 'Products', short: 'SKUs', title: 'YURAPC Product Catalog & Specs', sub: '5 official yurapc.com series (YD100, YA100, YW100, YM100, YT100), live GeM spec-gap matching & compliance links' }
+      { id: 'products', label: 'Products', short: 'SKUs', title: 'YURAPC Product Catalog & Specs', sub: '5 official yurapc.com series (YD100, YA100, YW100, YM100, YT100), live GeM spec-gap matching & compliance links' },
+      { id: 'aftersales', label: 'After-Sales', short: 'Desk', title: 'After-Sales & Service Desk', sub: 'SLA tickets, serial warranty lookup, escalation matrix & field engineer toolkit for GeM deployments' }
     ];
     function navShortcutKey(n, idx) {
-      return n.id === 'orders' ? 'O' : n.id === 'products' ? 'P' : idx === 9 ? '0' : String(idx + 1);
+      return n.id === 'orders' ? 'O' : n.id === 'products' ? 'P' : n.id === 'aftersales' ? 'S' : idx === 9 ? '0' : String(idx + 1);
     }
 
     function switchTab(id) { state.tab = id; saveState(); renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
@@ -3734,7 +3747,7 @@
         const st = rec.status || item.defaultStatus;
         return st === 'VERIFY' || st === 'OVERDUE';
       }).length + REAL_CERTS.filter(c => ['LEGACY_2013', 'EXPIRED', 'EXPIRING_SOON'].includes(getVaultStatus(c).status)).length;
-      const shortIcons = { overview: '⌘', warroom: '▦', bids: '◎', priority: '▲', pricing: '₹', deadlines: '◷', studio: '✓', certs: '⛨', rivals: '⚔', partners: '◈', orders: '▤', products: '▣' };
+      const shortIcons = { overview: '⌘', warroom: '▦', bids: '◎', priority: '▲', pricing: '₹', deadlines: '◷', studio: '✓', certs: '⛨', rivals: '⚔', partners: '◈', orders: '▤', products: '▣', aftersales: '⚙' };
       document.getElementById('desktop-nav').innerHTML = NAV.map((n, idx) => {
         const badge = n.id === 'bids' ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-success tabular">${allTenders().length}</span>`
           : n.id === 'warroom' ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-primary tabular">${allTenders().length}</span>`
@@ -3742,7 +3755,8 @@
           : n.id === 'certs' && compAlertCnt > 0 ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-warning tabular">${compAlertCnt}</span>`
           : n.id === 'rivals' ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-error tabular">${allBidders().length}</span>`
           : n.id === 'partners' ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-primary tabular">${allPartners().length + allOemPartners().length}</span>`
-          : n.id === 'products' ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-primary tabular">${allProducts().length}</span>` : '';
+          : n.id === 'products' ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-primary tabular">${allProducts().length}</span>`
+          : n.id === 'aftersales' && (state.serviceTickets || []).filter(t => !['RESOLVED','CLOSED'].includes(t.status)).length > 0 ? `<span class="sb-badge ml-auto px-1.5 py-0.5 rounded text-xs soft-badge-warning tabular">${(state.serviceTickets || []).filter(t => !['RESOLVED','CLOSED'].includes(t.status)).length}</span>` : '';
         return `<button onclick="switchTab('${n.id}')" title="${esc(n.label)} (${navShortcutKey(n, idx)})" class="w-full px-3 py-2 rounded-lg text-xs flex items-center gap-2.5 transition-colors ${state.tab === n.id ? 'nav-active' : 'text-[var(--muted-foreground)] hover:bg-[var(--content)] hover:text-[var(--foreground)]'}"><span class="w-4 text-center text-[13px] leading-none shrink-0 opacity-85" aria-hidden="true">${shortIcons[n.id] || '•'}</span><span class="sb-hide truncate">${n.label}</span>${badge}</button>`;
       }).join('');
       document.getElementById('mobile-nav').innerHTML = NAV.map(n => `
@@ -10787,6 +10801,10 @@
         { label: 'Products: Open Catalog & Specs', hint: `Shortcut: P · ${allProducts().length} SKUs`, run: "closeModal(); state.productsSubTab='catalog'; switchTab('products');" },
         { label: 'Products: Side-by-Side Spec Matrix', hint: 'Compare YD100–YT100', run: "closeModal(); state.productsSubTab='compare'; switchTab('products');" },
         { label: 'Products: Live Tender Spec-Gap Audit', hint: `${allTenders().length} bids checked`, run: "closeModal(); state.productsSubTab='bid_fit'; switchTab('products');" },
+        { label: 'After-Sales: Tickets & SLA Desk', hint: 'Shortcut: S · Zero-fake live log', run: "closeModal(); state.afterSalesSubTab='tickets'; switchTab('aftersales');" },
+        { label: 'After-Sales: Warranty & Serial Lookup', hint: 'Check expiry & AMC upsell', run: "closeModal(); state.afterSalesSubTab='warranty'; switchTab('aftersales');" },
+        { label: 'After-Sales: Escalation Matrix & Toolkit', hint: 'Copy Cover-1 support matrix', run: "closeModal(); state.afterSalesSubTab='toolkit'; switchTab('aftersales');" },
+        { label: '+ Log Service Ticket', hint: 'After-Sales SLA tracker', run: 'closeModal(); openServiceTicketModal();' },
         { label: '+ Add Custom Product / Variant', hint: 'Team SKU configuration', run: 'closeModal(); openAddProductModal();' },
         { label: 'Export Products Catalog CSV', hint: `${allProducts().length} series & variants`, run: 'closeModal(); exportProductsCSV();' },
         { label: 'Export Products Dossier HTML', hint: 'Printable spec & gap brief', run: 'closeModal(); exportProductsHTML();' },
@@ -10893,6 +10911,7 @@
       if (e.key.toLowerCase() === 'a') { openAlertsDrawer(); return; }
       if (e.key.toLowerCase() === 'o') { switchTab('orders'); return; }
       if (e.key.toLowerCase() === 'p') { switchTab('products'); return; }
+      if (e.key.toLowerCase() === 's') { switchTab('aftersales'); return; }
       if (e.key === '0' && NAV[9]) { switchTab(NAV[9].id); return; }
       const n = parseInt(e.key, 10);
       if (n >= 1 && n <= 9 && NAV[n - 1]) { switchTab(NAV[n - 1].id); }
@@ -10992,6 +11011,339 @@
       }
     }
 
+
+    // =========================================================================
+    // AFTER-SALES & SERVICE DESK (SLA Tickets, Warranty Assets & Toolkit)
+    // =========================================================================
+    const TICKET_STATUSES = ['OPEN', 'IN_PROGRESS', 'WAITING_PART', 'RESOLVED', 'CLOSED'];
+    const TICKET_TYPES = ['Hardware Fault', 'DOA Replacement', 'OS / Driver Issue', 'Installation / CRAC', 'Non-Return HDD', 'AMC PM Visit'];
+
+    function openServiceTicketModal(prefill = {}) {
+      const p = prefill || {};
+      const skuOpts = ['YD100', 'YA100', 'YW100', 'YM100', 'YT100', 'Other'];
+      openModal('Log After-Sales Service Ticket', `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <label class="space-y-1"><span class="font-medium">Buyer / Department *</span><input id="tk-buyer" value="${esc(p.buyer || '')}" placeholder="e.g. IIT Bombay, Powai" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]"/></label>
+          <label class="space-y-1"><span class="font-medium">GEMC / Bid No.</span><input id="tk-gemc" value="${esc(p.gemcNo || '')}" placeholder="e.g. GEMC-5116..." class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono"/></label>
+          <label class="space-y-1"><span class="font-medium">SKU / Series</span><select id="tk-sku" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">${skuOpts.map(s => `<option value="${s}" ${(p.sku||'YD100')===s?'selected':''}>${s}</option>`).join('')}</select></label>
+          <label class="space-y-1"><span class="font-medium">Serial Number</span><input id="tk-serial" value="${esc(p.serialNo || '')}" placeholder="e.g. YUR-2027-001" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono"/></label>
+          <label class="space-y-1"><span class="font-medium">Issue Type</span><select id="tk-type" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">${TICKET_TYPES.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}</select></label>
+          <label class="space-y-1"><span class="font-medium">Priority / SLA</span><select id="tk-prio" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]"><option value="CRITICAL">CRITICAL (24h SLA)</option><option value="HIGH">HIGH (48h SLA)</option><option value="NORMAL" selected>NORMAL (72h SLA)</option></select></label>
+          <label class="space-y-1"><span class="font-medium">City / State</span><input id="tk-city" value="${esc(p.city || '')}" placeholder="e.g. Mumbai, MH" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]"/></label>
+          <label class="space-y-1"><span class="font-medium">Assigned Engineer</span><input id="tk-eng" placeholder="Name / Phone" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]"/></label>
+          <label class="space-y-1 sm:col-span-2"><span class="font-medium">Fault Summary *</span><textarea id="tk-desc" rows="2" placeholder="Describe the issue reported by consignee…" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]"></textarea></label>
+        </div>
+      `, `<button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs">Cancel</button><button onclick="saveServiceTicket()" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Create Ticket</button>`);
+    }
+
+    function saveServiceTicket() {
+      const buyer = (document.getElementById('tk-buyer')?.value || '').trim();
+      const desc = (document.getElementById('tk-desc')?.value || '').trim();
+      if (!buyer || !desc) { toast('Buyer and fault summary are required', 'error'); return; }
+      if (!Array.isArray(state.serviceTickets)) state.serviceTickets = [];
+      const seq = String(state.serviceTickets.length + 1).padStart(3, '0');
+      const tk = {
+        id: `tk-${Date.now()}`,
+        ticketNo: `SRV-${todayISO().replace(/-/g, '')}-${seq}`,
+        buyer,
+        gemcNo: (document.getElementById('tk-gemc')?.value || '').trim(),
+        sku: document.getElementById('tk-sku')?.value || 'YD100',
+        serialNo: (document.getElementById('tk-serial')?.value || '').trim(),
+        issueType: document.getElementById('tk-type')?.value || 'Hardware Fault',
+        priority: document.getElementById('tk-prio')?.value || 'NORMAL',
+        city: (document.getElementById('tk-city')?.value || '').trim(),
+        engineer: (document.getElementById('tk-eng')?.value || '').trim(),
+        summary: desc,
+        status: 'OPEN',
+        createdAt: todayISO()
+      };
+      state.serviceTickets.unshift(tk);
+      saveState();
+      closeModal();
+      state.afterSalesSubTab = 'tickets';
+      renderAll();
+      toast(`Logged ${tk.ticketNo} for ${buyer}`, 'success');
+    }
+
+    function advanceTicketStatus(id) {
+      const tk = (state.serviceTickets || []).find(x => x.id === id);
+      if (!tk) return;
+      const idx = TICKET_STATUSES.indexOf(tk.status);
+      tk.status = TICKET_STATUSES[(idx + 1) % TICKET_STATUSES.length];
+      tk.updatedAt = todayISO();
+      saveState();
+      renderAll();
+      toast(`${tk.ticketNo} → ${tk.status.replace('_', ' ')}`, 'info');
+    }
+
+    function deleteServiceTicket(id) {
+      state.serviceTickets = (state.serviceTickets || []).filter(x => x.id !== id);
+      saveState();
+      renderAll();
+      toast('Ticket removed', 'info');
+    }
+
+    function openAssetModal() {
+      const skuOpts = ['YD100', 'YA100', 'YW100', 'YM100', 'YT100', 'Other'];
+      openModal('Register Deployed Warranty Asset', `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <label class="space-y-1"><span class="font-medium">Serial Number *</span><input id="as-serial" placeholder="e.g. YUR-2027-001" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono"/></label>
+          <label class="space-y-1"><span class="font-medium">SKU / Series</span><select id="as-sku" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">${skuOpts.map(s => `<option value="${s}">${s}</option>`).join('')}</select></label>
+          <label class="space-y-1"><span class="font-medium">Buyer / Consignee *</span><input id="as-buyer" placeholder="Department / Site" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]"/></label>
+          <label class="space-y-1"><span class="font-medium">GEMC / Contract No.</span><input id="as-gemc" placeholder="e.g. GEMC-5116..." class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono"/></label>
+          <label class="space-y-1"><span class="font-medium">Delivery Date *</span><input id="as-date" type="date" value="${todayISO()}" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]"/></label>
+          <label class="space-y-1"><span class="font-medium">Warranty Years</span><select id="as-yrs" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]"><option value="1">1 Year</option><option value="3" selected>3 Years</option><option value="5">5 Years</option></select></label>
+          <label class="flex items-center gap-2 sm:col-span-2 cursor-pointer"><input id="as-hdd" type="checkbox" class="accent-[var(--primary)]"/><span>Non-Return of Faulty HDD Policy applies (Defence / IIT / Security)</span></label>
+          <label class="space-y-1 sm:col-span-2"><span class="font-medium">Location / Notes</span><input id="as-notes" placeholder="Site address, contact person, CRAC date" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]"/></label>
+        </div>
+      `, `<button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs">Cancel</button><button onclick="saveAsset()" class="yura-btn-primary px-4 py-1.5 text-xs font-semibold">Save Asset</button>`);
+    }
+
+    function saveAsset() {
+      const serialNo = (document.getElementById('as-serial')?.value || '').trim();
+      const buyer = (document.getElementById('as-buyer')?.value || '').trim();
+      const deliveryDate = (document.getElementById('as-date')?.value || todayISO()).trim();
+      const years = Number(document.getElementById('as-yrs')?.value || 3);
+      if (!serialNo || !buyer) { toast('Serial number and buyer are required', 'error'); return; }
+      const dt = new Date(deliveryDate + 'T00:00:00Z');
+      dt.setUTCFullYear(dt.getUTCFullYear() + years);
+      const warrantyEnd = dt.toISOString().slice(0, 10);
+      if (!Array.isArray(state.warrantyAssets)) state.warrantyAssets = [];
+      state.warrantyAssets.unshift({
+        id: `as-${Date.now()}`,
+        serialNo,
+        sku: document.getElementById('as-sku')?.value || 'YD100',
+        buyer,
+        gemcNo: (document.getElementById('as-gemc')?.value || '').trim(),
+        deliveryDate,
+        warrantyYears: years,
+        warrantyEnd,
+        nonReturnHdd: Boolean(document.getElementById('as-hdd')?.checked),
+        notes: (document.getElementById('as-notes')?.value || '').trim()
+      });
+      saveState();
+      closeModal();
+      state.afterSalesSubTab = 'warranty';
+      renderAll();
+      toast(`Registered ${serialNo} (valid to ${warrantyEnd})`, 'success');
+    }
+
+    function deleteAsset(id) {
+      state.warrantyAssets = (state.warrantyAssets || []).filter(x => x.id !== id);
+      saveState();
+      renderAll();
+      toast('Asset removed', 'info');
+    }
+
+    function exportTicketsCSV() {
+      const rows = (state.serviceTickets || []);
+      const header = ['Ticket No', 'Status', 'Priority', 'Created', 'Buyer', 'GEMC No', 'SKU', 'Serial No', 'Issue Type', 'City', 'Engineer', 'Summary'];
+      const lines = [header.map(safeCsvCell).join(',')];
+      rows.forEach(t => lines.push([t.ticketNo, t.status, t.priority, t.createdAt, t.buyer, t.gemcNo, t.sku, t.serialNo, t.issueType, t.city, t.engineer, t.summary].map(safeCsvCell).join(',')));
+      downloadBlob(new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' }), `YURAPC_Service_Tickets_${todayISO()}.csv`);
+      toast(`Exported ${rows.length} ticket(s)`, 'success');
+    }
+
+    function exportAssetsCSV() {
+      const rows = (state.warrantyAssets || []);
+      const header = ['Serial No', 'SKU', 'Buyer', 'GEMC No', 'Delivery Date', 'Warranty Years', 'Warranty End', 'Non-Return HDD', 'Notes'];
+      const lines = [header.map(safeCsvCell).join(',')];
+      rows.forEach(a => lines.push([a.serialNo, a.sku, a.buyer, a.gemcNo, a.deliveryDate, a.warrantyYears, a.warrantyEnd, a.nonReturnHdd ? 'YES' : 'NO', a.notes].map(safeCsvCell).join(',')));
+      downloadBlob(new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' }), `YURAPC_Warranty_Assets_${todayISO()}.csv`);
+      toast(`Exported ${rows.length} asset(s)`, 'success');
+    }
+
+    function getEscalationMatrixText() {
+      return `SERVICE SUPPORT & ESCALATION MATRIX — YURATECH GLOBAL PRIVATE LIMITED (YURAPC®)
+CIN: U72100MH2019PTC331014 | GSTIN: 27AABCY1647F1ZC | Udyam: UDYAM-MH-18-0272018
+Head Office & Service Hub: 1st Floor, Office No. 128, Mastermind 1, Royal Palms, Aarey Milk Colony, Goregaon East, Mumbai – 400065, Maharashtra
+
+Level 1 — Helpdesk & Ticket Registration (0–4 business hrs)
+Email: support@yuratechglobal.com | Phone: +91 99678 55011
+Portal: https://yurapc.com/support
+
+Level 2 — Regional Field Engineer & Spares Dispatch (4–24 business hrs)
+Escalation: Service Coordinator (Quote Ticket SRV ID & GEMC Contract No.)
+Phone: +91 99678 55011 | Email: support@yuratechglobal.com
+
+Level 3 — Head of Operations & OEM Escalation (>24–48 hrs)
+YURATECH GLOBAL PRIVATE LIMITED — Mumbai HQ
+Email: support@yuratechglobal.com | SLA Target: Resolution within 48–72 hrs onsite (per GeM ATC)`;
+    }
+
+    function copyServiceText(kind) {
+      const text = kind === 'escalation'
+        ? getEscalationMatrixText()
+        : kind === 'hdd'
+          ? `NON-RETURN OF FAULTY HARD DISK CONFIRMATION\n\nWe, YURATECH GLOBAL PRIVATE LIMITED (YURAPC®), confirm that for security-sensitive orders where the GeM ATC specifies Non-Return of Hard Disk, faulty HDD/SSD drives replaced under warranty shall NOT be demanded back from the consignee organization.`
+          : `5-YEAR SPARE PARTS & END-OF-LIFE (EOL) SUPPORT CONFIRMATION\n\nWe, YURATECH GLOBAL PRIVATE LIMITED (YURAPC®), confirm that the offered YURAPC® hardware is current-generation (non-obsolete) and that compatible spare parts and technical support shall be maintained for at least 5 years from the date of supply.`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => toast('Copied to clipboard', 'success')).catch(() => toast('Copy failed', 'error'));
+      } else {
+        toast('Ready to copy', 'info');
+      }
+    }
+
+    function renderAfterSales() {
+      const sub = state.afterSalesSubTab || 'tickets';
+      const tickets = state.serviceTickets || [];
+      const assets = state.warrantyAssets || [];
+      const openTks = tickets.filter(t => !['RESOLVED', 'CLOSED'].includes(t.status));
+      const critTks = openTks.filter(t => t.priority === 'CRITICAL');
+      const resolvedTks = tickets.filter(t => ['RESOLVED', 'CLOSED'].includes(t.status));
+      const expSoonAssets = assets.filter(a => {
+        const d = computeDaysLeft(a.warrantyEnd, 999);
+        return d >= 0 && d <= 90;
+      });
+      const subBtn = (id, lbl) => `<button onclick="state.afterSalesSubTab='${id}'; saveState(); renderMain();" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${sub===id?'yura-btn-primary':'border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--primary)]'}">${esc(lbl)}</button>`;
+      const stCls = s => s === 'RESOLVED' || s === 'CLOSED' ? 'soft-badge-success' : s === 'WAITING_PART' ? 'soft-badge-warning' : s === 'IN_PROGRESS' ? 'soft-badge-primary' : 'soft-badge-error';
+      const prCls = p => p === 'CRITICAL' ? 'soft-badge-error' : p === 'HIGH' ? 'soft-badge-warning' : 'soft-badge-muted';
+
+      let bodyHtml = '';
+      if (sub === 'tickets') {
+        const tf = state.ticketFilter || 'ALL';
+        const q = (state.ticketSearch || '').trim().toLowerCase();
+        const shown = tickets.filter(t => {
+          if (tf !== 'ALL' && t.status !== tf) return false;
+          if (q && !`${t.ticketNo} ${t.buyer} ${t.gemcNo} ${t.serialNo} ${t.sku} ${t.summary} ${t.city}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        bodyHtml = `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${['ALL', ...TICKET_STATUSES].map(k => `<button onclick="state.ticketFilter='${k}'; saveState(); renderMain();" class="px-2.5 py-1 rounded-lg font-medium ${tf===k?'yura-btn-primary':'border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]'}">${k==='ALL'?`All (${tickets.length})`:k.replace('_',' ')}</button>`).join('')}
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input value="${esc(state.ticketSearch || '')}" oninput="state.ticketSearch=this.value; saveState(); renderMain();" placeholder="Search serial, buyer, GEMC…" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] w-48"/>
+              <button onclick="exportTicketsCSV()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] font-medium hover:border-[var(--primary)]">↓ CSV</button>
+              <button onclick="openServiceTicketModal()" class="yura-btn-primary px-3 py-1 font-semibold">+ Log Ticket</button>
+            </div>
+          </div>
+          ${shown.length ? `
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto text-xs">
+              <table class="w-full text-left border-collapse min-w-[820px]">
+                <thead><tr class="surface-subtle border-b border-[var(--border)] text-[11px] uppercase text-[var(--muted-foreground)]"><th class="py-2.5 px-4">Ticket / Status</th><th class="py-2.5 px-3">Buyer &amp; Site</th><th class="py-2.5 px-3">SKU / Serial</th><th class="py-2.5 px-3">Fault Summary</th><th class="py-2.5 px-4 text-right">Actions</th></tr></thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${shown.map(t => `
+                    <tr class="hover:bg-[var(--background)] align-top">
+                      <td class="py-3 px-4 whitespace-nowrap"><div class="font-mono font-semibold">${esc(t.ticketNo)}</div><div class="flex gap-1 mt-1"><span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${stCls(t.status)}">${esc(t.status.replace('_',' '))}</span><span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${prCls(t.priority)}">${esc(t.priority)}</span></div></td>
+                      <td class="py-3 px-3"><div class="font-semibold">${esc(t.buyer)}</div><div class="text-[11px] text-[var(--muted-foreground)]">${esc(t.city || '—')} ${t.gemcNo ? '· ' + esc(t.gemcNo) : ''}</div></td>
+                      <td class="py-3 px-3 whitespace-nowrap"><div class="font-semibold">${esc(t.sku)}</div><div class="font-mono text-[11px] text-[var(--muted-foreground)]">${esc(t.serialNo || '—')}</div></td>
+                      <td class="py-3 px-3 max-w-[260px]"><div class="font-medium">${esc(t.issueType)}</div><div class="text-[11px] text-[var(--muted-foreground)]">${esc(t.summary)}</div>${t.engineer ? `<div class="text-[10.5px] text-[var(--primary)] mt-0.5">Eng: ${esc(t.engineer)}</div>` : ''}</td>
+                      <td class="py-3 px-4 text-right whitespace-nowrap space-x-2">
+                        <button onclick="advanceTicketStatus('${esc(t.id)}')" class="text-[var(--primary)] font-semibold hover:underline">Next Stage →</button>
+                        <a href="https://wa.me/?text=${encodeURIComponent(`YURAPC Service Update: ${t.ticketNo} (${t.buyer}, ${t.sku} ${t.serialNo}) — Status: ${t.status}. Issue: ${t.summary}`)}" target="_blank" rel="noopener noreferrer" class="text-[var(--success)] font-medium hover:underline">WhatsApp</a>
+                        <button onclick="deleteServiceTicket('${esc(t.id)}')" class="text-[var(--error)] hover:underline">Del</button>
+                      </td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>` : `
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-xs space-y-2">
+              <div class="font-semibold text-sm text-[var(--foreground)]">No live service tickets logged yet</div>
+              <p class="text-[var(--muted-foreground)] max-w-md mx-auto">TenderOS shows <strong>zero fake tickets</strong>. Click below whenever a buyer reports a fault, DOA, installation request, or AMC visit to track SLA resolution &amp; send WhatsApp updates.</p>
+              <button onclick="openServiceTicketModal()" class="yura-btn-primary px-4 py-2 font-semibold mt-1">+ Log First Service Ticket</button>
+            </div>`}`;
+      } else if (sub === 'warranty') {
+        const q = (state.assetSearch || '').trim().toLowerCase();
+        const shown = assets.filter(a => !q || `${a.serialNo} ${a.sku} ${a.buyer} ${a.gemcNo} ${a.notes}`.toLowerCase().includes(q));
+        bodyHtml = `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <input value="${esc(state.assetSearch || '')}" oninput="state.assetSearch=this.value; saveState(); renderMain();" placeholder="Lookup Serial No, GEMC Contract, or Buyer…" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] flex-1 min-w-[220px]"/>
+            <div class="flex items-center gap-2">
+              <button onclick="exportAssetsCSV()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] font-medium hover:border-[var(--primary)]">↓ CSV</button>
+              <button onclick="openAssetModal()" class="yura-btn-primary px-3 py-1.5 font-semibold">+ Register Asset</button>
+            </div>
+          </div>
+          ${shown.length ? `
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto text-xs">
+              <table class="w-full text-left border-collapse min-w-[820px]">
+                <thead><tr class="surface-subtle border-b border-[var(--border)] text-[11px] uppercase text-[var(--muted-foreground)]"><th class="py-2.5 px-4">Serial / SKU</th><th class="py-2.5 px-3">Buyer / GEMC</th><th class="py-2.5 px-3">Warranty Window</th><th class="py-2.5 px-3">Policy</th><th class="py-2.5 px-4 text-right">Actions</th></tr></thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${shown.map(a => {
+                    const dl = computeDaysLeft(a.warrantyEnd, 999);
+                    const wCls = dl < 0 ? 'soft-badge-error' : dl <= 90 ? 'soft-badge-warning' : 'soft-badge-success';
+                    const wLbl = dl < 0 ? `Expired ${Math.abs(dl)}d ago` : dl <= 90 ? `AMC Upsell (${dl}d left)` : `Active (${dl}d left)`;
+                    return `<tr class="hover:bg-[var(--background)]">
+                      <td class="py-3 px-4 font-mono font-semibold">${esc(a.serialNo)}<div class="text-[11px] text-[var(--muted-foreground)] font-sans">${esc(a.sku)}</div></td>
+                      <td class="py-3 px-3"><div class="font-semibold">${esc(a.buyer)}</div><div class="font-mono text-[11px] text-[var(--muted-foreground)]">${esc(a.gemcNo || '—')}</div></td>
+                      <td class="py-3 px-3 tabular">${esc(a.deliveryDate)} → <strong>${esc(a.warrantyEnd)}</strong><div class="mt-0.5"><span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${wCls}">${wLbl}</span></div></td>
+                      <td class="py-3 px-3">${a.nonReturnHdd ? '<span class="px-1.5 py-0.5 rounded soft-badge-error text-[10px] font-semibold">NON-RETURN HDD</span>' : '<span class="text-[var(--muted-foreground)]">Standard RMA</span>'}</td>
+                      <td class="py-3 px-4 text-right whitespace-nowrap space-x-2">
+                        <button onclick='openServiceTicketModal(${JSON.stringify({buyer:a.buyer,gemcNo:a.gemcNo,sku:a.sku,serialNo:a.serialNo})})' class="text-[var(--primary)] font-semibold hover:underline">+ Ticket</button>
+                        <button onclick="deleteAsset('${esc(a.id)}')" class="text-[var(--error)] hover:underline">Del</button>
+                      </td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>` : `
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-xs space-y-2">
+              <div class="font-semibold text-sm text-[var(--foreground)]">No warranty assets registered yet</div>
+              <p class="text-[var(--muted-foreground)] max-w-md mx-auto">Add dispatched serial numbers here to instantly verify warranty status, track Non-Return HDD rules, and spot AMC renewal opportunities 90 days before expiry.</p>
+              <button onclick="openAssetModal()" class="yura-btn-primary px-4 py-2 font-semibold mt-1">+ Register First Asset</button>
+            </div>`}`;
+      } else {
+        const sheets = (typeof DOC_VAULT_MANIFEST !== 'undefined' ? DOC_VAULT_MANIFEST.datasheets : []);
+        bodyHtml = `
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-semibold">Official GeM Escalation Matrix (Cover-1 Ready)</h3>
+                <button onclick="copyServiceText('escalation')" class="yura-btn-primary px-3 py-1 text-[11px] font-semibold">Copy Matrix</button>
+              </div>
+              <pre class="p-3 rounded-lg border border-[var(--border)] surface-subtle font-mono text-[10.5px] whitespace-pre-wrap leading-relaxed overflow-x-auto">${esc(getEscalationMatrixText())}</pre>
+            </div>
+            <div class="space-y-3">
+              <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+                <h3 class="text-sm font-semibold">Quick Compliance &amp; Policy Drafts</h3>
+                <div class="flex flex-wrap gap-2">
+                  <button onclick="copyServiceText('hdd')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] font-semibold">Copy Non-Return HDD Letter</button>
+                  <button onclick="copyServiceText('eol')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] font-semibold">Copy 5-Yr Spares / EOL Letter</button>
+                </div>
+                <p class="text-[11px] text-[var(--muted-foreground)]">Commonly demanded by IIT, Defence, PSU &amp; Ministry buyers during bid evaluation and CRAC.</p>
+              </div>
+              <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+                <h3 class="text-sm font-semibold">4-Step Field Engineer DOA / Fault Triage</h3>
+                <ol class="list-decimal pl-4 space-y-1 text-[var(--muted-foreground)]">
+                  <li>Confirm <strong>Serial No &amp; Warranty Window</strong> in <em>Warranty &amp; Assets</em> (check Non-Return HDD flag).</li>
+                  <li>Run remote check (power, RAM/SSD reseat, BIOS &amp; drivers) before dispatching spares.</li>
+                  <li>Dispatch replacement part &amp; update ticket status + send <strong>WhatsApp update</strong> to consignee.</li>
+                  <li>Collect signed <strong>Service Call Report / CRAC</strong> — boosts repeat GeM seller rating &amp; past-perf proofs.</li>
+                </ol>
+              </div>
+              <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+                <h3 class="text-sm font-semibold">Official Support Portals &amp; Saved Datasheets</h3>
+                <div class="flex flex-wrap gap-2">
+                  <a href="https://yurapc.com/support" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded border border-[var(--border)] text-[var(--link)] font-medium hover:border-[var(--primary)]">Support Portal ↗</a>
+                  <a href="https://yurapc.com/e-waste" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded border border-[var(--border)] text-[var(--link)] font-medium hover:border-[var(--primary)]">E-Waste Policy ↗</a>
+                  ${sheets.slice(0, 4).map(s => `<a href="./${esc(s.file)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded border border-[var(--border)] font-medium hover:border-[var(--primary)]">${esc(s.sku)} PDF ↗</a>`).join('')}
+                </div>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      return `
+        <div class="space-y-4 fade-in">
+          <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 text-xs">
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4"><div class="text-[var(--muted-foreground)]">Open SLA Tickets</div><div class="text-2xl font-semibold tabular text-[var(--primary)] mt-1">${openTks.length}</div><div class="text-[var(--muted-foreground)] mt-0.5">${tickets.length} total logged</div></div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4"><div class="text-[var(--muted-foreground)]">Critical (24h SLA)</div><div class="text-2xl font-semibold tabular ${critTks.length?'text-[var(--error)]':'text-[var(--success)]'} mt-1">${critTks.length}</div><div class="text-[var(--muted-foreground)] mt-0.5">Priority attention</div></div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4"><div class="text-[var(--muted-foreground)]">Resolved / Closed</div><div class="text-2xl font-semibold tabular text-[var(--success)] mt-1">${resolvedTks.length}</div><div class="text-[var(--muted-foreground)] mt-0.5">Protect CRAC &amp; ratings</div></div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4"><div class="text-[var(--muted-foreground)]">Warranty Assets</div><div class="text-2xl font-semibold tabular mt-1">${assets.length}</div><div class="text-[var(--muted-foreground)] mt-0.5">${expSoonAssets.length} AMC upsell (≤90d)</div></div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${subBtn('tickets', `Tickets & SLA (${tickets.length})`)}
+              ${subBtn('warranty', `Warranty & Assets (${assets.length})`)}
+              ${subBtn('toolkit', 'Service Toolkit & Escalation')}
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)]">Helpdesk: <a href="mailto:support@yuratechglobal.com" class="text-[var(--link)] hover:underline">support@yuratechglobal.com</a> · <span class="font-mono">+91 99678 55011</span></div>
+          </div>
+          ${bodyHtml}
+        </div>`;
+    }
+
     function renderMain() {
       const root = document.getElementById('main-content');
       if (state.tab === 'overview') root.innerHTML = renderOverview();
@@ -11006,6 +11358,7 @@
       else if (state.tab === 'partners') root.innerHTML = renderPartners();
       else if (state.tab === 'orders') root.innerHTML = renderOrders();
       else if (state.tab === 'products') root.innerHTML = renderProducts();
+      else if (state.tab === 'aftersales') root.innerHTML = renderAfterSales();
     }
     function renderAll() { renderShell(); renderMain(); renderCompareDock(); }
     applyPrefs();
