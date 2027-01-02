@@ -2033,6 +2033,7 @@
             if (!s.deadlinesFilter) s.deadlinesFilter = 'ACTIVE';
             if (!s.qualFitFilter) s.qualFitFilter = 'ALL_ACTIVE';
             if (!s.bidApplyChecks || typeof s.bidApplyChecks !== 'object') s.bidApplyChecks = {};
+            if (!s.bidOutcomes || typeof s.bidOutcomes !== 'object') s.bidOutcomes = {};
             return s;
           }
         }
@@ -2126,6 +2127,7 @@
         deadlinesFilter: 'ACTIVE',
         qualFitFilter: 'ALL_ACTIVE',
         bidApplyChecks: {},
+        bidOutcomes: {},
         theme: 'light',
         sidebarCollapsed: false,
         feedSyncedAt: '2027-01-02T04:40:00Z'
@@ -2488,6 +2490,52 @@
       openBidDrawer(bidId);
     }
 
+    const BID_OUTCOME_OPTIONS = [
+      { k: 'PENDING', label: 'Active / Pending', cls: 'soft-badge-muted' },
+      { k: 'SUBMITTED', label: 'Submitted (Awaiting)', cls: 'soft-badge-primary' },
+      { k: 'WON_L1', label: 'Won (L1)', cls: 'soft-badge-success' },
+      { k: 'LOST_PRICE', label: 'Lost — Price', cls: 'soft-badge-warning' },
+      { k: 'LOST_DQ', label: 'Lost — Tech-DQ', cls: 'soft-badge-error' },
+      { k: 'LOST_SPEC_MAF', label: 'Lost — Spec / MAF', cls: 'soft-badge-error' },
+      { k: 'SKIPPED', label: 'Skipped (Cash / Margin)', cls: 'soft-badge-muted' }
+    ];
+
+    function setBidOutcome(bidId, outcome, note = null) {
+      if (!state.bidOutcomes || typeof state.bidOutcomes !== 'object') state.bidOutcomes = {};
+      const prev = state.bidOutcomes[bidId] || {};
+      state.bidOutcomes[bidId] = {
+        status: outcome || prev.status || 'PENDING',
+        note: note !== null ? String(note).slice(0, 240) : (prev.note || ''),
+        updatedAt: todayISO()
+      };
+      saveState();
+      renderMain();
+      openBidDrawer(bidId);
+    }
+
+    function buildClarificationEmail(t) {
+      const txt = `${t.title || ''} ${t.pastAwardNote || ''} ${t.riskNote || ''}`;
+      const qs = [];
+      if (/15d|15 day/i.test(txt)) qs.push('1. Delivery Timeline: Kindly consider extending the delivery period from 15 days to 30 days to enable complete BIS-tested OEM assembly, staging, and onsite installation.');
+      if (/win 11|windows 11/i.test(txt)) qs.push(`${qs.length + 1}. OS Licensing: Please confirm whether Linux / DOS / Equivalent OS is acceptable, or specify exact Windows 11 Pro edition / licensing documentary proof required at technical evaluation.`);
+      if (/bundle|ups|printer|mfp|laptop|interactive panel|projector/i.test(txt)) qs.push(`${qs.length + 1}. Multi-Item Bundle: Please clarify whether separate OEM MAF letters per bundled sub-item are acceptable and confirm item-wise evaluation vs. total value-wise L1.`);
+      if (t.category === 'Tablets' || t.skuId === 'sku-yt100') qs.push(`${qs.length + 1}. Local Content / MII: Kindly confirm the exact Make in India local-content declaration format acceptable (self-certification vs. CA certificate).`);
+      if (t.emdLakhs == null || t.valueCr == null) qs.push(`${qs.length + 1}. Bid Particulars: Kindly confirm applicable EMD exemption under DPIIT Startup / MSE policy and any corrigendum affecting closing date or specifications.`);
+      if (!qs.length) qs.push('1. Technical & Commercial Clarity: Kindly confirm that equivalent or higher BIS-certified OEM configurations and DPIIT Startup / MSE relaxations (if applicable) are acceptable per GeM GTC.');
+      return `Subject: Pre-Bid Representation / Clarification — ${t.bidNo} (${t.buyer})\n\nRespected Sir / Madam,\n\nWe, YURATECH GLOBAL PRIVATE LIMITED (YURAPC®, DPIIT-recognized Startup OEM, CIN: U72100MH2019PTC331014), intend to participate in GeM Bid No. ${t.bidNo} (${t.title}), closing on ${t.closingDate || '[Verify PDF Date]'}.\n\nTo ensure full technical compliance and wider competitive participation, we respectfully request clarification on the following points:\n\n${qs.join('\n')}\n\nWe request you to kindly publish the clarification / corrigendum on the GeM portal well before the bid end date.\n\nWarm regards,\nBid Desk — YURATECH GLOBAL PRIVATE LIMITED (YURAPC®)\nGSTIN: 27AABCY1647F1ZC | support@yuratechglobal.com | +91 99678 55011`;
+    }
+
+    function copyClarificationEmail(bidId) {
+      const t = allTenders().find(x => x.id === bidId);
+      if (!t) return;
+      const body = buildClarificationEmail(t);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(body).then(() => toast(`Copied clarification email for ${t.bidNo}`, 'success')).catch(() => toast('Copy failed — select manually', 'error'));
+      } else {
+        toast(`Clarification draft ready for ${t.bidNo}`, 'info');
+      }
+    }
+
     function openBidDrawer(id) {
       const t = allTenders().find(x => x.id === id);
       if (!t) return;
@@ -2739,6 +2787,46 @@
                 }).join('')}
               </div>
             </div>`;
+        })()}
+
+        <!-- 9. Bid Outcome & Win/Loss Root-Cause Tracker -->
+        ${(() => {
+          const rec = (state.bidOutcomes && state.bidOutcomes[t.id]) || { status: 'PENDING', note: '' };
+          const opt = BID_OUTCOME_OPTIONS.find(o => o.k === rec.status) || BID_OUTCOME_OPTIONS[0];
+          return `
+            <div class="space-y-2 pt-2 border-t border-[var(--border)]">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-[11px] font-semibold uppercase text-[var(--foreground)]">9. Win / Loss &amp; Root-Cause Log</div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${opt.cls}">${esc(opt.label)}</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <select aria-label="Bid outcome status" onchange="setBidOutcome('${esc(t.id)}', this.value)" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs ring-focus">
+                  ${BID_OUTCOME_OPTIONS.map(o => `<option value="${o.k}" ${rec.status===o.k?'selected':''}>${esc(o.label)}</option>`).join('')}
+                </select>
+                <input type="text" value="${esc(rec.note || '')}" placeholder="Short reason / rival L1 price note…" onchange="setBidOutcome('${esc(t.id)}', '${esc(rec.status)}', this.value)" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs ring-focus"/>
+              </div>
+              ${rec.updatedAt ? `<div class="text-[10.5px] text-[var(--muted-foreground)]">Updated ${esc(rec.updatedAt)} · feeds Overview Weekly Report</div>` : ''}
+            </div>`;
+        })()}
+
+        <!-- 10. Pre-Bid Clarification / Extension Email Draft -->
+        ${(() => {
+          const clar = buildClarificationEmail(t);
+          const subj = `Pre-Bid Representation / Clarification — ${t.bidNo}`;
+          return `
+            <details class="rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+              <summary class="px-3 py-2 surface-subtle cursor-pointer font-semibold flex items-center justify-between gap-2 text-xs">
+                <span>10. Pre-Bid Clarification / Extension Email Draft</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] soft-badge-primary">AUTO-FILLED</span>
+              </summary>
+              <div class="p-3 space-y-2">
+                <pre class="p-2.5 rounded-lg border border-[var(--border)] surface-subtle font-mono text-[10.5px] whitespace-pre-wrap leading-relaxed overflow-x-auto">${esc(clar)}</pre>
+                <div class="flex flex-wrap justify-end gap-2">
+                  <button onclick="copyClarificationEmail('${esc(t.id)}')" class="yura-btn-primary px-3 py-1 text-[11px] font-semibold">Copy Email Draft</button>
+                  <a href="mailto:?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(clar)}" class="px-3 py-1 rounded-lg border border-[var(--border)] text-[11px] font-semibold hover:border-[var(--primary)]">Open Mail App ↗</a>
+                </div>
+              </div>
+            </details>`;
         })()}`;
 
       const footer = `
@@ -4435,6 +4523,29 @@
               </div>`;
           })()}
 
+          <!-- Live Per-Bid Outcome & Win-Rate Rollup (from Bid Drawer Section 9) -->
+          ${(() => {
+            const entries = Object.values(state.bidOutcomes || {});
+            const subC = entries.filter(r => ['SUBMITTED','WON_L1','LOST_PRICE','LOST_DQ','LOST_SPEC_MAF'].includes(r.status)).length;
+            const wonC = entries.filter(r => r.status === 'WON_L1').length;
+            const lostPriceC = entries.filter(r => r.status === 'LOST_PRICE').length;
+            const lostDqC = entries.filter(r => r.status === 'LOST_DQ').length;
+            const lostSpecC = entries.filter(r => r.status === 'LOST_SPEC_MAF').length;
+            const decided = wonC + lostPriceC + lostDqC + lostSpecC;
+            const winPct = decided ? Math.round((wonC / decided) * 100) : null;
+            return `
+              <div class="p-3 rounded-xl border border-[var(--border)] surface-subtle flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="font-semibold text-[var(--foreground)]">Live Bid Outcome Log <span class="text-[var(--muted-foreground)] font-normal">(log inside any Bid Drawer → Sec. 9)</span></div>
+                <div class="flex flex-wrap items-center gap-1.5 tabular">
+                  <span class="px-2 py-0.5 rounded-full soft-badge-primary font-semibold">Submitted: ${subC}</span>
+                  <span class="px-2 py-0.5 rounded-full soft-badge-success font-semibold">Won L1: ${wonC}</span>
+                  <span class="px-2 py-0.5 rounded-full soft-badge-warning font-semibold">Price Loss: ${lostPriceC}</span>
+                  <span class="px-2 py-0.5 rounded-full soft-badge-error font-semibold">Tech-DQ / Spec: ${lostDqC + lostSpecC}</span>
+                  <span class="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] font-bold text-[var(--foreground)]">Win Rate: ${winPct !== null ? winPct + '%' : 'Log results'}</span>
+                </div>
+              </div>`;
+          })()}
+
           <!-- Team Weekly Log Entries (if user added any) -->
           ${logs.length ? `
             <div class="p-3 rounded-xl border border-[var(--primary)]/30 soft-badge-primary space-y-2 text-xs">
@@ -5177,6 +5288,7 @@
                   <th class="py-2.5 px-3 font-medium">Disclosed Value</th>
                   <th class="py-2.5 px-3 font-medium">EMD Rule</th>
                   <th class="py-2.5 px-3 font-medium">Closing</th>
+                  <th class="py-2.5 px-3 font-medium text-center">Prep</th>
                   <th class="py-2.5 px-3 font-medium text-right">Score</th>
                   <th class="py-2.5 px-4 font-medium text-right">Action</th>
                 </tr>
@@ -5186,14 +5298,20 @@
                   const qf = evaluateBidQualificationFit(t);
                   const qCls = qf.verdict === 'GO' ? 'soft-badge-success' : qf.verdict === 'FIX' ? 'soft-badge-warning' : 'soft-badge-error';
                   const qLbl = qf.verdict === 'GO' ? 'GO' : qf.verdict === 'FIX' ? 'FIX' : 'CHECK';
+                  const chk = (state.bidApplyChecks && state.bidApplyChecks[t.id]) || {};
+                  const doneN = BID_APPLY_STEPS.filter(s => Boolean(chk[s.k])).length;
+                  const prepCls = doneN === 7 ? 'soft-badge-success' : doneN > 0 ? 'soft-badge-warning' : 'soft-badge-muted';
+                  const outRec = state.bidOutcomes && state.bidOutcomes[t.id];
+                  const outOpt = outRec && outRec.status && outRec.status !== 'PENDING' ? BID_OUTCOME_OPTIONS.find(o => o.k === outRec.status) : null;
                   return `
                   <tr class="hover:bg-[var(--background)]">
-                    <td class="py-3 px-4"><div class="flex items-center gap-1.5 flex-wrap"><button onclick="openBidDrawer('${esc(t.id)}')" class="font-mono font-semibold text-[var(--primary)] hover:underline text-left" title="Open full certificates, compliances & drafts">${esc(t.bidNo)}</button><button onclick="openBidDrawer('${esc(t.id)}')" class="px-1.5 py-0.5 rounded text-[10px] font-bold ${qCls}" title="${esc(qf.summaryLine)}">${qLbl}</button><button onclick="copyBidNo('${esc(t.bidNo)}')" class="text-[var(--muted-foreground)] hover:text-[var(--primary)]" title="Copy Bid No">⧉</button></div><button onclick="openBidDrawer('${esc(t.id)}')" class="block text-left text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline mt-0.5" title="Click for full bid details">${esc(t.buyer)}</button></td>
+                    <td class="py-3 px-4"><div class="flex items-center gap-1.5 flex-wrap"><button onclick="openBidDrawer('${esc(t.id)}')" class="font-mono font-semibold text-[var(--primary)] hover:underline text-left" title="Open full certificates, compliances & drafts">${esc(t.bidNo)}</button><button onclick="openBidDrawer('${esc(t.id)}')" class="px-1.5 py-0.5 rounded text-[10px] font-bold ${qCls}" title="${esc(qf.summaryLine)}">${qLbl}</button>${outOpt ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${outOpt.cls}">${esc(outOpt.label.split(' ')[0])}</span>` : ''}<button onclick="copyBidNo('${esc(t.bidNo)}')" class="text-[var(--muted-foreground)] hover:text-[var(--primary)]" title="Copy Bid No">⧉</button></div><button onclick="openBidDrawer('${esc(t.id)}')" class="block text-left text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline mt-0.5" title="Click for full bid details">${esc(t.buyer)}</button></td>
                     <td class="py-3 px-3 whitespace-nowrap">${esc(t.category)}</td>
                     <td class="py-3 px-3 text-right tabular whitespace-nowrap">${t.qty != null && Number(t.qty) > 0 ? `<strong class="text-[var(--foreground)]">${Number(t.qty).toLocaleString('en-IN')}</strong> <span class="text-[var(--muted-foreground)] text-[11px]">u</span>` : `<span class="text-[var(--muted-foreground)] text-[11px]">Verify PDF</span>`}</td>
                     <td class="py-3 px-3 tabular font-medium whitespace-nowrap">${esc(t.valueLabel)}</td>
                     <td class="py-3 px-3"><span class="px-2 py-0.5 rounded ${emdFree ? 'soft-badge-success' : 'soft-badge-warning'}">${esc(t.emdLabel)}</span></td>
                     <td class="py-3 px-3 tabular whitespace-nowrap">${esc(t.closingDate || 'Verify PDF')}</td>
+                    <td class="py-3 px-3 text-center whitespace-nowrap"><button onclick="openBidDrawer('${esc(t.id)}')" class="px-2 py-0.5 rounded-full text-[10.5px] font-semibold tabular ${prepCls}" title="Click to tick off the 7-Step GeM Apply Checklist">${doneN}/7</button></td>
                     <td class="py-3 px-3 text-right tabular font-bold text-[var(--primary)]">${score}</td>
                     <td class="py-3 px-4 text-right whitespace-nowrap space-x-2"><button onclick="openBidInPricing('${t.id}')" class="text-[var(--primary)] hover:underline font-medium">Price</button><button onclick="openBidDrawer('${t.id}')" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-medium hover:underline">View</button><button onclick="openBidInStudio('${t.id}')" class="text-[var(--link)] font-medium hover:underline">Audit →</button></td>
                   </tr>`;
