@@ -5164,7 +5164,7 @@
             <div class="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
               <div class="space-y-2 max-w-3xl">
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span class="px-2.5 py-0.5 rounded-full badge-gold font-bold tracking-wide">TENDEROS v8.0</span>
+                  <span class="px-2.5 py-0.5 rounded-full badge-gold font-bold tracking-wide">TENDEROS v9.0</span>
                 </div>
                 <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">YURATECH GLOBAL (<span style="color:#60a5fa;">YURA</span><span style="color:#f4b400;">PC</span>®) — Autonomous Bid Operating System</h2>
               </div>
@@ -6455,6 +6455,28 @@
       toast(`Exported ${DQ_POSTMORTEM_DATA.length} Disqualified Bids CSV`, 'success');
     }
 
+    function copyAntiDqChecklist() {
+      const text = [
+        `YURAPC® Zero-DQ Pre-Upload Checklist (v9.0 · ${todayISO()})`,
+        `Mandatory checks before hitting SUBMIT on GeM:`,
+        `[ ] 1. MII / MSE Check (Top Past DQ — 9842232, 9982927, 8528988): Fresh CA-signed Class-I Local Content cert (exact % + exact model name) + UDYAM-MH-18-0272018 attached.`,
+        `[ ] 2. Tablet Check (YT100): Do NOT submit YT100 without CA local-content cert & verified OS/RAM/Storage BOM (yurapc.com PDF says YT701).`,
+        `[ ] 3. MSE Relaxation Check: If GeM PDF says "MSE Relaxation: No", verify full experience & turnover 100% — else SKIP.`,
+        `[ ] 4. Single-Brand / OEM Lock Check: Verify tender does NOT require HP/Dell/Lenovo/Acer proprietary datasheet without matching MAF.`,
+        `[ ] 5. BIS CRS R-Number: Exact offered model matches crsbis.in active registration.`,
+        `[ ] 6. ISO/IEC 27001:2022: Attach verified scan IM-56250/0925 (valid to 2028-09-14).`,
+        `[ ] 7. CE LVD 2014/35/EU (IPAFG0093): Confirm 1st Surveillance audit status (due 2027-01-20).`,
+        `[ ] 8. CPCB E-Waste EPR: Attach active Rules 2022 certificate (NOT legacy 2016).`,
+        `[ ] 9. Line-by-Line Technical Compliance Sheet signed on YURATECH letterhead + official datasheet PDF.`,
+        `[ ] 10. Declarations & ATC: PPP-MII, GFR 144(xi), Non-Blacklisting, bidder-specific MAF & state service center proof.`,
+        `Support: ${YURAPC_SUPPORT_CONTACT.email} | ${YURAPC_SUPPORT_CONTACT.phone}`
+      ].join('\n');
+      navigator.clipboard?.writeText(text).then(
+        () => toast('Copied 10-Point Anti-DQ Checklist', 'success'),
+        () => toast('Clipboard blocked — try HTTPS or copy manually', 'error')
+      );
+    }
+
     function renderDqPostMortemPanel() {
       const f = state.dqPostMortemFilter || 'ALL';
       const rows = f === 'ALL' ? DQ_POSTMORTEM_DATA : DQ_POSTMORTEM_DATA.filter(d => d.group === f);
@@ -6465,11 +6487,14 @@
             <div>
               <div class="flex flex-wrap items-center gap-2">
                 <h2 class="text-sm font-semibold">Disqualified Bids — Plain-English Post-Mortem (${DQ_POSTMORTEM_DATA.length} Verified DQs)</h2>
-                <span class="px-2 py-0.5 rounded-full soft-badge-primary text-[10px] font-bold">v8.9 · Daily 09:00 IST Email Sync</span>
+                <span class="px-2 py-0.5 rounded-full soft-badge-primary text-[10px] font-bold">v9.0 · Daily 09:00 IST Email Sync</span>
               </div>
               <p class="text-[var(--muted-foreground)] mt-0.5">Simple-English breakdown of every real public YURATECH DQ and exact fix to prevent repeating it. Where GeM hides the evaluator remark, we state that clearly.</p>
             </div>
-            <button onclick="exportDqPostMortemCSV()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] font-semibold whitespace-nowrap">↓ DQ Report CSV</button>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="copyAntiDqChecklist()" class="yura-btn-primary px-2.5 py-1 font-semibold whitespace-nowrap">📋 Copy Checklist</button>
+              <button onclick="exportDqPostMortemCSV()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] font-semibold whitespace-nowrap">↓ DQ Report CSV</button>
+            </div>
           </div>
           <div class="flex flex-wrap gap-1.5">
             ${[['ALL', `All (${DQ_POSTMORTEM_DATA.length})`], ['MII', `MII / MSE (${cnt('MII')})`], ['MASS', `Mass Tech DQ (${cnt('MASS')})`], ['RA', `RA / Spec (${cnt('RA')})`]].map(([k, lbl]) => `

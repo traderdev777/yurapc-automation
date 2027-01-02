@@ -23,15 +23,15 @@ flowchart LR
   API --> UI["web/index.html (Responsive YURAPC UI)"]
 ```
 
-## Key Modules (`v8.6`)
-- `web/index.html` — Single-file, responsive (`360px`–`1440px+`), **installable PWA (`v8.6`)** YURAPC®-branded bidding OS featuring **13 modules** (`1–9, 0, O, P, S` shortcuts, `A` Alerts Bell, `?` Help, collapsible desktop sidebar + safe-area scrollable mobile nav):
+## Key Modules (`v9.0`)
+- `web/index.html` — Single-file, responsive (`360px`–`1440px+`), **installable PWA (`v9.0`)** YURAPC®-branded bidding OS featuring **13 modules** (`1–9, 0, O, P, S` shortcuts, `A` Alerts Bell, `?` Help, collapsible desktop sidebar + safe-area scrollable mobile nav):
   - **Command Center** — Live Critical Alert Banner, **Weekly Bid Report**, **AI Orchestrator Daily Standup & Next-Best Actions** (`Copy Morning Standup` + `Copy Buyer Pitch Brief`), **Live Readiness Funnel**, **Active Disclosed Units by Category**, and **Win / Loss Intelligence Breakdown** (by product line, DQ root cause & Team Outcome Log + CSV export).
-  - **War Room** — 5-stage Kanban execution board with drag-and-drop, mobile arrows & CSV export.
+  - **War Room** — 5-stage Kanban execution board (**Active-only by default**), drag-and-drop, mobile arrows & CSV export.
   - **Open GeM Bids** — **`54` verified GeM bids (`48` Active / `6` Closed · `622` active disclosed units)**, **Active-only by default**, **GeM Bid PDF / Text Auto-Fill Parser** (`📄 Auto-Fill PDF` w/ DQ flag detection), GO/Watch/No-Go triage, WhatsApp/Email share, Cards/Table & Compare Dock.
   - **Priority Ranking** — **Active-only by default**, `Qty` column, inline **`GO` / `FIX` / `CHECK`** badges, **`Prep` (`X/7`)** checklist progress column, outcome tags, `Qualification Fit →` shortcut, Score/Closing/Qty/Value sorting & formula-safe CSV export.
   - **Pricing & Margin** — 3-scenario unit economics + GeM RA Walk-Away Floor vs `9` real L1→L2 spreads.
   - **Deadlines & EMD** — **Active-only by default**, **CFO Capital Engine** (multi-bid Working-Capital, EMD & `3%/5%/10%` ePBG simulator + Cash Plan CSV), EMD cash-flow refund tracker & `.ics` calendar export.
-  - **Zero-DQ Studio** — **13-point gate** w/ live SKU spec-gap check, **`Top DQ Blockers Across 48 Active Bids`** executive card, Corrigendum Diff Checker, Dual Sign-Off & Cover-1 draft.
+  - **Zero-DQ Studio** — **13-point gate** w/ live SKU spec-gap check, **`Top DQ Blockers Across 48 Active Bids`** executive card, **Plain-English Disqualified Bids Post-Mortem (`9` verified DQs)** w/ **10-Point `Copy Checklist`** & CSV export, Corrigendum Diff Checker, Dual Sign-Off & Cover-1 draft.
   - **Compliances (`6` sub-tabs)** — **`Certificates & Vault`** (pre-seeded w/ verified official scan numbers: `ISO 9001 UK-02-VS-04054`, `ISO 14001 UK-02-VS-04084`, `ISO 20000-1 UK-02-VS-04086`, `ISO 45001 UK-02-VS-04085`, **`ISO/IEC 27001:2022 IM-56250/0925`**, `CE IPAFG0093` [1st Surv. due `2027-01-20`], `FCC 0136 / UL 0137`, `ZED_18092023_84440`, **`UDYAM-MH-18-0272018`**), **`Doc Vault (18)`**, **`Qualification Fit (48)`**, **`Corporate & Statutory`**, **`Tender Matrix`**, and **`Declarations & Exports (5)`**.
   - **Rivals & OEMs** — `21` global brands & Indian local OEMs, `48` participating bidders, `24` GeM results, `21` tracked moves, `9` real L1→L2 spreads & printable Rival Playbook HTML.
   - **SI & OEM Partners Ecosystem** — SI directory, MAF Conflict Ledger, OEM partners, BIS/MII risk matrices & RFQ/MAF drafts.
