@@ -2521,7 +2521,23 @@
         t.closingDate ? `Closing ${t.closingDate} (${fmtDaysLeft(t.daysLeft)})` : 'Closing date needs verification in GeM PDF'
       ];
 
+      // Plain-English Qualification Fit verdict
+      const qFit = evaluateBidQualificationFit(t);
+      const qBadgeCls = qFit.verdict === 'GO' ? 'soft-badge-success' : qFit.verdict === 'FIX' ? 'soft-badge-warning' : 'soft-badge-error';
+      const qBadgeLbl = qFit.verdict === 'GO' ? 'GO · READY' : qFit.verdict === 'FIX' ? 'FIX · ACTION' : 'CHECK · HIGH RISK';
+
       const body = `
+        <div class="p-3 rounded-xl border border-[var(--border)] surface-subtle text-xs space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2 py-0.5 rounded font-semibold text-[10px] ${qBadgeCls}">${qBadgeLbl}</span>
+              <span class="font-semibold text-[var(--foreground)]">Qualification Fit ${qFit.score}/100</span>
+            </div>
+            <button onclick="closeDrawer(); state.complianceSubTab='fit'; state.qualFitFilter='${qFit.verdict}'; switchTab('certs');" class="text-[11px] font-semibold text-[var(--link)] hover:underline">Open Full Matrix →</button>
+          </div>
+          <div class="text-[var(--muted-foreground)]">${esc(qFit.summaryLine)}</div>
+          ${qFit.riskPoints.length || qFit.fixPoints.length ? `<div class="pt-1 flex flex-wrap gap-1.5">${qFit.riskPoints.map(pt => `<span class="px-1.5 py-0.5 rounded soft-badge-error text-[10px] font-medium">⛔ ${esc(pt)}</span>`).join('')}${qFit.fixPoints.slice(0, 3).map(pt => `<span class="px-1.5 py-0.5 rounded soft-badge-warning text-[10px] font-medium">⚠ ${esc(pt)}</span>`).join('')}</div>` : ''}
+        </div>
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
           <span class="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Executive Triage</span>
           <div class="inline-flex items-center gap-1 text-[11px]">
@@ -4617,10 +4633,23 @@
                     </div>
                   </div>
                   <div class="flex flex-wrap gap-1.5 pt-2 border-t border-[var(--border)] text-xs">
-                    <button onclick="state.filters={search:'',category:'ALL',region:'ALL',disclosedOnly:true}; switchTab('bids');" class="px-2.5 py-1 rounded-full soft-badge-primary font-semibold tabular hover:opacity-85">${disclosed.length} Disclosed Value</button>
-                    <button onclick="state.filters={search:'',category:'Tablets',region:'ALL',disclosedOnly:false}; switchTab('bids');" class="px-2.5 py-1 rounded-full soft-badge-warning font-semibold tabular hover:opacity-85">${ytCnt} YT100 Origin</button>
+                    <button onclick="state.filters={search:'',category:'ALL',region:'ALL',disclosedOnly:true,lifecycle:'ACTIVE'}; switchTab('bids');" class="px-2.5 py-1 rounded-full soft-badge-primary font-semibold tabular hover:opacity-85">${disclosed.length} Disclosed Value</button>
+                    <button onclick="state.filters={search:'',category:'Tablets',region:'ALL',disclosedOnly:false,lifecycle:'ACTIVE'}; switchTab('bids');" class="px-2.5 py-1 rounded-full soft-badge-warning font-semibold tabular hover:opacity-85">${ytCnt} YT100 Origin</button>
                     <button onclick="switchTab('deadlines')" class="px-2.5 py-1 rounded-full soft-badge-error font-semibold tabular hover:opacity-85">${noMseCnt} No MSE Relax</button>
                   </div>
+                  ${(() => {
+                    const actF = allTenders().filter(x => !(x.closingDate && x.daysLeft < 0)).map(evaluateBidQualificationFit);
+                    const goC = actF.filter(x => x.verdict === 'GO').length;
+                    const fixC = actF.filter(x => x.verdict === 'FIX').length;
+                    const chkC = actF.filter(x => x.verdict === 'SKIP_CHECK').length;
+                    return `<div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[var(--border)] text-[11px]">
+                      <span class="text-[var(--muted-foreground)] font-medium mr-1">Active Fit:</span>
+                      <button onclick="state.complianceSubTab='fit'; state.qualFitFilter='GO'; switchTab('certs');" class="px-2 py-0.5 rounded-full soft-badge-success font-semibold tabular hover:opacity-85">GO: ${goC}</button>
+                      <button onclick="state.complianceSubTab='fit'; state.qualFitFilter='FIX'; switchTab('certs');" class="px-2 py-0.5 rounded-full soft-badge-warning font-semibold tabular hover:opacity-85">FIX: ${fixC}</button>
+                      <button onclick="state.complianceSubTab='fit'; state.qualFitFilter='SKIP_CHECK'; switchTab('certs');" class="px-2 py-0.5 rounded-full soft-badge-error font-semibold tabular hover:opacity-85">CHECK: ${chkC}</button>
+                      <button onclick="state.complianceSubTab='fit'; state.qualFitFilter='ALL_ACTIVE'; switchTab('certs');" class="ml-auto text-[var(--link)] font-medium hover:underline">Qualification Fit →</button>
+                    </div>`;
+                  })()}
                 </div>
               </div>
             `;
@@ -5103,9 +5132,13 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-[var(--border)]">
-                ${scored.map(({ t, emdFree, score }) => `
+                ${scored.map(({ t, emdFree, score }) => {
+                  const qf = evaluateBidQualificationFit(t);
+                  const qCls = qf.verdict === 'GO' ? 'soft-badge-success' : qf.verdict === 'FIX' ? 'soft-badge-warning' : 'soft-badge-error';
+                  const qLbl = qf.verdict === 'GO' ? 'GO' : qf.verdict === 'FIX' ? 'FIX' : 'CHECK';
+                  return `
                   <tr class="hover:bg-[var(--background)]">
-                    <td class="py-3 px-4"><div class="flex items-center gap-1.5 flex-wrap"><button onclick="openBidDrawer('${esc(t.id)}')" class="font-mono font-semibold text-[var(--primary)] hover:underline text-left" title="Open full certificates, compliances & drafts">${esc(t.bidNo)}</button><button onclick="copyBidNo('${esc(t.bidNo)}')" class="text-[var(--muted-foreground)] hover:text-[var(--primary)]" title="Copy Bid No">⧉</button></div><button onclick="openBidDrawer('${esc(t.id)}')" class="block text-left text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline mt-0.5" title="Click for full bid details">${esc(t.buyer)}</button></td>
+                    <td class="py-3 px-4"><div class="flex items-center gap-1.5 flex-wrap"><button onclick="openBidDrawer('${esc(t.id)}')" class="font-mono font-semibold text-[var(--primary)] hover:underline text-left" title="Open full certificates, compliances & drafts">${esc(t.bidNo)}</button><button onclick="openBidDrawer('${esc(t.id)}')" class="px-1.5 py-0.5 rounded text-[10px] font-bold ${qCls}" title="${esc(qf.summaryLine)}">${qLbl}</button><button onclick="copyBidNo('${esc(t.bidNo)}')" class="text-[var(--muted-foreground)] hover:text-[var(--primary)]" title="Copy Bid No">⧉</button></div><button onclick="openBidDrawer('${esc(t.id)}')" class="block text-left text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline mt-0.5" title="Click for full bid details">${esc(t.buyer)}</button></td>
                     <td class="py-3 px-3 whitespace-nowrap">${esc(t.category)}</td>
                     <td class="py-3 px-3 text-right tabular whitespace-nowrap">${t.qty != null && Number(t.qty) > 0 ? `<strong class="text-[var(--foreground)]">${Number(t.qty).toLocaleString('en-IN')}</strong> <span class="text-[var(--muted-foreground)] text-[11px]">u</span>` : `<span class="text-[var(--muted-foreground)] text-[11px]">Verify PDF</span>`}</td>
                     <td class="py-3 px-3 tabular font-medium whitespace-nowrap">${esc(t.valueLabel)}</td>
@@ -5113,8 +5146,8 @@
                     <td class="py-3 px-3 tabular whitespace-nowrap">${esc(t.closingDate || 'Verify PDF')}</td>
                     <td class="py-3 px-3 text-right tabular font-bold text-[var(--primary)]">${score}</td>
                     <td class="py-3 px-4 text-right whitespace-nowrap space-x-2"><button onclick="openBidInPricing('${t.id}')" class="text-[var(--primary)] hover:underline font-medium">Price</button><button onclick="openBidDrawer('${t.id}')" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-medium hover:underline">View</button><button onclick="openBidInStudio('${t.id}')" class="text-[var(--link)] font-medium hover:underline">Audit →</button></td>
-                  </tr>
-                `).join('')}
+                  </tr>`;
+                }).join('')}
               </tbody>
             </table>
           </div>
@@ -5134,7 +5167,7 @@
       const lines = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//YURAPC TenderOS//GeM Deadlines v5.9//EN',
+        'PRODID:-//YURAPC TenderOS//GeM Deadlines v6.2//EN',
         'CALSCALE:GREGORIAN',
         'X-WR-CALNAME:YURAPC Real GeM Bid Deadlines (Jan 2027)'
       ];
@@ -5151,7 +5184,7 @@
           'BEGIN:VALARM',
           'TRIGGER:-P1D',
           'ACTION:DISPLAY',
-          `DESCRIPTION:${escIcs(`Run 12-Point Zero-DQ Check before ${t.bidNo} closes tomorrow.`)}`,
+          `DESCRIPTION:${escIcs(`Run 13-Point Zero-DQ Check before ${t.bidNo} closes tomorrow.`)}`,
           'END:VALARM',
           'END:VEVENT'
         );
