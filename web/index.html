@@ -2880,26 +2880,36 @@
         try { return Boolean(r.matchFn(t)); } catch (err) { return false; }
       });
       const packetText = buildPreBidPacket(t);
+      const qFit = evaluateBidQualificationFit(t);
+      const qLbl = qFit.verdict === 'GO' ? 'GO · READY' : qFit.verdict === 'FIX' ? 'FIX · ACTION' : 'CHECK · HIGH RISK';
+      const chk = (state.bidApplyChecks && state.bidApplyChecks[t.id]) || {};
+      const doneN = BID_APPLY_STEPS.filter(s => Boolean(chk[s.k])).length;
+      const outRec = (state.bidOutcomes && state.bidOutcomes[t.id]) || null;
+      const outOpt = outRec && outRec.status && outRec.status !== 'PENDING' ? BID_OUTCOME_OPTIONS.find(o => o.k === outRec.status) : null;
+      const vaultSheets = sku ? (typeof DOC_VAULT_MANIFEST !== 'undefined' ? DOC_VAULT_MANIFEST.datasheets : []).filter(s => String(s.sku || '').toUpperCase().includes(String(sku.code || '').toUpperCase())) : [];
       const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>YURAPC Bid Approval Dossier — ${esc(t.bidNo)}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#141c2b;max-width:900px;margin:0 auto;line-height:1.45;}h1{margin:0 0 4px;font-size:20px;}h3{font-size:13px;margin:18px 0 6px;border-bottom:2px solid #2670e1;padding-bottom:3px;}.meta{color:#626b7c;font-size:12px;margin-bottom:14px;}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0;}.box{border:1px solid #d9dfe8;border-radius:8px;padding:10px;}.box span{font-size:10px;text-transform:uppercase;color:#626b7c;display:block;}.box b{font-size:14px;margin-top:2px;display:block;}.note{border:1px solid #d9dfe8;border-radius:8px;padding:10px 12px;margin:8px 0;background:#f8fafc;font-size:11.5px;}.risk{border-color:#dc2626;background:#fef2f2;}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:6px;}th,td{padding:6px 7px;border-bottom:1px solid #e2e4e8;text-align:left;vertical-align:top;}th{background:#f1f5f9;font-size:10px;text-transform:uppercase;}pre{background:#f8fafc;border:1px solid #d9dfe8;border-radius:8px;padding:10px;font-size:10.5px;white-space:pre-wrap;font-family:ui-monospace,monospace;}@media print{body{padding:12px;}}</style></head><body>
-      <h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Complete Bid Approval Dossier (v5.9)</h1>
-      <div class="meta">${esc(t.bidNo)} · Generated ${esc(todayISO())} · ${esc(VERIFIED_COMPANY.name)} (CIN ${esc(VERIFIED_COMPANY.cin)} · GSTIN ${esc(VERIFIED_COMPANY.gstin)})</div>
+      <h1><span style="color:#1f64c8;">YURA</span><span style="color:#f4b400;">PC</span>® — Complete Bid Approval Dossier (v7.0)</h1>
+      <div class="meta">${esc(t.bidNo)} · Generated ${esc(todayISO())} · ${esc(VERIFIED_COMPANY.name)} (CIN ${esc(VERIFIED_COMPANY.cin)} · GSTIN ${esc(VERIFIED_COMPANY.gstin)} · Udyam UDYAM-MH-18-0272018)</div>
       <h2 style="font-size:15px;margin:6px 0;">${esc(t.title)}</h2>
-      <div style="font-size:12px;color:#334155;">Decision: <strong>${esc((getBidDecision(t.id)||'UNDECIDED').replace('_','-'))}</strong> · Buyer: <strong>${esc(t.buyer)}</strong> · Region: ${esc(t.region)} · Category: ${esc(t.category)}</div>
+      <div style="font-size:12px;color:#334155;">Priority: <strong>${sc.score}/100</strong> · Decision: <strong>${esc((getBidDecision(t.id)||'UNDECIDED').replace('_','-'))}</strong>${outOpt ? ` · Outcome: <strong>${esc(outOpt.label)}</strong>${outRec.note ? ' (' + esc(outRec.note) + ')' : ''}` : ''} · Buyer: <strong>${esc(t.buyer)}</strong> · Region: ${esc(t.region)} · Category: ${esc(t.category)}</div>
       <div class="grid">
         <div class="box"><span>Closing Date</span><b>${esc(t.closingDate||'Verify PDF')} (${fmtDaysLeft(t.daysLeft)})</b></div>
         <div class="box"><span>Quantity</span><b>${t.qty!=null?Number(t.qty).toLocaleString('en-IN')+' units':'Verify PDF'}</b></div>
-        <div class="box"><span>EMD Rule</span><b>${esc(t.emdLabel)}</b></div>
-        <div class="box"><span>Priority / Audit</span><b>${sc.score}/100 · ${passCnt}/${a.checks.length} PASS</b></div>
+        <div class="box"><span>Qualification Fit</span><b>${qLbl} (${qFit.score}/100)</b></div>
+        <div class="box"><span>Prep / Audit</span><b>${doneN}/7 · ${passCnt}/${a.checks.length} PASS</b></div>
       </div>
+      <div class="note"><strong>Qualification Fit Summary:</strong> ${esc(qFit.summaryLine)}${qFit.riskPoints.length||qFit.fixPoints.length?`<ul style="margin:6px 0 0;padding-left:18px;">${qFit.riskPoints.map(pt=>`<li><strong>[RISK]</strong> ${esc(pt)}</li>`).join('')}${qFit.fixPoints.map(pt=>`<li><strong>[FIX]</strong> ${esc(pt)}</li>`).join('')}</ul>`:''}</div>
       <div class="note"><strong>Buyer &amp; Award Signal:</strong><br/>${esc(t.pastAwardNote||'—')}</div>
       <div class="note ${/high dq|no mse|critical|hp oem|closing tomorrow/i.test(t.riskNote||'')?'risk':''}"><strong>Compliance &amp; DQ Risk Note:</strong><br/>${esc(t.riskNote||'—')}</div>
-      ${sku ? `<h3>Matched Product &amp; Spec-Gap Check (${esc(sku.code)})</h3><div class="note"><strong>${esc(sku.name)}</strong> (${esc(sku.category)}) · MII: <strong>${sku.makeInIndia===true?'YES':skuOv.miiPctActual!=null&&skuOv.miiPctActual!==''?skuOv.miiPctActual+'% CA':'UNSTATED'}</strong> · BIS R-No: <strong>${esc(skuOv.bisRNo||'Not logged')}</strong> · Warranty: ${esc(sku.warranty)} · PDF: ${esc(sku.datasheetLabel)}${skuGaps.length?`<ul style="margin:6px 0 0;padding-left:18px;">${skuGaps.map(g=>`<li><strong>[${esc(g.level)}] ${esc(g.label)}:</strong> ${esc(g.detail)}</li>`).join('')}</ul>`:''}</div>` : ''}
+      ${sku ? `<h3>Matched Product &amp; Spec-Gap Check (${esc(sku.code)})</h3><div class="note"><strong>${esc(sku.name)}</strong> (${esc(sku.category)}) · MII: <strong>${sku.makeInIndia===true?'YES':skuOv.miiPctActual!=null&&skuOv.miiPctActual!==''?skuOv.miiPctActual+'% CA':'UNSTATED'}</strong> · BIS R-No: <strong>${esc(skuOv.bisRNo||'Not logged')}</strong> · Warranty: ${esc(sku.warranty)} · PDF: ${esc(sku.datasheetLabel)}${vaultSheets.length?`<br/><strong>Doc Vault PDFs:</strong> ${vaultSheets.map(vs=>esc(vs.file)+' ('+esc(vs.sizeLabel)+')').join(' · ')}`:''}${skuGaps.length?`<ul style="margin:6px 0 0;padding-left:18px;">${skuGaps.map(g=>`<li><strong>[${esc(g.level)}] ${esc(g.label)}:</strong> ${esc(g.detail)}</li>`).join('')}</ul>`:''}</div>` : ''}
       <h3>Certificates Required &amp; Recommended (${certRows.length})</h3>
       <table><thead><tr><th>Certificate</th><th>Type</th><th>Vault Status</th><th>Ref / Expiry</th><th>Action Note</th></tr></thead><tbody>${certRows.map(({c,isReq,st,e})=>`<tr><td><strong>${esc(c.code)}</strong><br/>${esc(c.name)}</td><td>${isReq?'REQUIRED':'RECOMMENDED'}</td><td><strong>${esc(st.label)}</strong></td><td>${esc(e.certNo||'—')}<br/>${esc(e.expiresOn||'—')}</td><td>${esc(c.action)}</td></tr>`).join('')}</tbody></table>
       <h3>Applicable Compliances &amp; Mandates (${matchedRules.length})</h3>
       <table><thead><tr><th>Mandate</th><th>Authority</th><th>Status</th><th>Requirement / Note</th></tr></thead><tbody>${matchedRules.map(r=>`<tr><td><strong>${esc(r.mandate)}</strong></td><td>${esc(r.authority)}</td><td><strong>${esc(r.yuraStatus)}</strong></td><td>${esc(r.note)}</td></tr>`).join('')}</tbody></table>
       <h3>Zero-DQ Gate Status (${a.checks.length} Points)</h3>
       <table><thead><tr><th>Check</th><th>Status</th><th>Detail</th></tr></thead><tbody>${a.checks.map(c=>`<tr><td>${esc(c.label)}</td><td><strong>${esc(c.status)}</strong></td><td>${esc(c.detail||'')}${c.fix&&c.status!=='PASS'?' Fix: '+esc(c.fix):''}</td></tr>`).join('')}</tbody></table>
+      <h3>7-Step GeM Apply Checklist (${doneN}/7 Done)</h3>
+      <table><thead><tr><th>#</th><th>Step</th><th>Status</th><th>Guidance</th></tr></thead><tbody>${BID_APPLY_STEPS.map((st,i)=>`<tr><td>${i+1}</td><td>${esc(st.label)}</td><td><strong>${chk[st.k]?'DONE':'PENDING'}</strong></td><td>${esc(st.tip)}</td></tr>`).join('')}</tbody></table>
       <h3>Cover-1 Credential Summary &amp; Pre-Bid Clarification Draft</h3>
       <pre>${esc(packetText)}</pre>
       <div class="meta" style="margin-top:14px;">Source: ${t.sourceUrl ? esc(t.sourceUrl) : 'Verify on bidplus.gem.gov.in'} · Approvals: Tech Lead ________________ &nbsp;|&nbsp; Finance / EMD ________________ &nbsp;|&nbsp; CEO ________________</div>
