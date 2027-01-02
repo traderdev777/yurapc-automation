@@ -11982,6 +11982,50 @@
       toast('Asset removed', 'info');
     }
 
+    function printWarrantyStickerHTML(id) {
+      const a = (state.warrantyAssets || []).find(x => x.id === id);
+      if (!a) return;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>Warranty Tag — ${esc(a.serialNo)}</title>
+      <style>
+        body{font-family:Inter,Arial,sans-serif;background:#f1f5f9;margin:0;padding:24px;display:flex;flex-direction:column;align-items:center;}
+        .tag{width:420px;border:2px solid #0e1f32;border-radius:12px;background:#fff;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.08);}
+        .hdr{background:#0e1f32;color:#fff;padding:12px 16px;border-bottom:3px solid #f4b400;display:flex;justify-content:space-between;align-items:center;}
+        .brand{font-size:18px;font-weight:800;letter-spacing:.02em;}
+        .badge{background:#f4b400;color:#0e1f32;font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:999px;text-transform:uppercase;}
+        .body{padding:14px 16px;font-size:12px;line-height:1.45;}
+        .sn-box{border:1.5px dashed #1f64c8;background:#f0f6ff;border-radius:8px;padding:8px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;}
+        .sn{font-family:monospace;font-size:18px;font-weight:800;color:#0e1f32;}
+        .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:11.5px;}
+        .lbl{color:#64748b;font-size:10px;text-transform:uppercase;}
+        .hdd{margin-top:8px;background:#fef2f2;border:1px solid #ef4444;color:#991b1b;padding:4px 8px;border-radius:6px;font-size:10.5px;font-weight:700;text-align:center;}
+        .ftr{margin-top:10px;padding-top:8px;border-top:1px solid #e2e8f0;font-size:10.5px;color:#334155;}
+        .noprint{margin-bottom:14px;}
+        @media print{body{background:#fff;padding:0;} .tag{box-shadow:none;} .noprint{display:none;}}
+      </style></head><body>
+      <div class="noprint"><button onclick="window.print()" style="background:#1f64c8;color:#fff;border:0;padding:8px 16px;border-radius:6px;font-weight:700;cursor:pointer;">🖨 Print / Save Label</button></div>
+      <div class="tag">
+        <div class="hdr"><div class="brand"><span style="color:#60a5fa;">YURA</span><span style="color:#f4b400;">PC</span>®</div><span class="badge">Warranty &amp; Service Tag</span></div>
+        <div class="body">
+          <div class="sn-box"><div><div class="lbl">Serial Number</div><div class="sn">${esc(a.serialNo)}</div></div><div style="text-align:right;"><div class="lbl">Model / SKU</div><strong style="font-size:13px;">${esc(a.sku)}</strong></div></div>
+          <div class="grid">
+            <div><div class="lbl">Buyer / Consignee</div><strong>${esc(a.buyer)}</strong></div>
+            <div><div class="lbl">GEMC / Contract</div><strong style="font-family:monospace;">${esc(a.gemcNo || 'Verify PO')}</strong></div>
+            <div><div class="lbl">Delivery Date</div><strong>${esc(a.deliveryDate)}</strong></div>
+            <div><div class="lbl">Warranty Valid Until</div><strong style="color:#15803d;">${esc(a.warrantyEnd)} (${esc(a.warrantyYears || 3)} Yr)</strong></div>
+          </div>
+          ${a.nonReturnHdd ? `<div class="hdd">⚠ NON-RETURN OF FAULTY HDD POLICY APPLIES</div>` : ''}
+          ${a.notes ? `<div style="margin-top:6px;font-size:10.5px;color:#475569;"><strong>Site / Notes:</strong> ${esc(a.notes)}</div>` : ''}
+          <div class="ftr">
+            <strong>YURATECH GLOBAL PVT. LTD.</strong> · Udyam: UDYAM-MH-18-0272018<br/>
+            Support: ${esc(YURAPC_SUPPORT_CONTACT.email)} · ${esc(YURAPC_SUPPORT_CONTACT.phone)}<br/>
+            Portal: https://warranty.yurapc.com
+          </div>
+        </div>
+      </div></body></html>`;
+      downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8;' }), `Warranty_Tag_${a.serialNo.replace(/[^a-zA-Z0-9_-]/g, '_')}.html`);
+      toast(`Downloaded Warranty Tag for ${a.serialNo}`, 'success');
+    }
+
     function exportTicketsCSV() {
       const rows = (state.serviceTickets || []);
       const header = ['Ticket No', 'Status', 'Priority', 'Created', 'Buyer', 'GEMC No', 'SKU', 'Serial No', 'Issue Type', 'City', 'Engineer', 'Summary'];
@@ -12117,6 +12161,7 @@ Email: support@yuratechglobal.com | SLA Target: Resolution within 48–72 hrs on
                       <td class="py-3 px-3 tabular">${esc(a.deliveryDate)} → <strong>${esc(a.warrantyEnd)}</strong><div class="mt-0.5"><span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${wCls}">${wLbl}</span></div></td>
                       <td class="py-3 px-3">${a.nonReturnHdd ? '<span class="px-1.5 py-0.5 rounded soft-badge-error text-[10px] font-semibold">NON-RETURN HDD</span>' : '<span class="text-[var(--muted-foreground)]">Standard RMA</span>'}</td>
                       <td class="py-3 px-4 text-right whitespace-nowrap space-x-2">
+                        <button onclick="printWarrantyStickerHTML('${esc(a.id)}')" class="text-[var(--success)] font-semibold hover:underline" title="Print Warranty & Service Tag">🏷 Tag</button>
                         <button onclick='openServiceTicketModal(${JSON.stringify({buyer:a.buyer,gemcNo:a.gemcNo,sku:a.sku,serialNo:a.serialNo})})' class="text-[var(--primary)] font-semibold hover:underline">+ Ticket</button>
                         <button onclick="deleteAsset('${esc(a.id)}')" class="text-[var(--error)] hover:underline">Del</button>
                       </td>

@@ -23,27 +23,29 @@ flowchart LR
   API --> UI["web/index.html (Responsive YURAPC UI)"]
 ```
 
-## Key Modules (`v7.4`)
-- `web/index.html` — Single-file, responsive (`360px`–`1440px+`), **installable PWA (`v7.4`)** YURAPC®-branded bidding OS featuring **13 modules** (`1–9, 0, O, P, S` shortcuts, `A` Alerts Bell, `?` Help, collapsible desktop sidebar + safe-area scrollable mobile nav):
-  - **Command Center** — Live Critical Alert Banner, **Weekly Bid Report** with **Live Bid Outcome Log & Win Rate %** (fed from Bid Drawer Sec. 9), and clickable **Active Fit** (`GO` / `FIX` / `CHECK`) pills.
+## Key Modules (`v8.6`)
+- `web/index.html` — Single-file, responsive (`360px`–`1440px+`), **installable PWA (`v8.6`)** YURAPC®-branded bidding OS featuring **13 modules** (`1–9, 0, O, P, S` shortcuts, `A` Alerts Bell, `?` Help, collapsible desktop sidebar + safe-area scrollable mobile nav):
+  - **Command Center** — Live Critical Alert Banner, **Weekly Bid Report**, **AI Orchestrator Daily Standup & Next-Best Actions** (`Copy Morning Standup` + `Copy Buyer Pitch Brief`), **Live Readiness Funnel**, **Active Disclosed Units by Category**, and **Win / Loss Intelligence Breakdown** (by product line, DQ root cause & Team Outcome Log + CSV export).
   - **War Room** — 5-stage Kanban execution board with drag-and-drop, mobile arrows & CSV export.
-  - **Open GeM Bids** — **`54` verified GeM bids (`48` Active / `6` Closed · `622` active disclosed units)**, **Active-only by default** (closed `31-12-2026` / `01-01-2027` hidden until toggled), GO/Watch/No-Go triage, Quick-Fill PDF, WhatsApp/Email share, Cards/Table & Compare Dock.
+  - **Open GeM Bids** — **`54` verified GeM bids (`48` Active / `6` Closed · `622` active disclosed units)**, **Active-only by default**, **GeM Bid PDF / Text Auto-Fill Parser** (`📄 Auto-Fill PDF` w/ DQ flag detection), GO/Watch/No-Go triage, WhatsApp/Email share, Cards/Table & Compare Dock.
   - **Priority Ranking** — **Active-only by default**, `Qty` column, inline **`GO` / `FIX` / `CHECK`** badges, **`Prep` (`X/7`)** checklist progress column, outcome tags, `Qualification Fit →` shortcut, Score/Closing/Qty/Value sorting & formula-safe CSV export.
   - **Pricing & Margin** — 3-scenario unit economics + GeM RA Walk-Away Floor vs `9` real L1→L2 spreads.
-  - **Deadlines & EMD** — **Active-only by default** with `Active / Closed / All` pills, EMD cash-flow refund tracker & `.ics` calendar export (13-point Zero-DQ reminder).
-  - **Zero-DQ Studio** — **13-point gate** w/ live SKU spec-gap check, **`Top DQ Blockers Across 48 Active Bids`** executive card (flagging historical `MII MSE` DQs `9842232 / 9982927 / 8528988`, `ISO/IEC 27001:2022 PASS`, `EPR 2022`), Corrigendum Diff Checker, Dual Sign-Off & Cover-1 draft.
-  - **Compliances (`6` sub-tabs)** — **`Certificates & Vault`** (pre-seeded w/ real scan numbers: `ISO 9001 UK-02-VS-04054`, `ISO 14001 UK-02-VS-04084`, `ISO 20000-1 UK-02-VS-04086`, `ISO 45001 UK-02-VS-04085`, **`ISO/IEC 27001:2022 IM-56250/0925`**, `CE IPAFG0093 / FCC 0136 / UL 0137`, `ZED_18092023_84440`, **`UDYAM-MH-18-0272018`** + direct scan links inside drawers), **`Doc Vault (18)`** (`web/vault/`: `11` official cert scans + `7` datasheet PDFs + `10` private upload checklist slots), **`Qualification Fit (48)`** (plain-English Bid vs. Quality matrix, 5-blocker `Fix Now →` cards, 7-step apply flow & CSV export), **`Corporate & Statutory`**, **`Tender Matrix`**, and **`Declarations & Exports (5)`**.
+  - **Deadlines & EMD** — **Active-only by default**, **CFO Capital Engine** (multi-bid Working-Capital, EMD & `3%/5%/10%` ePBG simulator + Cash Plan CSV), EMD cash-flow refund tracker & `.ics` calendar export.
+  - **Zero-DQ Studio** — **13-point gate** w/ live SKU spec-gap check, **`Top DQ Blockers Across 48 Active Bids`** executive card, Corrigendum Diff Checker, Dual Sign-Off & Cover-1 draft.
+  - **Compliances (`6` sub-tabs)** — **`Certificates & Vault`** (pre-seeded w/ verified official scan numbers: `ISO 9001 UK-02-VS-04054`, `ISO 14001 UK-02-VS-04084`, `ISO 20000-1 UK-02-VS-04086`, `ISO 45001 UK-02-VS-04085`, **`ISO/IEC 27001:2022 IM-56250/0925`**, `CE IPAFG0093` [1st Surv. due `2027-01-20`], `FCC 0136 / UL 0137`, `ZED_18092023_84440`, **`UDYAM-MH-18-0272018`**), **`Doc Vault (18)`**, **`Qualification Fit (48)`**, **`Corporate & Statutory`**, **`Tender Matrix`**, and **`Declarations & Exports (5)`**.
   - **Rivals & OEMs** — `21` global brands & Indian local OEMs, `48` participating bidders, `24` GeM results, `21` tracked moves, `9` real L1→L2 spreads & printable Rival Playbook HTML.
   - **SI & OEM Partners Ecosystem** — SI directory, MAF Conflict Ledger, OEM partners, BIS/MII risk matrices & RFQ/MAF drafts.
   - **Orders & Cash** — Post-bid GEMC → Dispatch → CRAC → Payment → ePBG tracker with **`Service Desk (S) →`** handoff.
   - **Products (`P`)** — 5 official `yurapc.com` series (`YD100`, `YA100`, `YW100`, `YM100`, `YT100`) linked directly to saved local **`Doc Vault` PDFs**, 21-row spec matrix, live spec-gap audit & custom variant CRUD.
-  - **After-Sales & Service Desk (`S`)** — **Tickets & SLA** (zero-fake live CRUD, status flow, WhatsApp updates, CSV), **Warranty & Assets** (serial lookup, auto expiry, **AMC renewal ≤90d**, Non-Return HDD flag, CSV), and **Service Toolkit** (copyable GeM L1/L2/L3 Escalation Matrix, Non-Return HDD & 5-Yr EOL letters, 4-step field triage & support links) — wired to **Alerts Bell**!
-  - **Bid Details Drawer & Printable Dossier (`v7.0`)** — 10-section drawer (Fit verdict banner, 7-section compliance/cert/draft pack, persistent **7-Step GeM Apply Checklist**, **Win/Loss Root-Cause Log**, and auto-filled **Pre-Bid Clarification Email Draft**).
-- `web/vault/` — Real fetched official assets: `certificates/` (`11` official scans from `yurapc.com/certification`), `datasheets/` (`7` PDFs from `yurapc.com` & `warranty.yurapc.com`), and structured `manifest.json`.
+  - **After-Sales & Service Desk (`S`)** — Full-stack **SQLite-synced** **Tickets & SLA** (`/api/tickets`), **Warranty & Assets** (`/api/warranty-assets`, serial lookup, **AMC renewal ≤90d**, Non-Return HDD flag, **printable Warranty & Service Tag `🏷 Tag`**, CSV), and **Service Toolkit** — wired to **Alerts Bell**!
+  - **Bid Details Drawer & One-Click Cover-1 Pack (`v8.4`)** — 10-section drawer, printable **Bid Approval Dossier**, and **`📦 Cover-1 Pack`** (PPP-MII, GFR 144(xi), Non-Blacklisting & Doc Vault checklist).
+- `web/vault/` — Real fetched official assets: `certificates/` (`11` official scans), `datasheets/` (`7` PDFs), and structured `manifest.json`.
 - `web/data/live_feed.json` — Verified live public data feed (`mode: "real_data_only"`, refreshed `2 Jan 2027`): `live_tenders` (`54`), `oem_profiles` (`21`), `rival_moves` (`21`), `verified_l1_l2_spreads` (`9`), `si_partners` (`2`), `oem_partners` (`7`), and `channel_record`.
+- `.github/workflows/pages.yml` — Hardened two-job (`build` → `deploy`) GitHub Pages deployment.
 - `.github/workflows/sync-live-tenders.yml` — Scheduled daily sync (`07:00 IST` / `01:30 UTC`) running merge-safe `app/live_sync.py` & `app/email_connector.py`.
-- `.github/workflows/daily-rivals-report.yml` — Scheduled **daily continuous Rival Intelligence Report** (`08:30 IST` / `03:00 UTC`) sending `21` OEMs, `21` moves & `9` L1–L2 spreads to `traderdev25007@gmail.com`.
-- `.github/workflows/weekly-digest.yml` — Scheduled Monday executive digest (`08:00 IST` / `02:30 UTC`).
+- `.github/workflows/daily-rivals-report.yml` — Scheduled **daily continuous Rival Intelligence Report** (`08:30 IST` / `03:00 UTC`).
+- `.github/workflows/daily-dq-report.yml` — Scheduled **daily plain-English Disqualified Bids Report** (`09:00 IST` / `03:30 UTC`).
+- `.github/workflows/weekly-digest.yml` — Scheduled Monday executive digest (`08:00 IST` / `02:30 UTC`) with **After-Sales SLA & AMC rollup** & verified cert reminders.
 - `app/live_sync.py` — Validates, normalizes (preserving `null` for undisclosed fields), deduplicates, and writes imported live tender feeds.
 - `app/company_profiler.py` — Extracts OEM products, certifications, turnover, capacity & keywords from website HTML/text with SSRF validation.
 - `app/rfp_parser.py` — Extracts bid ID, portal, buyer, category, qty, value, EMD, turnover, MII %, closing days & certifications from raw RFP text.
