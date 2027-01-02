@@ -4674,6 +4674,223 @@
     // =========================================================================
     // 5. VIEWS (100% REAL DATA ONLY)
     // =========================================================================
+    function buildExecutiveSnapshot() {
+      const active = allTenders().filter(t => !(t.closingDate && t.daysLeft < 0));
+      const evaluated = active.map(t => ({ t, fit: evaluateBidQualificationFit(t) }));
+      const goList = evaluated.filter(x => x.fit.verdict === 'GO').sort((a, b) => dlSort(a.t) - dlSort(b.t) || b.fit.score - a.fit.score);
+      const fixList = evaluated.filter(x => x.fit.verdict === 'FIX').sort((a, b) => b.fit.score - a.fit.score || dlSort(a.t) - dlSort(b.t));
+      const skipList = evaluated.filter(x => x.fit.verdict === 'SKIP_CHECK');
+      const prepHigh = active.filter(t => {
+        const chk = (state.bidApplyChecks && state.bidApplyChecks[t.id]) || {};
+        return Object.values(chk).filter(Boolean).length >= 5;
+      });
+      const outcomesLogged = Object.keys(state.bidOutcomes || {}).filter(k => state.bidOutcomes[k] && state.bidOutcomes[k].status).length;
+      const openTickets = (state.serviceTickets || []).filter(tk => !['RESOLVED', 'CLOSED'].includes(tk.status));
+      const critTickets = openTickets.filter(tk => tk.priority === 'CRITICAL');
+      const amcDue90 = (state.warrantyAssets || []).filter(a => {
+        if (!a.warrantyEnd) return false;
+        const d = Math.round((new Date(a.warrantyEnd + 'T00:00:00Z') - new Date(todayISO() + 'T00:00:00Z')) / 86400000);
+        return d >= 0 && d <= 90;
+      });
+      const ceDays = Math.round((new Date('2027-01-20T00:00:00Z') - new Date(todayISO() + 'T00:00:00Z')) / 86400000);
+      const sortedPcts = REAL_SPREADS.map(s => s.pct).sort((a, b) => a - b);
+      const medGap = sortedPcts.length ? sortedPcts[Math.floor(sortedPcts.length / 2)] : 0;
+      const zeroEmdActive = active.filter(t => t.emdLakhs === 0 || t.msmeEmdExempt).length;
+      const homeActive = active.filter(t => t.region === 'West' || /maharashtra|mumbai|pune|thane|solapur|wardha|gujarat/i.test(t.buyer || '')).length;
+      const skuUnits = new Map();
+      let undisclosedQtyCnt = 0;
+      let totalActiveUnits = 0;
+      active.forEach(t => {
+        if (t.qty != null && Number(t.qty) > 0) {
+          totalActiveUnits += Number(t.qty);
+          skuUnits.set(t.category, (skuUnits.get(t.category) || 0) + Number(t.qty));
+        } else {
+          undisclosedQtyCnt++;
+        }
+      });
+      const skuRows = [...skuUnits.entries()].sort((a, b) => b[1] - a[1]);
+      return {
+        active, goList, fixList, skipList, prepHigh, outcomesLogged,
+        openTickets, critTickets, amcDue90, ceDays, medGap,
+        zeroEmdActive, homeActive, skuRows, undisclosedQtyCnt, totalActiveUnits,
+        latestMove: allMoves()[0] || null
+      };
+    }
+
+    function copyMorningStandup() {
+      const s = buildExecutiveSnapshot();
+      const lines = [
+        `YURAPC® TenderOS v8.0 — Daily Executive Standup (${todayISO()})`,
+        `Active GeM Pipeline: ${s.active.length} bids | ${s.totalActiveUnits.toLocaleString('en-IN')} disclosed units (${s.undisclosedQtyCnt} Verify PDF)`,
+        `Readiness: GO ${s.goList.length} | FIX ${s.fixList.length} | CHECK ${s.skipList.length} | Prep ≥5/7: ${s.prepHigh.length} | Outcomes: ${s.outcomesLogged}`,
+        `Home-Zone (West/MH): ${s.homeActive} | Zero-EMD / MSME-Exempt: ${s.zeroEmdActive} | Median L1→L2 Spread: +${s.medGap.toFixed(1)}%`,
+        ``,
+        `1) URGENT COMPLIANCE:`,
+        s.ceDays >= 0
+          ? `   - CE LVD 2014/35/EU (IPAFG0093): 1st Surveillance due 2027-01-20 (${s.ceDays}d left)`
+          : `   - CE LVD 2014/35/EU (IPAFG0093): Verify 1st Surveillance status (due 2027-01-20)`,
+        `   - ISO/IEC 27001:2022 (IM-56250/0925): Active to 2028-09-14 (archive 2026-09-14 surv.)`,
+        ``,
+        `2) FASTEST GO OPPORTUNITIES:`,
+        ...(s.goList.slice(0, 3).map(({ t }) => `   - ${t.bidNo} | ${t.buyer} | Qty: ${t.qty ?? 'Verify PDF'} | Due ${t.closingDate || 'Verify'} (${t.daysLeft != null ? t.daysLeft + 'd' : '—'}) | EMD: ${t.emdLabel}`)),
+        ...(s.goList.length ? [] : [`   - None currently marked GO.`]),
+        ``,
+        `3) QUICK-WIN FIXES (HIGHEST FIT):`,
+        ...(s.fixList.slice(0, 2).map(({ t, fit }) => `   - ${t.bidNo} | ${t.buyer} (Fit ${fit.score}) | Fix: ${fit.fixPoints[0] || fit.riskPoints[0] || 'Check PDF'}`)),
+        ``,
+        `4) AFTER-SALES & AMC PULSE:`,
+        `   - Open SLA Tickets: ${s.openTickets.length} (Critical: ${s.critTickets.length}) | AMC Renewals ≤90d: ${s.amcDue90.length}`,
+        ...(s.latestMove ? [``, `5) LATEST RIVAL MOVE:`, `   - [${s.latestMove.date}] ${s.latestMove.entity}: ${s.latestMove.summary}`] : [])
+      ];
+      navigator.clipboard?.writeText(lines.join('\n')).then(
+        () => toast('Copied Morning Standup Briefing (v8.0)', 'success'),
+        () => toast('Clipboard blocked — try HTTPS or copy manually', 'error')
+      );
+    }
+
+    function copyBuyerPitchBrief() {
+      const brief = [
+        `YURATECH GLOBAL PRIVATE LIMITED — YURAPC® Official OEM Credentials Brief`,
+        `CIN: U72100MH2019PTC331014 | GSTIN: 27AABCY1647F1ZC | Udyam: UDYAM-MH-18-0272018`,
+        `Status: DPIIT-Recognized Startup OEM | FY25 Revenue: ₹55.52 Cr (+429.48% YoY)`,
+        ``,
+        `PROVEN GeM & PUBLIC SECTOR TRACK RECORD:`,
+        `• ${YURATECH_RECORD.totalBids.toLocaleString('en-IN')} Total Bids (${YURATECH_RECORD.totalWins.toLocaleString('en-IN')} Verified Wins · ₹${YURATECH_RECORD.totalValueCr} Cr Awarded)`,
+        `• Active GeM Coverage: Pan-India OEM delivery & onsite warranty support`,
+        ``,
+        `OFFICIAL PRODUCT PORTFOLIO (yurapc.com):`,
+        `• YD100 — Commercial Desktop PCs (Corporate / PSU / Defence / Edu)`,
+        `• YA100 — All-in-One Desktop PCs`,
+        `• YW100 — High-Performance Graphics & AI Workstations`,
+        `• YM100 — Commercial LED Monitors (19.5", 21.5", 23.8", 32")`,
+        `• YT100 — Commercial Tablets (verify upgraded BOM / MII per tender)`,
+        ``,
+        `VERIFIED CERTIFICATIONS (Vault Scans on File):`,
+        `• ISO 9001:2015 (UK-02-VS-04054) · ISO 14001:2015 (UK-02-VS-04084)`,
+        `• ISO/IEC 20000-1:2018 (UK-02-VS-04086) · ISO 45001:2018 (UK-02-VS-04085)`,
+        `• ISO/IEC 27001:2022 (IM-56250/0925, valid to 2028-09-14) · ISO 50001:2018 (EM-47412/824)`,
+        `• CE LVD 2014/35/EU (IPAFG0093) · FCC Part 15B (IPAFG0136) · UL (IPAFG0137)`,
+        `• MIL-STD-810H (CM-49016/1124) · MSME ZED Pledge (ZED_18092023_84440)`,
+        ``,
+        `Support & Enquiries: ${YURAPC_SUPPORT_CONTACT.email} | ${YURAPC_SUPPORT_CONTACT.phone} | https://yurapc.com`
+      ].join('\n');
+      navigator.clipboard?.writeText(brief).then(
+        () => toast('Copied YURAPC® Buyer Pitch Brief', 'success'),
+        () => toast('Clipboard blocked — try HTTPS or copy manually', 'error')
+      );
+    }
+
+    function renderExecutiveAICard() {
+      const s = buildExecutiveSnapshot();
+      const maxUnits = s.skuRows.length ? s.skuRows[0][1] : 1;
+      const barColors = { 'Desktops': '#2670e1', 'All-in-One PCs': '#12b76a', 'Workstations': '#f4b400', 'Monitors': '#7c3aed', 'Tablets': '#ef4444' };
+      const funnelMax = s.active.length || 1;
+      return `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide soft-badge-primary">AI Orchestrator · v8.0</span>
+                <span class="text-[11px] text-[var(--muted-foreground)] tabular">${todayISO()} · Live Deterministic Briefing</span>
+              </div>
+              <h3 class="text-sm sm:text-base font-bold mt-1">Daily Executive Standup, Readiness Funnel &amp; Next-Best Actions</h3>
+            </div>
+            <div class="flex flex-wrap gap-2 text-xs">
+              <button onclick="copyMorningStandup()" class="yura-btn-primary px-3 py-1.5 font-semibold">📋 Copy Morning Standup</button>
+              <button onclick="copyBuyerPitchBrief()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] font-semibold transition-colors">📣 Copy Buyer Pitch Brief</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+            <!-- Left: Prioritized Next-Best Actions -->
+            <div class="xl:col-span-7 space-y-2.5 text-xs">
+              <div class="p-3 rounded-xl border border-[var(--warning)]/40 bg-[var(--warning)]/5 flex flex-wrap items-center justify-between gap-2">
+                <div class="space-y-0.5">
+                  <div class="font-bold text-[var(--warning)]">1. Urgent Compliance Guard — CE LVD 2014/35/EU (IPAFG0093)</div>
+                  <div class="text-[11px] text-[var(--muted-foreground)]">1st Surveillance audit due <strong>2027-01-20</strong> (${s.ceDays >= 0 ? `${s.ceDays} days left` : 'overdue — verify'}) · ISO/IEC 27001:2022 verified (IM-56250/0925).</div>
+                </div>
+                <button onclick="state.complianceSubTab='docs'; switchTab('certs')" class="px-2.5 py-1 rounded-lg soft-badge-warning font-semibold whitespace-nowrap">Doc Vault →</button>
+              </div>
+
+              <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)]/60 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-[var(--success)]">2. Fastest GO Revenue Queue (${s.goList.length} Active GO)</span>
+                  <button onclick="state.qualFitFilter='GO'; state.complianceSubTab='fit'; switchTab('certs')" class="text-[11px] text-[var(--primary)] font-semibold hover:underline">View all GO →</button>
+                </div>
+                ${s.goList.slice(0, 3).map(({ t, fit }) => `
+                  <button onclick="openBidDrawer('${esc(t.id)}')" class="w-full text-left px-2.5 py-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--success)] flex flex-wrap items-center justify-between gap-2 transition-colors">
+                    <span class="font-medium truncate max-w-[68%]"><span class="font-mono font-bold">${esc(t.bidNo)}</span> · ${esc(t.buyer)}</span>
+                    <span class="tabular text-[11px] text-[var(--muted-foreground)]">${t.qty != null ? `${t.qty}u · ` : ''}${t.daysLeft != null ? `${t.daysLeft}d left · ` : ''}<strong class="text-[var(--success)]">Fit ${fit.score}</strong></span>
+                  </button>
+                `).join('') || `<div class="text-[11px] text-[var(--muted-foreground)]">No GO bids currently active.</div>`}
+              </div>
+
+              <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)]/60 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-[var(--primary)]">3. Quick-Win FIX Queue (${s.fixList.length} Active FIX)</span>
+                  <button onclick="state.qualFitFilter='FIX'; state.complianceSubTab='fit'; switchTab('certs')" class="text-[11px] text-[var(--primary)] font-semibold hover:underline">Open Fix Roadmap →</button>
+                </div>
+                ${s.fixList.slice(0, 2).map(({ t, fit }) => `
+                  <button onclick="openBidDrawer('${esc(t.id)}')" class="w-full text-left px-2.5 py-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] flex flex-wrap items-center justify-between gap-2 transition-colors">
+                    <span class="truncate max-w-[65%]"><span class="font-mono font-bold">${esc(t.bidNo)}</span> · ${esc(fit.fixPoints[0] || fit.riskPoints[0] || 'Check PDF terms')}</span>
+                    <span class="tabular text-[11px] text-[var(--primary)] font-semibold">Fit ${fit.score} →</span>
+                  </button>
+                `).join('') || `<div class="text-[11px] text-[var(--muted-foreground)]">No FIX items queued.</div>`}
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button onclick="switchTab('aftersales')" class="text-left p-2.5 rounded-xl border border-[var(--border)] hover:border-[var(--primary)] transition-colors">
+                  <div class="text-[10px] font-bold uppercase text-[var(--muted-foreground)]">4. After-Sales &amp; AMC Pulse</div>
+                  <div class="font-bold tabular mt-0.5">${s.openTickets.length} Open Tickets · ${s.amcDue90.length} AMC ≤90d</div>
+                  <div class="text-[11px] text-[var(--muted-foreground)]">${s.critTickets.length ? `${s.critTickets.length} critical SLA active` : 'No critical SLA tickets'} · Open Desk (S) →</div>
+                </button>
+                <button onclick="switchTab('rivals')" class="text-left p-2.5 rounded-xl border border-[var(--border)] hover:border-[var(--primary)] transition-colors">
+                  <div class="text-[10px] font-bold uppercase text-[var(--muted-foreground)]">5. Rival Pricing Edge</div>
+                  <div class="font-bold tabular mt-0.5 text-[var(--success)]">+${s.medGap.toFixed(1)}% Median L1→L2 Spread</div>
+                  <div class="text-[11px] text-[var(--muted-foreground)] truncate">${s.latestMove ? `Latest: ${esc(s.latestMove.entity)} (${esc(s.latestMove.date)})` : 'Open Rival Radar →'}</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Right: Live Readiness Funnel & Disclosed Units by SKU -->
+            <div class="xl:col-span-5 space-y-3 text-xs">
+              <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)]/60 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold">Live Bid Readiness Funnel</span>
+                  <span class="text-[11px] text-[var(--muted-foreground)] tabular">${s.homeActive} West/MH · ${s.zeroEmdActive} ₹0 EMD</span>
+                </div>
+                ${[
+                  { label: 'Active GeM Bids', val: s.active.length, color: '#2670e1' },
+                  { label: 'GO (Ready to Bid)', val: s.goList.length, color: '#12b76a' },
+                  { label: 'FIX (1–2 Action Gaps)', val: s.fixList.length, color: '#f4b400' },
+                  { label: 'Checklist Prep ≥5/7', val: s.prepHigh.length, color: '#7c3aed' },
+                  { label: 'Outcomes Logged', val: s.outcomesLogged, color: '#0ea5e9' }
+                ].map(row => `
+                  <div class="space-y-0.5">
+                    <div class="flex justify-between text-[11px]"><span>${row.label}</span><span class="font-bold tabular">${row.val}</span></div>
+                    <div class="h-1.5 rounded-full bg-[var(--border)] overflow-hidden"><div class="h-full rounded-full transition-all" style="width:${Math.max(row.val ? 4 : 0, Math.round((row.val / funnelMax) * 100))}%;background:${row.color};"></div></div>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)]/60 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold">Active Disclosed Units by Category</span>
+                  <span class="text-[11px] text-[var(--muted-foreground)] tabular">${s.totalActiveUnits.toLocaleString('en-IN')}u · ${s.undisclosedQtyCnt} Verify PDF</span>
+                </div>
+                ${s.skuRows.map(([cat, qty]) => `
+                  <div class="space-y-0.5">
+                    <div class="flex justify-between text-[11px]"><span>${esc(cat)}</span><span class="font-bold tabular">${qty.toLocaleString('en-IN')} units</span></div>
+                    <div class="h-1.5 rounded-full bg-[var(--border)] overflow-hidden"><div class="h-full rounded-full" style="width:${Math.max(5, Math.round((qty / maxUnits) * 100))}%;background:${barColors[cat] || '#64748b'};"></div></div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function renderOverview() {
       const tenders = allTenders();
       const disclosed = tenders.filter(t => t.valueCr != null);
@@ -4686,12 +4903,12 @@
       const dqCountOv = REAL_GEM_RESULTS.filter(r => /DISQUALIFIED|DQ/i.test(r.outcome || '')).length;
       return `
         <div class="space-y-5 fade-in">
-          <!-- Hero Banner (v5.9) -->
+          <!-- Hero Banner (v8.0) -->
           <div class="executive-hero rounded-2xl p-5 sm:p-6 space-y-5">
             <div class="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
               <div class="space-y-2 max-w-3xl">
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span class="px-2.5 py-0.5 rounded-full badge-gold font-bold tracking-wide">TENDEROS v5.9</span>
+                  <span class="px-2.5 py-0.5 rounded-full badge-gold font-bold tracking-wide">TENDEROS v8.0</span>
                 </div>
                 <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">YURATECH GLOBAL (<span style="color:#60a5fa;">YURA</span><span style="color:#f4b400;">PC</span>®) — Autonomous Bid Operating System</h2>
               </div>
@@ -4790,6 +5007,9 @@
 
           <!-- Weekly Bid Performance Report (Submitted, Wins, Losses, Reasons & Betterment) -->
           ${renderWeeklyReportWidget()}
+
+          <!-- Executive AI Daily Standup, Readiness Funnel & Next-Best Actions (v8.0) -->
+          ${renderExecutiveAICard()}
 
           <!-- Live Open Pipeline Analytics (100% real counts) -->
           ${(() => {
@@ -10863,8 +11083,10 @@
         { label: 'Export Live Alerts CSV', hint: 'Deadlines, corrigenda, compliances & certs', run: 'closeModal(); exportAlertsCSV();' },
         { label: 'Enable Browser Notifications', hint: 'Native desktop alert ping', run: 'closeModal(); enableBrowserAlerts();' },
         { label: 'Export Deadlines Calendar (.ics)', hint: 'RFC-5545 + 24h Zero-DQ alerts', run: 'closeModal(); exportDeadlinesICS();' },
+        { label: 'AI Orchestrator: Copy Morning Standup', hint: 'Daily team briefing (WhatsApp / Slack)', run: 'closeModal(); copyMorningStandup();' },
+        { label: 'Marketing: Copy Buyer Pitch Brief', hint: 'Verified YURAPC® OEM credentials', run: 'closeModal(); copyBuyerPitchBrief();' },
         { label: 'Export Rival Price & Playbook HTML', hint: `${OEM_PROFILES.length} OEMs, ${allMoves().length} moves & quotes`, run: 'closeModal(); exportRivalDigestHTML();' },
-        { label: 'Export Board Brief HTML (v5.9)', hint: 'Executive summary', run: 'closeModal(); exportRealReportHTML();' },
+        { label: 'Export Board Brief HTML (v8.0)', hint: 'Executive summary', run: 'closeModal(); exportRealReportHTML();' },
         { label: 'Export Workspace Backup (JSON)', hint: 'Save vault, war-room & BOMs', run: 'closeModal(); exportWorkspaceBackup();' },
         { label: 'Restore Workspace Backup (JSON)', hint: 'Import saved state', run: 'closeModal(); openRestoreBackupModal();' },
         { label: '+ Log Rival / OEM Move', hint: 'Saved locally', run: 'closeModal(); openLogMoveModal();' },
