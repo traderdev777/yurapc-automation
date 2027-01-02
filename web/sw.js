@@ -1,5 +1,5 @@
-/* TenderOS · YURAPC v5.9 — Lightweight network-first Service Worker */
-const CACHE_NAME = 'tenderos-yurapc-v7.3';
+/* TenderOS · YURAPC v7.4 — Lightweight network-first Service Worker */
+const CACHE_NAME = 'tenderos-yurapc-v7.4';
 const CORE_ASSETS = ['./', './index.html', './data/live_feed.json', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {
