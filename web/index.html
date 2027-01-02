@@ -2031,6 +2031,7 @@
               s.bidsActiveDefaultV1 = true;
             }
             if (!s.deadlinesFilter) s.deadlinesFilter = 'ACTIVE';
+            if (!s.qualFitFilter) s.qualFitFilter = 'ALL_ACTIVE';
             return s;
           }
         }
@@ -2122,6 +2123,7 @@
         prioritySort: 'score',
         bidsActiveDefaultV1: true,
         deadlinesFilter: 'ACTIVE',
+        qualFitFilter: 'ALL_ACTIVE',
         theme: 'light',
         sidebarCollapsed: false,
         feedSyncedAt: '2027-01-02T04:40:00Z'
@@ -5081,6 +5083,7 @@
                   <option value="qty" ${ps==='qty'?'selected':''}>Sort: Qty (High → Low)</option>
                   <option value="value" ${ps==='value'?'selected':''}>Sort: Value (High → Low)</option>
                 </select>
+                <button onclick="state.complianceSubTab='fit'; switchTab('certs');" class="px-2.5 py-1 rounded-lg border border-[var(--primary)] soft-badge-primary font-semibold hover:opacity-90" title="Compare active bid requirements with our quality & compliances">Qualification Fit →</button>
                 <button onclick="exportPriorityCSV()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-medium hover:border-[var(--primary)]">↓ CSV</button>
               </div>
             </div>
@@ -5986,6 +5989,120 @@
       switchTab('bids');
     }
 
+    function evaluateBidQualificationFit(t) {
+      const txt = `${t.title || ''} ${t.pastAwardNote || ''} ${t.riskNote || ''}`;
+      const p = CORP_COMPLIANCE_PROFILE;
+      const certMap = new Map(REAL_CERTS.map(c => [c.id, getVaultStatus(c)]));
+      const readyPoints = [];
+      const fixPoints = [];
+      const riskPoints = [];
+
+      // 1. Turnover check (vs verified FY25 revenue ₹55.52 Cr)
+      if (t.minTurnoverCr != null) {
+        if (p.fy25RevCr >= t.minTurnoverCr) readyPoints.push(`Turnover OK (FY25 ₹${p.fy25RevCr} Cr vs ₹${t.minTurnoverCr} Cr asked)`);
+        else riskPoints.push(`Turnover below limit (needs ₹${t.minTurnoverCr} Cr)`);
+      } else {
+        readyPoints.push(`Turnover not disclosed (verify PDF; FY25 ₹${p.fy25RevCr} Cr)`);
+      }
+
+      // 2. BIS & ISO 9001 check
+      const bisSt = certMap.get('bis_crs');
+      if (bisSt && bisSt.status === 'EXPIRED') riskPoints.push('BIS CRS expired in Vault — blocks submission');
+      else if (bisSt && bisSt.status === 'VERIFIED') readyPoints.push('BIS CRS logged & verified');
+      else fixPoints.push('Confirm exact model BIS R-number on crsbis.in & log in Vault');
+
+      const iso9St = certMap.get('iso9001');
+      if (iso9St && iso9St.status === 'EXPIRED') riskPoints.push('ISO 9001 expired in Vault');
+      else if (iso9St && iso9St.status === 'VERIFIED') readyPoints.push('ISO 9001:2015 verified');
+
+      // 3. Make in India / YT100 Tablet gap
+      const isTablet = t.category === 'Tablets' || t.skuId === 'sku-yt100';
+      if (isTablet && (t.minLocalContentPct || 0) >= 50) {
+        const miiLogged = state.certVault?.mii_class1?.certNo || state.certVault?.mii_class1?.expiresOn;
+        if (miiLogged) readyPoints.push('MII cert logged for YT100 Tablet');
+        else fixPoints.push('YT100 Tablet MII origin unstated on yurapc.com — attach CA local-content cert');
+      } else if ((t.minLocalContentPct || 0) >= 50) {
+        readyPoints.push('Make in India (≥50%) supported by SKU line');
+      }
+
+      // 4. ISO 27001 legacy 2013 warning on security/defence/IIT/PSU bids
+      const secSensitive = /army|navy|air force|defence|mod|bel\b|iit|space|drdo|c-dac|bank|intelligence|cyber/i.test(txt + ' ' + (t.buyer || ''));
+      const iso27St = certMap.get('iso27001');
+      if (secSensitive && iso27St && iso27St.status === 'LEGACY_2013') {
+        fixPoints.push('ISO 27001 is still old 2013 edition — upgrade to 2022 to prevent security-bid DQ');
+      }
+
+      // 5. MSE / Startup Relaxation & Cash EMD
+      const noMse = !t.msmeEmdExempt || /no mse|mse.*relax.*no/i.test(txt);
+      const cashEmd = t.emdLakhs != null && t.emdLakhs > 0 && !t.msmeEmdExempt;
+      if (t.emdLakhs === 0) readyPoints.push('Zero EMD (₹0 cash blocked)');
+      else if (cashEmd) riskPoints.push(`Cash EMD ₹${Math.round(t.emdLakhs * 1e5).toLocaleString('en-IN')} required (no MSE relaxation)`);
+      else if (t.msmeEmdExempt && t.emdLakhs > 0) readyPoints.push(`EMD exemptible under MSE/Startup (saves ₹${Math.round(t.emdLakhs * 1e5).toLocaleString('en-IN')})`);
+      if (noMse && !cashEmd) fixPoints.push('No MSE/Startup relaxation — submit full turnover & past experience proof');
+
+      // 6. OS / Windows 11 Pro GPA
+      if (/without os|dos\/eq|no os/i.test(txt)) readyPoints.push('No Windows license risk (DOS / Without OS)');
+      else if (/win 11|windows 11|microsoft gpa/i.test(txt)) fixPoints.push('Confirm Microsoft GPA / Windows 11 Pro licensing proof');
+
+      // 7. Multi-item bundle partner MAF
+      if (/bundle|ups|printer|mfp|laptop|interactive panel|projector/i.test(txt)) {
+        fixPoints.push('Bundle includes non-YURAPC item — get partner OEM MAF before bidding');
+      }
+
+      // 8. Niche GPU past supply & tight 15-day delivery
+      if (/30\+\s*nvidia|rtx.*workstation.*proof|30 units.*rtx/i.test(txt)) {
+        riskPoints.push('ATC requires proof of 30+ past RTX GPU workstation/server deliveries');
+      }
+      if (/15d|15 day/i.test(txt)) {
+        const isMH = /maharashtra|\bmh\b|mumbai|pune|thane|solapur|wardha|bhusawal/i.test(t.buyer || '');
+        if (isMH) fixPoints.push('Tight 15-day delivery (home state MH — verify ready stock)');
+        else riskPoints.push('Tight 15-day out-of-state delivery — verify logistics & stock first');
+      }
+
+      const isHome = t.region === 'West' || /maharashtra|mumbai|pune|thane|solapur|wardha|gujarat/i.test(t.buyer || '');
+      if (isHome) readyPoints.push('Home-state logistics advantage (West / MH)');
+
+      let verdict = 'GO';
+      if (riskPoints.length >= 2 || (cashEmd && /bundle|15d|15 day/i.test(txt))) verdict = 'SKIP_CHECK';
+      else if (riskPoints.length >= 1 || fixPoints.length >= 2) verdict = 'FIX';
+
+      const score = Math.max(15, Math.min(100, 88 + readyPoints.length * 3 - fixPoints.length * 9 - riskPoints.length * 18));
+      const summaryLine = verdict === 'GO'
+        ? 'Ready to bid — strong fit with YURATECH profile & minimal paperwork gaps.'
+        : verdict === 'FIX'
+          ? 'Winnable, but fix the listed certificate/MAF/paperwork check before submitting.'
+          : 'High-risk or cash-heavy bid — verify PDF terms carefully before committing cash or time.';
+      return { verdict, score, readyPoints, fixPoints, riskPoints, summaryLine, isHome, cashEmd, noMse };
+    }
+
+    function exportQualificationFitCSV() {
+      const pf = state.qualFitFilter || 'ALL_ACTIVE';
+      const rows = allTenders()
+        .filter(t => pf === 'ALL' ? true : !(t.closingDate && t.daysLeft < 0))
+        .map(t => ({ t, fit: evaluateBidQualificationFit(t) }))
+        .filter(({ t, fit }) => {
+          if (pf === 'GO') return fit.verdict === 'GO';
+          if (pf === 'FIX') return fit.verdict === 'FIX';
+          if (pf === 'SKIP_CHECK') return fit.verdict === 'SKIP_CHECK';
+          if (pf === 'HOME') return fit.isHome;
+          return true;
+        })
+        .sort((a, b) => b.fit.score - a.fit.score || dlSort(a.t) - dlSort(b.t));
+
+      const header = ['Verdict', 'Fit Score', 'Bid No', 'Buyer', 'Region', 'Category', 'Qty', 'Closing Date', 'EMD', 'Ready Points', 'Fix / Check Before Bidding', 'Disqualification Risks', 'Recommendation'];
+      const csvRows = [header.map(safeCsvCell).join(',')];
+      rows.forEach(({ t, fit }) => {
+        const vLabel = fit.verdict === 'GO' ? 'GO (Ready)' : fit.verdict === 'FIX' ? 'FIX (Action Needed)' : 'CHECK / HIGH RISK';
+        csvRows.push([
+          vLabel, fit.score, t.bidNo, t.buyer, t.region, t.category,
+          t.qty != null ? t.qty : 'Verify PDF', t.closingDate || 'Verify PDF', t.emdLabel,
+          fit.readyPoints.join(' | '), fit.fixPoints.join(' | '), fit.riskPoints.join(' | '), fit.summaryLine
+        ].map(safeCsvCell).join(','));
+      });
+      downloadBlob(new Blob(['\ufeff' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' }), `YURAPC_Qualification_Fit_${todayISO()}.csv`);
+      toast(`Exported ${rows.length} bid(s) to Qualification Fit CSV`, 'success');
+    }
+
     function renderCerts() {
       const sub = state.complianceSubTab || 'vault';
       const enriched = REAL_CERTS.map(c => ({ c, e: state.certVault[c.id] || {}, st: getVaultStatus(c), m: CERT_FULL_META[c.id] || { standard: c.code, owner: '', checklist: [] } }));
@@ -6238,7 +6355,7 @@
               </tbody>
             </table>
           </div>`;
-      } else {
+      } else if (sub === 'declarations') {
         const declBidId = state.complianceDeclBidId || (allTenders()[0] && allTenders()[0].id) || '';
         const decls = buildComplianceDeclarations(declBidId);
         panelHtml = `
@@ -6267,6 +6384,192 @@
                 </div>
               </div>
             `).join('')}
+          </div>`;
+      } else if (sub === 'fit') {
+        const qf = state.qualFitFilter || 'ALL_ACTIVE';
+        const allItems = allTenders().map(t => ({ t, fit: evaluateBidQualificationFit(t), isAct: !(t.closingDate && t.daysLeft < 0) }));
+        const activeItems = allItems.filter(x => x.isAct);
+        const goItems = activeItems.filter(x => x.fit.verdict === 'GO');
+        const fixItems = activeItems.filter(x => x.fit.verdict === 'FIX');
+        const riskItems = activeItems.filter(x => x.fit.verdict === 'SKIP_CHECK');
+        const homeItems = activeItems.filter(x => x.fit.isHome);
+        const shown = (qf === 'ALL' ? allItems : activeItems).filter(x => {
+          if (qf === 'GO') return x.fit.verdict === 'GO';
+          if (qf === 'FIX') return x.fit.verdict === 'FIX';
+          if (qf === 'SKIP_CHECK') return x.fit.verdict === 'SKIP_CHECK';
+          if (qf === 'HOME') return x.fit.isHome;
+          return true;
+        }).sort((a, b) => b.fit.score - a.fit.score || dlSort(a.t) - dlSort(b.t));
+
+        const txtOf = x => `${x.t.title || ''} ${x.t.pastAwardNote || ''} ${x.t.riskNote || ''}`;
+        const toDisclosed = activeItems.filter(x => x.t.minTurnoverCr != null);
+        const maxTo = toDisclosed.length ? Math.max(...toDisclosed.map(x => x.t.minTurnoverCr)) : 0;
+        const cashEmdBids = activeItems.filter(x => x.fit.cashEmd);
+        const cashEmdTotal = Math.round(cashEmdBids.reduce((s, x) => s + (x.t.emdLakhs || 0), 0) * 1e5);
+        const tabletMiiCount = activeItems.filter(x => (x.t.category === 'Tablets' || x.t.skuId === 'sku-yt100') && (x.t.minLocalContentPct || 0) >= 50).length;
+        const win11Count = activeItems.filter(x => /win 11|windows 11|microsoft gpa/i.test(txtOf(x))).length;
+        const noOsCount = activeItems.filter(x => /without os|dos\/eq|no os/i.test(txtOf(x))).length;
+        const bundleCount = activeItems.filter(x => /bundle|ups|printer|mfp|laptop|interactive panel|projector/i.test(txtOf(x))).length;
+        const noMseCount = activeItems.filter(x => x.fit.noMse).length;
+        const fast15Count = activeItems.filter(x => /15d|15 day/i.test(txtOf(x))).length;
+        const zeroEmdCount = activeItems.filter(x => x.t.emdLakhs === 0).length;
+
+        const gapRows = [
+          ['Company Turnover (3-yr avg)', `${toDisclosed.length} bids disclose limit (max ₹${maxTo} Cr)`, `FY25 ₹${p.fy25RevCr} Cr (DPIIT Startup)`, 'PASS', 'Easily clears every disclosed bidder limit. Upload CA-certified audited sheets.'],
+          ['BIS Safety Mark (IS 13252)', `${activeItems.length} / ${activeItems.length} active bids`, 'Published on yurapc.com', 'CHECK', 'Verify exact model suffix on crsbis.in before bidding. Separate R-numbers for Monitors & Tablets.'],
+          ['ISO 9001:2015 (Quality)', `${activeItems.length} / ${activeItems.length} active bids`, 'Published on yurapc.com', 'PASS', 'Keep live certificate number, expiry date & latest surveillance stamp logged in Vault.'],
+          ['Make in India (≥50% local)', `${activeItems.filter(x => (x.t.minLocalContentPct || 0) >= 50).length} / ${activeItems.length} active bids`, `PC/AIO/WS/Monitor: Yes · YT100 Tablet: Unstated (${tabletMiiCount} bids)`, tabletMiiCount ? 'GAP' : 'PASS', 'Get a CA local-content certificate for YT100 Tablet & update yurapc.com datasheet.'],
+          ['ISO/IEC 27001 (InfoSec)', 'Defence, IIT, PSU & security bids', 'Legacy 2013 edition on yurapc.com', 'RISK', 'Transition 2013 → 2022 edition immediately so security-sensitive bids do not flag a Tech-DQ.'],
+          ['MSE / Startup Exemption & EMD', `${noMseCount} say NO relaxation · ${zeroEmdCount} are ₹0 EMD`, 'DPIIT & Udyam/MSE verified on GeM', cashEmdBids.length ? 'WARN' : 'PASS', `${cashEmdBids.length} active bids require cash EMD totaling ₹${cashEmdTotal.toLocaleString('en-IN')}. Prioritize zero-EMD bids first.`],
+          ['Windows 11 Pro Licensing', `${win11Count} mention Win 11 Pro · ${noOsCount} DOS/No OS`, 'Verify Microsoft GPA template', 'CHECK', 'Keep signed Microsoft GPA proof ready; DOS / Without-OS bids avoid license risk entirely.'],
+          ['Bundle Items (Non-YURAPC)', `${bundleCount} multi-item bundle bids`, '5 core product lines on yurapc.com', bundleCount ? 'WARN' : 'PASS', 'Pre-arrange partner OEM MAFs for Printers/MFPs, Online UPS (IS 16242), and Laptops.'],
+          ['Tight 15-Day Delivery', `${fast15Count} active bids`, 'Verify live ready stock & freight', fast15Count ? 'CHECK' : 'PASS', 'Home-state Maharashtra bids are doable; out-of-state 15-day deliveries carry high penalty risk.'],
+          ['MSME ZED Quality Rating', 'Optional preference / extra points', 'Pledge stage on yurapc.com', 'INFO', 'Upgrade Pledge → Bronze/Silver (subsidized) for stronger quality score & tender preference.']
+        ];
+        const statusCls = s => s === 'PASS' ? 'soft-badge-success' : s === 'RISK' || s === 'GAP' ? 'soft-badge-error' : s === 'WARN' || s === 'CHECK' ? 'soft-badge-warning' : 'soft-badge-primary';
+        const vBadge = v => v === 'GO' ? ['soft-badge-success', 'GO · Ready'] : v === 'FIX' ? ['soft-badge-warning', 'FIX · Action'] : ['soft-badge-error', 'CHECK · High Risk'];
+
+        panelHtml = `
+          <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 text-xs">
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+              <div class="text-[var(--muted-foreground)]">Active Bids Compared</div>
+              <div class="text-2xl font-semibold tabular mt-1">${activeItems.length}</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">Live bids (closed hidden)</div>
+            </div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+              <div class="text-[var(--muted-foreground)]">GO — Ready to Bid</div>
+              <div class="text-2xl font-semibold tabular text-[var(--success)] mt-1">${goItems.length}</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">Minimal gaps, strong fit</div>
+            </div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+              <div class="text-[var(--muted-foreground)]">FIX — Action Needed</div>
+              <div class="text-2xl font-semibold tabular text-[var(--warning)] mt-1">${fixItems.length}</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">Paperwork / cert / MAF check</div>
+            </div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+              <div class="text-[var(--muted-foreground)]">High-Risk / Cash EMD</div>
+              <div class="text-2xl font-semibold tabular text-[var(--error)] mt-1">${riskItems.length}</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">${cashEmdBids.length} cash EMD (₹${cashEmdTotal.toLocaleString('en-IN')})</div>
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden text-xs">
+            <div class="px-4 py-3 border-b border-[var(--border)] surface-subtle flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-semibold">Plain-English Comparison: Active Bids vs. Our Quality &amp; Compliances</h2>
+                <p class="text-[var(--muted-foreground)] mt-0.5">Live summary across all <strong>${activeItems.length} active GeM bids</strong> compared against YURATECH’s verified profile &amp; Vault.</p>
+              </div>
+              <button onclick="exportQualificationFitCSV()" class="yura-btn-primary px-3 py-1.5 text-[11px] font-semibold shrink-0">↓ Export Go/Fix/Skip CSV</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse min-w-[780px]">
+                <thead>
+                  <tr class="border-b border-[var(--border)] text-[11px] uppercase text-[var(--muted-foreground)]">
+                    <th class="py-2.5 px-4 font-medium">Requirement</th>
+                    <th class="py-2.5 px-3 font-medium">What Active Bids Ask</th>
+                    <th class="py-2.5 px-3 font-medium">Where YURATECH Stands</th>
+                    <th class="py-2.5 px-3 font-medium">Status</th>
+                    <th class="py-2.5 px-4 font-medium">Simple Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${gapRows.map(([req, ask, ours, st, act]) => `
+                    <tr class="hover:bg-[var(--background)]">
+                      <td class="py-2.5 px-4 font-semibold whitespace-nowrap">${esc(req)}</td>
+                      <td class="py-2.5 px-3 text-[var(--muted-foreground)]">${esc(ask)}</td>
+                      <td class="py-2.5 px-3">${esc(ours)}</td>
+                      <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded font-semibold text-[10px] ${statusCls(st)}">${esc(st)}</span></td>
+                      <td class="py-2.5 px-4 text-[var(--muted-foreground)]">${esc(act)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1.5">
+              <div class="text-[11px] font-bold uppercase text-[var(--error)]">1. This Week — Stop Rejections</div>
+              <p class="text-[var(--muted-foreground)]">• Attach CA local-content cert for <strong>YT100 Tablet</strong> (${tabletMiiCount} active bids).</p>
+              <p class="text-[var(--muted-foreground)]">• Confirm exact model <strong>BIS R-numbers</strong> on crsbis.in &amp; log Vault expiry dates.</p>
+              <p class="text-[var(--muted-foreground)]">• Check <strong>30+ RTX GPU delivery proof</strong> for IIT Bombay (` + '8432751' + `, 50 units).</p>
+            </div>
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1.5">
+              <div class="text-[11px] font-bold uppercase text-[var(--warning)]">2. This Month — Protect Cash &amp; Margin</div>
+              <p class="text-[var(--muted-foreground)]">• Upgrade <strong>ISO/IEC 27001</strong> from legacy 2013 → 2022 edition.</p>
+              <p class="text-[var(--muted-foreground)]">• Pre-line up partner MAFs for <strong>${bundleCount} bundle bids</strong> (Printer / UPS / Laptop).</p>
+              <p class="text-[var(--muted-foreground)]">• Focus on <strong>${zeroEmdCount} zero-EMD</strong> bids before locking ₹${cashEmdTotal.toLocaleString('en-IN')} cash.</p>
+            </div>
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1.5">
+              <div class="text-[11px] font-bold uppercase text-[var(--success)]">3. Next 60–90 Days — Win More</div>
+              <p class="text-[var(--muted-foreground)]">• Upgrade <strong>MSME ZED</strong> from Pledge → Bronze/Silver (subsidized).</p>
+              <p class="text-[var(--muted-foreground)]">• Fix product PDF mismatches (<strong>YT701</strong>, <strong>YM100</strong> sizes, <strong>YA100</strong> webcam).</p>
+              <p class="text-[var(--muted-foreground)]">• Keep a signed <strong>Cover-1 master folder</strong> (RoHS, Malicious Code, EOL, Service Centre).</p>
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden text-xs">
+            <div class="px-4 py-3 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${[
+                  ['ALL_ACTIVE', `All Active (${activeItems.length})`],
+                  ['GO', `GO · Ready (${goItems.length})`],
+                  ['FIX', `FIX · Action (${fixItems.length})`],
+                  ['SKIP_CHECK', `Check / High Risk (${riskItems.length})`],
+                  ['HOME', `Home State (${homeItems.length})`],
+                  ['ALL', `Include Closed (${allItems.length})`]
+                ].map(([k, lbl]) => `<button onclick="state.qualFitFilter='${k}'; saveState(); renderMain();" class="px-2.5 py-1 rounded-lg font-medium transition-colors ${qf===k?'yura-btn-primary':'border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)]'}">${esc(lbl)}</button>`).join('')}
+              </div>
+              <span class="text-[var(--muted-foreground)] tabular">Showing <strong>${shown.length}</strong> bid(s)</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse min-w-[900px]">
+                <thead>
+                  <tr class="surface-subtle border-b border-[var(--border)] text-[11px] uppercase text-[var(--muted-foreground)]">
+                    <th class="py-2.5 px-4 font-medium">Verdict</th>
+                    <th class="py-2.5 px-3 font-medium">Bid No &amp; Buyer</th>
+                    <th class="py-2.5 px-3 font-medium">Qty / Closing</th>
+                    <th class="py-2.5 px-3 font-medium">Where We Are Ready</th>
+                    <th class="py-2.5 px-3 font-medium">Fix / Watch Out Before Bidding</th>
+                    <th class="py-2.5 px-4 font-medium text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${shown.map(({ t, fit }) => {
+                    const [cls, vLbl] = vBadge(fit.verdict);
+                    return `
+                      <tr class="hover:bg-[var(--background)] align-top">
+                        <td class="py-3 px-4 whitespace-nowrap">
+                          <span class="px-2 py-0.5 rounded font-semibold text-[10px] ${cls}">${vLbl}</span>
+                          <div class="text-[10px] text-[var(--muted-foreground)] tabular mt-1">Fit ${fit.score}/100</div>
+                        </td>
+                        <td class="py-3 px-3 max-w-[230px]">
+                          <button onclick="openBidDrawer('${esc(t.id)}')" class="font-mono font-semibold text-[var(--primary)] hover:underline text-left">${esc(t.bidNo)}</button>
+                          <button onclick="openBidDrawer('${esc(t.id)}')" class="block text-left text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline mt-0.5">${esc(t.buyer)}</button>
+                        </td>
+                        <td class="py-3 px-3 whitespace-nowrap tabular">
+                          <div class="font-semibold">${t.qty != null ? t.qty + ' u' : 'Verify'}</div>
+                          <div class="text-[11px] ${dateBadgeCls(t, 6, true)}">${t.closingDate ? esc(t.closingDate) : 'Verify PDF'}</div>
+                        </td>
+                        <td class="py-3 px-3 max-w-[240px] space-y-0.5 text-[11px] text-[var(--success)]">
+                          ${fit.readyPoints.slice(0, 3).map(pt => `<div>✓ ${esc(pt)}</div>`).join('')}
+                        </td>
+                        <td class="py-3 px-3 max-w-[270px] space-y-0.5 text-[11px]">
+                          ${fit.riskPoints.map(pt => `<div class="text-[var(--error)] font-medium">⛔ ${esc(pt)}</div>`).join('')}
+                          ${fit.fixPoints.map(pt => `<div class="text-[var(--warning)]">⚠ ${esc(pt)}</div>`).join('')}
+                          ${!fit.riskPoints.length && !fit.fixPoints.length ? '<div class="text-[var(--muted-foreground)]">No blockers flagged — verify official PDF.</div>' : ''}
+                        </td>
+                        <td class="py-3 px-4 text-right whitespace-nowrap">
+                          <div class="inline-flex items-center gap-1.5">
+                            <button onclick="openBidDrawer('${esc(t.id)}')" class="px-2 py-1 rounded border border-[var(--border)] text-[11px] hover:border-[var(--primary)]">Details</button>
+                            <button onclick="openBidInStudio('${esc(t.id)}')" class="yura-btn-primary px-2.5 py-1 text-[11px] font-semibold">Audit →</button>
+                          </div>
+                        </td>
+                      </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
           </div>`;
       }
 
@@ -6298,6 +6601,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5 overflow-x-auto pb-0.5">
               ${subBtn('vault', `Certificates & Vault (${REAL_CERTS.length})`)}
+              ${subBtn('fit', `Qualification Fit (${allTenders().filter(t=>!(t.closingDate && t.daysLeft < 0)).length})`)}
               ${subBtn('statutory', `Corporate & Statutory (${STATUTORY_COMPLIANCES.length})`)}
               ${subBtn('matrix', `Tender Matrix (${TENDER_REG_RULES.length})`)}
               ${subBtn('declarations', 'Declarations & Exports (5)')}
@@ -10008,6 +10312,8 @@
         { label: '+ Log Post-Bid Order / GEMC', hint: 'Shortcut: O', run: 'closeModal(); openOrderModal();' },
         { label: 'Export Cert Vault CSV', hint: `${REAL_CERTS.length} published yurapc.com certs`, run: 'closeModal(); exportCertsCSV();' },
         { label: 'Compliances: Corporate & Statutory', hint: 'MCA/ROC, GST, DPIIT & Charge ID 100400055', run: "closeModal(); state.complianceSubTab='statutory'; switchTab('certs');" },
+        { label: 'Compliances: Qualification Fit (Go / Fix / Skip)', hint: `Active bids vs YURATECH quality & compliances`, run: "closeModal(); state.complianceSubTab='fit'; switchTab('certs');" },
+        { label: 'Export: Qualification Fit CSV', hint: 'Bid-by-bid Go / Fix / Check matrix', run: "closeModal(); exportQualificationFitCSV();" },
         { label: 'Compliances: Tender Regulatory Matrix', hint: `${TENDER_REG_RULES.length} mandates × ${allTenders().length} bids`, run: "closeModal(); state.complianceSubTab='matrix'; switchTab('certs');" },
         { label: 'Compliances: Cover-1 Declarations', hint: 'PPP-MII, GFR 144(xi), Non-Blacklisting', run: "closeModal(); state.complianceSubTab='declarations'; switchTab('certs');" },
         { label: 'Export Full Compliances CSV', hint: 'Certs + Statutory + Regulatory rules', run: 'closeModal(); exportCompliancesCSV();' },
