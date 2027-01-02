@@ -148,14 +148,34 @@ class TestEmailConnector(unittest.TestCase):
             "verified_l1_l2_spreads": [{"pct": 14.1}],
             "rival_moves": [{"date": soon, "entity": "Acer", "summary": "Bid activity"}],
         }
-        subj, plain, html_body = build_weekly_digest_email(feed)
+        soon_amc = (datetime.now(timezone.utc).date() + timedelta(days=30)).isoformat()
+        tickets = [
+            {"ticketNo": "SRV-20270102-001", "buyer": "IIT Bombay", "priority": "CRITICAL", "status": "OPEN", "summary": "PSU down <img src=x onerror=alert(1)>"},
+            {"ticketNo": "SRV-20270102-002", "buyer": "Closed Buyer", "priority": "CRITICAL", "status": "CLOSED", "summary": "Done"},
+        ]
+        assets = [
+            {"serialNo": "YUR-2024-009", "buyer": "C-DAC Mumbai", "warrantyEnd": soon_amc},
+        ]
+        subj, plain, html_body = build_weekly_digest_email(
+            feed, service_tickets=tickets, warranty_assets=assets
+        )
         self.assertIn("1 Bids Closing in 7 Days", subj)
         self.assertIn("Microsoft", plain)
         self.assertIn("PRODUCT CATALOG & SPEC-GAP WATCH", plain)
         self.assertIn("YT701", plain)
         self.assertIn("Android 14–16 vs YT100 12/13", plain)
+        self.assertIn("AFTER-SALES SERVICE SLA & AMC RENEWALS", plain)
+        self.assertIn("Open tickets: 1 (Critical: 1)", plain)
+        self.assertIn("AMC due ≤90d: 1", plain)
+        self.assertIn("SRV-20270102-001", plain)
+        self.assertIn("YUR-2024-009", plain)
+        self.assertIn("CE LVD 2014/35/EU (IPAFG0093)", plain)
+        self.assertIn("ISO/IEC 27001:2022 (IM-56250/0925)", plain)
+        self.assertNotIn("27001:2013", plain)
         self.assertIn("Product Catalog &amp; Spec-Gap Watch", html_body)
+        self.assertIn("After-Sales Service SLA &amp; AMC Renewals", html_body)
         self.assertNotIn("<script>", html_body)
+        self.assertNotIn("<img src=x", html_body)
         self.assertIn("&lt;script&gt;", html_body)
         with patch.dict(os.environ, {}, clear=True):
             self.assertEqual(run_weekly_digest(dry_run=True)["status"], "dry_run")

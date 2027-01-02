@@ -555,8 +555,10 @@ def build_weekly_digest_email(
     feed: dict[str, Any],
     recipient: str = DEFAULT_ALERT_TO,
     dashboard_url: str = DEFAULT_DASHBOARD_URL,
+    service_tickets: list[dict[str, Any]] | None = None,
+    warranty_assets: list[dict[str, Any]] | None = None,
 ) -> tuple[str, str, str]:
-    """Build Monday weekly executive digest email from live_feed.json."""
+    """Build Monday weekly executive digest email from live_feed.json and optional After-Sales DB rows."""
     today = datetime.now(timezone.utc).date()
     closing_7d: list[tuple[int, dict[str, Any]]] = []
     for t in (feed.get("live_tenders") or []):
@@ -593,13 +595,37 @@ def build_weekly_digest_email(
         or "amendment" in str(t.get("pastAwardNote") or "").lower()
     ]
     compliance_reminders = [
+        ("CE LVD 2014/35/EU (IPAFG0093)", "URGENT: 1st Surveillance audit due 2027-01-20 (ICAF Global)"),
+        ("ISO/IEC 27001:2022 (IM-56250/0925)", "Active through 2028-09-14 — verify 1st surv. audit (due 2026-09-14) archived"),
+        ("MIL-STD-810H (CM-49016/1124)", "Active through 2027-11-12 — confirm 2nd surv. audit (due 2026-11-12) archived"),
         ("Form MGT-7 / 7A (FY 2025-26)", "Verify filing status vs 29 Nov 2026 generic due date"),
         ("Auditor Change (ADT-1 / ADT-3 Mar 2026)", "Confirm active FY26 auditor FRN/UDIN for Cover-1 CA certs"),
         ("GSTR-1 & GSTR-3B (27AABCY1647F1ZC)", "Monthly return due 20th; archive ARN for GeM billing"),
-        ("ISO/IEC 27001:2013 → 2022", "Upgrade legacy 2013 edition to prevent security/banking DQ"),
         ("CPCB E-Waste EPR (Rules 2022)", "Verify active Rules 2022 certificate (not 2016)"),
         ("MeitY Model Tech Specs (OM W-43/4/2020-IPHW)", "Current spec cycle valid through 31 Mar 2027"),
     ]
+
+    tickets = list(service_tickets or [])
+    open_tickets = [
+        tk for tk in tickets
+        if str(tk.get("status") or "").upper() not in ("RESOLVED", "CLOSED")
+    ]
+    critical_tickets = [
+        tk for tk in open_tickets
+        if str(tk.get("priority") or "").upper() == "CRITICAL"
+    ]
+    assets = list(warranty_assets or [])
+    amc_due_90d: list[tuple[int, dict[str, Any]]] = []
+    for a in assets:
+        w_end = str(a.get("warrantyEnd") or "").strip()
+        try:
+            end_dt = datetime.strptime(w_end, "%Y-%m-%d").date()
+            days_left = (end_dt - today).days
+            if 0 <= days_left <= 90:
+                amc_due_90d.append((days_left, a))
+        except ValueError:
+            continue
+    amc_due_90d.sort(key=lambda x: x[0])
     tablet_open = [
         t for t in live_tenders
         if str(t.get("skuId") or "").lower() == "sku-yt100"
@@ -669,6 +695,20 @@ def build_weekly_digest_email(
             note = "verify GPA/LOA" if ag_st.lower() == "verify" else f"agreement: {ag_st}"
             plain_lines.append(f"  - {o.get('name')} ({o.get('category')}): {note}")
     plain_lines.append("")
+    plain_lines.append("AFTER-SALES SERVICE SLA & AMC RENEWALS:")
+    plain_lines.append(
+        f"  - Open tickets: {len(open_tickets)} (Critical: {len(critical_tickets)}) | "
+        f"Tracked assets: {len(assets)} | AMC due ≤90d: {len(amc_due_90d)}"
+    )
+    for tk in critical_tickets[:5]:
+        plain_lines.append(
+            f"  - [CRITICAL] {tk.get('ticketNo') or tk.get('id')} | {tk.get('buyer')} | {str(tk.get('summary') or '')[:100]}"
+        )
+    for days_left, a in amc_due_90d[:5]:
+        plain_lines.append(
+            f"  - [AMC {days_left}d] {a.get('serialNo')} | {a.get('buyer')} | Ends {a.get('warrantyEnd')}"
+        )
+    plain_lines.append("")
     plain_lines.append("STATUTORY & COMPLIANCE REMINDERS:")
     for title_c, note_c in compliance_reminders:
         plain_lines.append(f"  - {title_c}: {note_c}")
@@ -699,6 +739,20 @@ def build_weekly_digest_email(
         f"<li style='margin-bottom:3px;'><strong>{html.escape(lbl)}:</strong> {html.escape(detail)}</li>"
         for lbl, detail in spec_watch_bids[:6]
     )
+    aftersales_items_html = "".join(
+        f"<li style='margin-bottom:3px;'><strong>[CRITICAL] {html.escape(str(tk.get('ticketNo') or tk.get('id') or ''))}</strong> ({html.escape(str(tk.get('buyer') or ''))}): {html.escape(str(tk.get('summary') or '')[:120])}</li>"
+        for tk in critical_tickets[:5]
+    ) + "".join(
+        f"<li style='margin-bottom:3px;'><strong>[AMC {days_left}d] {html.escape(str(a.get('serialNo') or ''))}</strong> ({html.escape(str(a.get('buyer') or ''))}): warranty ends {html.escape(str(a.get('warrantyEnd') or ''))}</li>"
+        for days_left, a in amc_due_90d[:5]
+    )
+    aftersales_summary_html = (
+        f"<p style='margin:4px 0 6px;font-size:11.5px;'>"
+        f"<strong>Open Tickets:</strong> {len(open_tickets)} (Critical: {len(critical_tickets)}) &nbsp;|&nbsp; "
+        f"<strong>Tracked Assets:</strong> {len(assets)} &nbsp;|&nbsp; "
+        f"<strong>AMC Due ≤90d:</strong> {len(amc_due_90d)}</p>"
+        f"{f'<ul style=\"padding-left:18px;font-size:11.5px;\">{aftersales_items_html}</ul>' if aftersales_items_html else ''}"
+    )
     comp_html = "".join(
         f"<li style='margin-bottom:3px;'><strong>{html.escape(title_c)}:</strong> {html.escape(note_c)}</li>"
         for title_c, note_c in compliance_reminders
@@ -712,7 +766,7 @@ def build_weekly_digest_email(
         f"<div style='font-family:Inter,Arial,sans-serif;max-width:720px;margin:0 auto;color:#141c2b;'>"
         f"<div style='background:#0e1f32;color:#fff;padding:18px 22px;border-top:4px solid #f4b400;border-radius:10px 10px 0 0;'>"
         f"<h2 style='margin:0;'>YURAPC® TenderOS — Weekly Executive Digest</h2>"
-        f"<p style='margin:4px 0 0;font-size:12px;color:#cbd5e1;'>{html.escape(date_label)} · 7-Day Closing Queue, Corrigenda, Compliances &amp; Rival Radar</p>"
+        f"<p style='margin:4px 0 0;font-size:12px;color:#cbd5e1;'>{html.escape(date_label)} · 7-Day Closing Queue, Corrigenda, Compliances, After-Sales &amp; Rival Radar</p>"
         f"</div>"
         f"<div style='padding:18px 22px;border:1px solid #dfe4ea;border-top:none;border-radius:0 0 10px 10px;font-size:12.5px;line-height:1.45;'>"
         f"<p><strong>Closing ≤7d:</strong> {len(closing_7d)} bids &nbsp;|&nbsp; <strong>Corrigenda:</strong> {len(corrigendum_bids)} &nbsp;|&nbsp; "
@@ -723,6 +777,7 @@ def build_weekly_digest_email(
         f"<tbody>{rows_html}</tbody></table>"
         f"{f'<h3 style=\"margin:14px 0 6px;font-size:13.5px;border-bottom:2px solid #d97706;padding-bottom:3px;\">Corrigendum / Amendment Alerts</h3><ul style=\"padding-left:18px;font-size:11.5px;\">{corr_html}</ul>' if corr_html else ''}"
         f"{f'<h3 style=\"margin:14px 0 6px;font-size:13.5px;border-bottom:2px solid #b42318;padding-bottom:3px;\">Product Catalog &amp; Spec-Gap Watch</h3><ul style=\"padding-left:18px;font-size:11.5px;\">{prod_html}</ul>' if prod_html else ''}"
+        f"<h3 style='margin:14px 0 6px;font-size:13.5px;border-bottom:2px solid #059669;padding-bottom:3px;'>After-Sales Service SLA &amp; AMC Renewals</h3>{aftersales_summary_html}"
         f"<h3 style='margin:14px 0 6px;font-size:13.5px;border-bottom:2px solid #2670e1;padding-bottom:3px;'>Statutory &amp; Compliance Reminders</h3><ul style='padding-left:18px;font-size:11.5px;'>{comp_html}</ul>"
         f"{f'<h3 style=\"margin:14px 0 6px;font-size:13.5px;border-bottom:2px solid #2670e1;padding-bottom:3px;\">Latest Rival Moves</h3><ul style=\"padding-left:18px;font-size:11.5px;\">{moves_html}</ul>' if moves_html else ''}"
         f"<p style='margin-top:16px;'><a href='{safe_url}' style='background:#2670e1;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:700;font-size:12.5px;'>Open TenderOS Dashboard →</a></p>"
@@ -731,7 +786,7 @@ def build_weekly_digest_email(
     return subject, plain_text, html_body
 
 
-def run_weekly_digest(feed_path: Path | None = None, dry_run: bool = False) -> dict[str, Any]:
+def run_weekly_digest(feed_path: Path | None = None, dry_run: bool = False, db_path: Path | None = None) -> dict[str, Any]:
     """Send Monday weekly digest email via Gmail SMTP when configured."""
     path = feed_path or DEFAULT_FEED_PATH
     gmail_user = os.getenv("GMAIL_USER", "").strip()
@@ -743,7 +798,17 @@ def run_weekly_digest(feed_path: Path | None = None, dry_run: bool = False) -> d
     dashboard_url = os.getenv("DASHBOARD_URL", DEFAULT_DASHBOARD_URL).strip() or DEFAULT_DASHBOARD_URL
 
     feed = load_live_feed(path)
-    subject, plain_text, html_body = build_weekly_digest_email(feed, recipients[0], dashboard_url)
+    tickets: list[dict[str, Any]] = []
+    assets: list[dict[str, Any]] = []
+    candidate_db = db_path or Path(os.getenv("TENDEROS_DB_PATH", "tenderos.db"))
+    if candidate_db.exists():
+        from app.storage import TenderStore
+        store = TenderStore(candidate_db)
+        tickets = store.list_service_tickets()
+        assets = store.list_warranty_assets()
+    subject, plain_text, html_body = build_weekly_digest_email(
+        feed, recipients[0], dashboard_url, service_tickets=tickets, warranty_assets=assets
+    )
     if dry_run:
         return {"status": "dry_run", "recipients": recipients, "subject": subject, "preview": plain_text}
     if not gmail_user or not app_password:
