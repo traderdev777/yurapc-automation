@@ -752,13 +752,140 @@ def run_weekly_digest(feed_path: Path | None = None, dry_run: bool = False) -> d
     return {"status": "ok", "email_sent": True, "recipients": recipients, "subject": subject}
 
 
+def build_daily_rivals_report_email(
+    feed: dict[str, Any],
+    recipient: str = DEFAULT_ALERT_TO,
+    dashboard_url: str = DEFAULT_DASHBOARD_URL,
+) -> tuple[str, str, str]:
+    """Build a daily plain-text + HTML Rival Intelligence Report from live_feed.json."""
+    today = datetime.now(timezone.utc).date().isoformat()
+    oems = list(feed.get("oem_profiles") or [])
+    moves = sorted(
+        list(feed.get("rival_moves") or []),
+        key=lambda m: str(m.get("date") or ""),
+        reverse=True,
+    )
+    spreads = list(feed.get("verified_l1_l2_spreads") or [])
+    pct_vals = [float(s["spreadPct"]) for s in spreads if s.get("spreadPct") is not None]
+    median_spread = sorted(pct_vals)[len(pct_vals) // 2] if pct_vals else None
+
+    def _safe_url(raw: Any) -> str:
+        u = str(raw or "").strip()
+        return u if u.startswith(("https://", "http://")) else ""
+
+    subject = (
+        f"[YURAPC Rivals Report] {len(oems)} OEMs · {len(moves)} Moves · "
+        f"{len(spreads)} L1–L2 Spreads ({today})"
+    )
+
+    lines = [
+        f"YURAPC® TenderOS — Daily Continuous Rival Intelligence Report ({today})",
+        f"Recipient: {recipient}",
+        f"Live Dashboard: {dashboard_url}",
+        "=" * 68,
+        f"SUMMARY: {len(oems)} tracked OEMs/brands | {len(moves)} logged moves | {len(spreads)} verified L1-L2 spreads"
+        + (f" | Median winning spread: +{median_spread:.1f}%" if median_spread is not None else ""),
+        "",
+        "1. LATEST VERIFIED RIVAL MOVES",
+    ]
+    for m in moves[:12]:
+        lines.append(
+            f"  - [{m.get('date','—')}] {m.get('entity','—')} ({m.get('entityType','—')} · {m.get('moveType','—')}): "
+            f"{m.get('summary','')}"
+        )
+
+    lines.extend(["", "2. VERIFIED L1 vs L2 PRICING SPREADS (REAL QUOTES)"])
+    for s in spreads:
+        lines.append(
+            f"  - Bid {s.get('bidNo','—')} | {s.get('buyer','—')} | YURATECH: {s.get('yuratechQuote','—')} "
+            f"| L2: {s.get('l2Bidder','—')} @ {s.get('l2Quote','—')} (+{s.get('spreadPct','—')}%)"
+        )
+
+    lines.extend(["", "3. TRACKED GLOBAL BRANDS & INDIAN LOCAL OEMS (TOP 15)"])
+    for o in oems[:15]:
+        name = o.get("brand") or o.get("name") or "—"
+        otype = o.get("type") or "—"
+        threat = o.get("threat") or o.get("threatLevel") or "—"
+        open_b = o.get("openBids") or o.get("open_bids") or "—"
+        lines.append(f"  - {name} [{otype} · Threat: {threat}] · Open Bids: {open_b}")
+
+    lines.extend([
+        "",
+        "4. DAILY COUNTER-MOVE ACTIONS",
+        "  - Protect margin: hold floor price above BOM + freight + AMC + ePBG before Reverse Auctions.",
+        "  - Beat local rivals on compliance: zero Tech-DQs (exact BIS R-no, bid-specific MAF, MII proof).",
+        "  - Flag single-brand HP/Dell/Acer clauses early — skip unless partner MAF is secured.",
+        "  - Log every new L1/L2 outcome inside Bid Drawer Sec. 9 to sharpen weekly pricing.",
+    ])
+    plain_text = "\n".join(lines)
+
+    move_rows = "".join(
+        f"<tr><td style='padding:6px 8px;border-bottom:1px solid #e2e8f0;white-space:nowrap;font-family:monospace;font-size:12px;'>{html.escape(str(m.get('date','—')))}</td>"
+        f"<td style='padding:6px 8px;border-bottom:1px solid #e2e8f0;'><strong>{html.escape(str(m.get('entity','—')))}</strong><br/><span style='color:#64748b;font-size:11px;'>{html.escape(str(m.get('entityType','')))} · {html.escape(str(m.get('moveType','')))}</span></td>"
+        f"<td style='padding:6px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;'>{html.escape(str(m.get('summary','')))}"
+        + (f" <a href='{html.escape(_safe_url(m.get('sourceUrl')))}' style='color:#1f64c8;'>Source ↗</a>" if _safe_url(m.get("sourceUrl")) else "")
+        + "</td></tr>"
+        for m in moves[:12]
+    )
+    spread_rows = "".join(
+        f"<tr><td style='padding:6px 8px;border-bottom:1px solid #e2e8f0;font-family:monospace;font-size:12px;'>{html.escape(str(s.get('bidNo','—')))}</td>"
+        f"<td style='padding:6px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;'>{html.escape(str(s.get('buyer','—')))}</td>"
+        f"<td style='padding:6px 8px;border-bottom:1px solid #e2e8f0;font-weight:600;color:#15803d;white-space:nowrap;'>{html.escape(str(s.get('yuratechQuote','—')))}</td>"
+        f"<td style='padding:6px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;'>{html.escape(str(s.get('l2Bidder','—')))} ({html.escape(str(s.get('l2Quote','—')))})</td>"
+        f"<td style='padding:6px 8px;border-bottom:1px solid #e2e8f0;font-weight:700;white-space:nowrap;'>+{html.escape(str(s.get('spreadPct','—')))}%</td></tr>"
+        for s in spreads
+    )
+    html_body = f"""<!DOCTYPE html><html><body style="font-family:Inter,Arial,sans-serif;color:#0f172a;max-width:760px;margin:0 auto;padding:20px;line-height:1.45;">
+      <div style="border-bottom:3px solid #1f64c8;padding-bottom:10px;margin-bottom:16px;">
+        <h2 style="margin:0;color:#1f64c8;">YURA<span style="color:#d99a00;">PC</span>® Daily Rival Intelligence Report</h2>
+        <div style="color:#64748b;font-size:12px;margin-top:4px;">{html.escape(today)} · {len(oems)} OEMs · {len(moves)} Moves · {len(spreads)} L1–L2 Spreads{f' · Median +{median_spread:.1f}%' if median_spread is not None else ''}</div>
+      </div>
+      <h3 style="font-size:14px;margin:14px 0 6px;">1. Latest Verified Rival Moves</h3>
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">
+        <thead><tr style="background:#f1f5f9;text-align:left;"><th style="padding:6px 8px;">Date</th><th style="padding:6px 8px;">Rival</th><th style="padding:6px 8px;">Signal</th></tr></thead>
+        <tbody>{move_rows}</tbody>
+      </table>
+      <h3 style="font-size:14px;margin:18px 0 6px;">2. Verified L1 vs L2 Pricing Spreads</h3>
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">
+        <thead><tr style="background:#f1f5f9;text-align:left;"><th style="padding:6px 8px;">Bid</th><th style="padding:6px 8px;">Buyer</th><th style="padding:6px 8px;">YURATECH</th><th style="padding:6px 8px;">L2 Rival</th><th style="padding:6px 8px;">Spread</th></tr></thead>
+        <tbody>{spread_rows}</tbody>
+      </table>
+      <p style="margin-top:18px;font-size:12px;color:#475569;">Open full interactive radar: <a href="{html.escape(dashboard_url)}" style="color:#1f64c8;font-weight:600;">{html.escape(dashboard_url)}</a></p>
+    </body></html>"""
+    return subject, plain_text, html_body
+
+
+def run_daily_rivals_report(feed_path: Path | None = None, dry_run: bool = False) -> dict[str, Any]:
+    """Send daily continuous rival intelligence report via Gmail SMTP when configured."""
+    path = feed_path or DEFAULT_FEED_PATH
+    gmail_user = os.getenv("GMAIL_USER", "").strip()
+    app_password = os.getenv("GMAIL_APP_PASSWORD", "").strip()
+    alert_to_raw = os.getenv("ALERT_EMAIL_TO", DEFAULT_ALERT_TO).strip() or DEFAULT_ALERT_TO
+    recipients = [x.strip() for x in alert_to_raw.split(",") if x.strip()]
+    smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
+    smtp_port = int(os.getenv("SMTP_PORT", "465") or "465")
+    dashboard_url = os.getenv("DASHBOARD_URL", DEFAULT_DASHBOARD_URL).strip() or DEFAULT_DASHBOARD_URL
+
+    feed = load_live_feed(path)
+    subject, plain_text, html_body = build_daily_rivals_report_email(feed, recipients[0], dashboard_url)
+    if dry_run:
+        return {"status": "dry_run", "recipients": recipients, "subject": subject, "preview": plain_text}
+    if not gmail_user or not app_password:
+        return {"status": "skipped_no_credentials", "message": "GMAIL_USER / GMAIL_APP_PASSWORD not set."}
+    send_alert_email(gmail_user, app_password, recipients, subject, plain_text, html_body, smtp_host, smtp_port)
+    return {"status": "ok", "email_sent": True, "recipients": recipients, "subject": subject}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Free Gmail IMAP tender sync & SMTP alert sender")
     parser.add_argument("--dry-run", action="store_true", help="Preview alert email without sending or connecting")
     parser.add_argument("--send-test", action="store_true", help="Force sending a test alert email")
     parser.add_argument("--weekly-digest", action="store_true", help="Build/send Monday weekly executive digest")
+    parser.add_argument("--rivals-report", action="store_true", help="Build/send daily continuous rival intelligence report")
     args = parser.parse_args()
-    if args.weekly_digest:
+    if args.rivals_report:
+        result = run_daily_rivals_report(dry_run=args.dry_run)
+    elif args.weekly_digest:
         result = run_weekly_digest(dry_run=args.dry_run)
     else:
         result = run_sync_and_alert(dry_run=args.dry_run, send_test=args.send_test)

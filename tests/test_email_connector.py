@@ -161,6 +161,28 @@ class TestEmailConnector(unittest.TestCase):
             self.assertEqual(run_weekly_digest(dry_run=True)["status"], "dry_run")
             self.assertEqual(run_weekly_digest(dry_run=False)["status"], "skipped_no_credentials")
 
+    def test_daily_rivals_report_email_and_escaping(self) -> None:
+        from app.email_connector import build_daily_rivals_report_email, run_daily_rivals_report
+
+        feed = {
+            "oem_profiles": [{"brand": "HP", "type": "Global Brand", "threat": "CRITICAL", "openBids": 137}],
+            "rival_moves": [{"date": "2027-01-01", "entity": "VOLTRIQ", "entityType": "Indian Local OEM", "moveType": "Award", "summary": "<b>Test</b> <script>x</script>", "sourceUrl": "javascript:alert(1)"}],
+            "verified_l1_l2_spreads": [{"bidNo": "7306536", "buyer": "Public GeM", "yuratechQuote": "₹7.38 L", "l2Bidder": "LAYA TECH", "l2Quote": "₹7.44 L", "spreadPct": 0.8}],
+        }
+        subj, plain, html_body = build_daily_rivals_report_email(feed, "traderdev25007@gmail.com")
+        self.assertIn("1 OEMs", subj)
+        self.assertIn("1 Moves", subj)
+        self.assertIn("1 L1–L2 Spreads", subj)
+        self.assertIn("VOLTRIQ", plain)
+        self.assertIn("7306536", plain)
+        self.assertIn("HP", plain)
+        self.assertNotIn("<script>", html_body)
+        self.assertNotIn("javascript:", html_body)
+        self.assertIn("&lt;script&gt;", html_body)
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(run_daily_rivals_report(dry_run=True)["status"], "dry_run")
+            self.assertEqual(run_daily_rivals_report(dry_run=False)["status"], "skipped_no_credentials")
+
 
 if __name__ == "__main__":
     unittest.main()
