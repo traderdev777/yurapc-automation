@@ -11091,6 +11091,7 @@
       };
       state.serviceTickets.unshift(tk);
       saveState();
+      pushWorkspaceItem(`./api/tickets/${encodeURIComponent(tk.id)}`, 'PUT', tk);
       closeModal();
       state.afterSalesSubTab = 'tickets';
       renderAll();
@@ -11104,6 +11105,7 @@
       tk.status = TICKET_STATUSES[(idx + 1) % TICKET_STATUSES.length];
       tk.updatedAt = todayISO();
       saveState();
+      pushWorkspaceItem(`./api/tickets/${encodeURIComponent(tk.id)}`, 'PUT', tk);
       renderAll();
       toast(`${tk.ticketNo} → ${tk.status.replace('_', ' ')}`, 'info');
     }
@@ -11111,6 +11113,7 @@
     function deleteServiceTicket(id) {
       state.serviceTickets = (state.serviceTickets || []).filter(x => x.id !== id);
       saveState();
+      pushWorkspaceItem(`./api/tickets/${encodeURIComponent(id)}`, 'DELETE', null);
       renderAll();
       toast('Ticket removed', 'info');
     }
@@ -11141,7 +11144,7 @@
       dt.setUTCFullYear(dt.getUTCFullYear() + years);
       const warrantyEnd = dt.toISOString().slice(0, 10);
       if (!Array.isArray(state.warrantyAssets)) state.warrantyAssets = [];
-      state.warrantyAssets.unshift({
+      const rec = {
         id: `as-${Date.now()}`,
         serialNo,
         sku: document.getElementById('as-sku')?.value || 'YD100',
@@ -11152,8 +11155,10 @@
         warrantyEnd,
         nonReturnHdd: Boolean(document.getElementById('as-hdd')?.checked),
         notes: (document.getElementById('as-notes')?.value || '').trim()
-      });
+      };
+      state.warrantyAssets.unshift(rec);
       saveState();
+      pushWorkspaceItem(`./api/warranty-assets/${encodeURIComponent(rec.id)}`, 'PUT', rec);
       closeModal();
       state.afterSalesSubTab = 'warranty';
       renderAll();
@@ -11163,6 +11168,7 @@
     function deleteAsset(id) {
       state.warrantyAssets = (state.warrantyAssets || []).filter(x => x.id !== id);
       saveState();
+      pushWorkspaceItem(`./api/warranty-assets/${encodeURIComponent(id)}`, 'DELETE', null);
       renderAll();
       toast('Asset removed', 'info');
     }
@@ -11440,6 +11446,22 @@ Email: support@yuratechglobal.com | SLA Target: Resolution within 48–72 hrs on
               }
               if (Array.isArray(ws.orders) && ws.orders.length && !(state.orders || []).length) {
                 state.orders = ws.orders; merged += ws.orders.length;
+              }
+              if (Array.isArray(ws.service_tickets) && ws.service_tickets.length) {
+                const seen = new Set((state.serviceTickets || []).map(t => t.id));
+                const fresh = ws.service_tickets.filter(t => t && t.id && !seen.has(t.id));
+                if (fresh.length) {
+                  state.serviceTickets = [...(state.serviceTickets || []), ...fresh];
+                  merged += fresh.length;
+                }
+              }
+              if (Array.isArray(ws.warranty_assets) && ws.warranty_assets.length) {
+                const seen = new Set((state.warrantyAssets || []).map(a => a.id));
+                const fresh = ws.warranty_assets.filter(a => a && a.id && !seen.has(a.id));
+                if (fresh.length) {
+                  state.warrantyAssets = [...(state.warrantyAssets || []), ...fresh];
+                  merged += fresh.length;
+                }
               }
               if (merged > 0) { refreshTenderCountdowns(allTenders()); saveState(); renderAll(); }
             }

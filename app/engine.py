@@ -332,8 +332,8 @@ def run_pre_submission_audit(
             "Certificates & Validity",
             "ISO 27001:2022 Transition Check",
             "FAIL",
-            "yurapc.com shows legacy ISO/IEC 27001:2013 — tender mandates ISO/IEC 27001:2022.",
-            "Upload active 2022 transition certificate before submitting.",
+            "Tender mandates ISO/IEC 27001:2022 — attach verified scan IM-56250/0925 (valid to 2028-09-14).",
+            "Upload verified ISO/IEC 27001:2022 certificate from Doc Vault before submitting.",
         )
     elif prefers_iso27 and "iso27001" not in held:
         add(
@@ -341,8 +341,8 @@ def run_pre_submission_audit(
             "Certificates & Validity",
             "ISO 27001:2022 Transition Check",
             "WARN",
-            "Legacy ISO 27001:2013 noted; 2022 edition is preferred for bonus marks.",
-            "Complete Stage-2 transition audit to 2022 standard.",
+            "ISO/IEC 27001:2022 preferred for bonus marks — verify IM-56250/0925 is marked active.",
+            "Attach verified ISO/IEC 27001:2022 scan from Doc Vault.",
         )
     else:
         add(
@@ -350,8 +350,8 @@ def run_pre_submission_audit(
             "Certificates & Validity",
             "ISO 27001:2022 Transition Check",
             "PASS",
-            "No blocking ISO 27001:2013->2022 conflict detected.",
-            "Keep transition schedule updated in vault.",
+            "ISO/IEC 27001:2022 verified (IM-56250/0925, valid to 2028-09-14).",
+            "Archive 1st surveillance audit (due 2026-09-14) in vault.",
         )
 
     has_bis = "bis_crs" in held
