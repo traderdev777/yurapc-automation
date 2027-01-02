@@ -2135,6 +2135,9 @@
         prioritySort: 'score',
         bidsActiveDefaultV1: true,
         deadlinesFilter: 'ACTIVE',
+        capitalScope: 'GO',
+        capitalEpbgPct: 3,
+        capitalSimExcluded: {},
         qualFitFilter: 'ALL_ACTIVE',
         bidApplyChecks: {},
         bidOutcomes: {},
@@ -5702,6 +5705,166 @@
       }
     }
 
+    function getCapitalScopeBids() {
+      const scope = state.capitalScope || 'GO';
+      const active = allTenders().filter(t => !(t.closingDate && t.daysLeft < 0));
+      let list = active;
+      if (scope === 'GO') list = active.filter(t => evaluateBidQualificationFit(t).verdict === 'GO');
+      else if (scope === 'ZERO_EMD') list = active.filter(t => t.emdLakhs === 0 || t.msmeEmdExempt);
+      else if (scope === 'WAR') list = active.filter(t => ['prep', 'zerodq', 'submitted'].includes(getWarEntry(t).stage));
+      return list.sort((a, b) => {
+        const aFree = (a.emdLakhs === 0 || a.msmeEmdExempt) ? 0 : 1;
+        const bFree = (b.emdLakhs === 0 || b.msmeEmdExempt) ? 0 : 1;
+        return aFree - bFree || dlSort(a) - dlSort(b);
+      });
+    }
+
+    function toggleCapitalBid(id) {
+      if (!state.capitalSimExcluded || typeof state.capitalSimExcluded !== 'object') state.capitalSimExcluded = {};
+      if (state.capitalSimExcluded[id]) delete state.capitalSimExcluded[id];
+      else state.capitalSimExcluded[id] = true;
+      saveState();
+      renderMain();
+    }
+
+    function exportCapitalPlanCSV() {
+      const epbgPct = Number(state.capitalEpbgPct || 3);
+      const excl = state.capitalSimExcluded || {};
+      const rows = getCapitalScopeBids().filter(t => !excl[t.id]);
+      const header = ['Bid No', 'Buyer', 'Closing Date', 'Qty', 'Verdict', 'Disclosed Value (Cr)', 'EMD (INR)', 'MSME Exempt', `Est. ePBG (${epbgPct}%) (INR)`, 'Cash EMD + ePBG (INR)', 'EMD Status'];
+      const escCsv = v => {
+        let s = String(v ?? '');
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return `"${s.replace(/"/g, '""')}"`;
+      };
+      const lines = [header.map(escCsv).join(',')];
+      rows.forEach(t => {
+        const fit = evaluateBidQualificationFit(t);
+        const emdInr = t.emdLakhs != null ? Math.round(t.emdLakhs * 100000) : null;
+        const cashEmd = (emdInr != null && !t.msmeEmdExempt) ? emdInr : 0;
+        const valInr = t.valueCr != null ? Math.round(t.valueCr * 10000000) : null;
+        const epbgInr = valInr != null ? Math.round(valInr * (epbgPct / 100)) : null;
+        const peak = cashEmd + (epbgInr || 0);
+        const emdSt = (state.emdStatuses && state.emdStatuses[t.id]) || (t.msmeEmdExempt ? 'Exempt' : (t.emdLakhs > 0 ? 'Not Paid' : 'Verify'));
+        lines.push([
+          t.bidNo, t.buyer, t.closingDate || 'Verify PDF', t.qty ?? 'Verify PDF', fit.verdict,
+          t.valueCr != null ? t.valueCr.toFixed(2) : 'Verify PDF',
+          emdInr != null ? emdInr : 'Verify PDF',
+          t.msmeEmdExempt ? 'Yes' : 'No',
+          epbgInr != null ? epbgInr : 'Verify PDF',
+          peak, emdSt
+        ].map(escCsv).join(','));
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `yurapc-capital-plan-${todayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast(`Exported Cash & ePBG Plan (${rows.length} bids)`, 'success');
+    }
+
+    function renderPortfolioCapitalCard() {
+      const scope = state.capitalScope || 'GO';
+      const epbgPct = Number(state.capitalEpbgPct || 3);
+      const excl = state.capitalSimExcluded || {};
+      const list = getCapitalScopeBids();
+      const selected = list.filter(t => !excl[t.id]);
+      const fmtINR = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+
+      const cashEmdINR = Math.round(selected.filter(t => t.emdLakhs > 0 && !t.msmeEmdExempt).reduce((s, t) => s + t.emdLakhs, 0) * 100000);
+      const exemptSavedINR = Math.round(selected.filter(t => t.emdLakhs > 0 && t.msmeEmdExempt).reduce((s, t) => s + t.emdLakhs, 0) * 100000);
+      const disclosedValCr = selected.filter(t => t.valueCr != null).reduce((s, t) => s + t.valueCr, 0);
+      const estEpbgINR = Math.round(disclosedValCr * 10000000 * (epbgPct / 100));
+      const missingValCnt = selected.filter(t => t.valueCr == null).length;
+      const missingEmdCnt = selected.filter(t => t.emdLakhs == null).length;
+      const peakCashINR = cashEmdINR + estEpbgINR;
+
+      return `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3 text-xs">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide soft-badge-primary">CFO Capital Engine · v8.1</span>
+                <span class="text-[11px] text-[var(--muted-foreground)]">Disclosed figures only · Zero fabricated ₹ estimates</span>
+              </div>
+              <h2 class="text-sm font-bold mt-1">Multi-Bid Working-Capital, EMD &amp; ePBG Simulator</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${[['GO', 'GO Ready'], ['ZERO_EMD', '₹0 / MSE EMD'], ['WAR', 'War Room'], ['ACTIVE', 'All Active']].map(([k, lbl]) => `<button onclick="state.capitalScope='${k}'; saveState(); renderMain();" class="px-2.5 py-1 rounded-lg font-medium transition-colors ${scope === k ? 'yura-btn-primary' : 'border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]'}">${lbl}</button>`).join('')}
+              <span class="text-[var(--muted-foreground)] px-1">ePBG:</span>
+              ${[3, 5, 10].map(p => `<button onclick="state.capitalEpbgPct=${p}; saveState(); renderMain();" class="px-2 py-1 rounded-lg font-mono font-semibold transition-colors ${epbgPct === p ? 'soft-badge-warning border border-[var(--warning)]' : 'border border-[var(--border)] bg-[var(--background)]'}">${p}%</button>`).join('')}
+              <button onclick="exportCapitalPlanCSV()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] font-semibold">↓ Cash CSV</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-5 gap-2.5 tabular">
+            <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[10px] uppercase text-[var(--muted-foreground)]">Bids in Plan</div>
+              <div class="text-lg font-bold mt-0.5">${selected.length} / ${list.length}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">${missingEmdCnt} EMD verify PDF</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[10px] uppercase text-[var(--muted-foreground)]">Cash EMD Required</div>
+              <div class="text-lg font-bold text-[var(--warning)] mt-0.5">${fmtINR(cashEmdINR)}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">Non-exempt only</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[10px] uppercase text-[var(--muted-foreground)]">MSE EMD Saved</div>
+              <div class="text-lg font-bold text-[var(--success)] mt-0.5">${fmtINR(exemptSavedINR)}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">Udyam exemption</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[10px] uppercase text-[var(--muted-foreground)]">Est. ePBG (${epbgPct}%)</div>
+              <div class="text-lg font-bold text-[var(--primary)] mt-0.5">${fmtINR(estEpbgINR)}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">₹${disclosedValCr.toFixed(2)} Cr (${missingValCnt} verify)</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--primary)]/40 col-span-2 lg:col-span-1">
+              <div class="text-[10px] uppercase text-[var(--muted-foreground)]">Peak Cash Needed</div>
+              <div class="text-lg font-bold mt-0.5">${fmtINR(peakCashINR)}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">Cash EMD + Est. ePBG</div>
+            </div>
+          </div>
+
+          <div class="max-h-60 overflow-y-auto border border-[var(--border)] rounded-xl">
+            <table class="w-full text-left border-collapse text-[11.5px]">
+              <thead class="sticky top-0 bg-[var(--card)] border-b border-[var(--border)] text-[10px] uppercase text-[var(--muted-foreground)]">
+                <tr>
+                  <th class="py-2 px-2.5 w-8">In</th>
+                  <th class="py-2 px-2">Bid No &amp; Buyer</th>
+                  <th class="py-2 px-2">Fit</th>
+                  <th class="py-2 px-2 text-right">Qty</th>
+                  <th class="py-2 px-2 text-right">Cash EMD</th>
+                  <th class="py-2 px-2 text-right">Est. ePBG (${epbgPct}%)</th>
+                  <th class="py-2 px-2.5 text-right">Closes</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--border)] tabular">
+                ${list.slice(0, 20).map(t => {
+                  const fit = evaluateBidQualificationFit(t);
+                  const included = !excl[t.id];
+                  const cashEmd = (t.emdLakhs != null && t.emdLakhs > 0 && !t.msmeEmdExempt) ? Math.round(t.emdLakhs * 100000) : (t.emdLakhs === 0 || t.msmeEmdExempt ? 0 : null);
+                  const epbg = t.valueCr != null ? Math.round(t.valueCr * 10000000 * (epbgPct / 100)) : null;
+                  const fCls = fit.verdict === 'GO' ? 'soft-badge-success' : fit.verdict === 'FIX' ? 'soft-badge-warning' : 'soft-badge-error';
+                  return `<tr class="${included ? 'hover:bg-[var(--background)]/70' : 'opacity-45'}">
+                    <td class="py-1.5 px-2.5"><input type="checkbox" ${included ? 'checked' : ''} onchange="toggleCapitalBid('${esc(t.id)}')" class="accent-[var(--primary)] cursor-pointer"/></td>
+                    <td class="py-1.5 px-2"><button onclick="openBidDrawer('${esc(t.id)}')" class="text-left hover:underline"><span class="font-mono font-bold">${esc(t.bidNo)}</span><span class="block text-[10.5px] text-[var(--muted-foreground)] truncate max-w-[220px]">${esc(t.buyer)}</span></button></td>
+                    <td class="py-1.5 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${fCls}">${fit.verdict === 'SKIP_CHECK' ? 'CHECK' : fit.verdict}</span></td>
+                    <td class="py-1.5 px-2 text-right">${t.qty != null ? t.qty : '—'}</td>
+                    <td class="py-1.5 px-2 text-right ${cashEmd === 0 ? 'text-[var(--success)] font-semibold' : cashEmd > 0 ? 'text-[var(--warning)] font-semibold' : 'text-[var(--muted-foreground)]'}">${cashEmd === 0 ? (t.msmeEmdExempt ? '₹0 (MSE)' : '₹0') : cashEmd != null ? fmtINR(cashEmd) : 'Verify PDF'}</td>
+                    <td class="py-1.5 px-2 text-right text-[var(--muted-foreground)]">${epbg != null ? fmtINR(epbg) : 'Verify PDF'}</td>
+                    <td class="py-1.5 px-2.5 text-right whitespace-nowrap">${esc(t.closingDate || 'Verify')}</td>
+                  </tr>`;
+                }).join('') || `<tr><td colspan="7" class="py-5 text-center text-[var(--muted-foreground)]">No active bids match this scope.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+          ${list.length > 20 ? `<div class="text-[11px] text-[var(--muted-foreground)]">Showing top 20 cash-efficient bids of ${list.length} in table — all ${selected.length} selected bids are included in totals &amp; CSV export.</div>` : ''}
+        </div>
+      `;
+    }
+
     function renderDeadlines() {
       const allT = allTenders();
       const df = state.deadlinesFilter || 'ACTIVE';
@@ -5754,6 +5917,9 @@
               <div class="text-[var(--muted-foreground)] mt-0.5">${tenders.length - tenders.filter(t=>t.valueCr!=null).length} bids state Verify PDF</div>
             </div>
           </div>
+
+          <!-- Multi-Bid Working-Capital, EMD & ePBG Simulator (v8.1) -->
+          ${renderPortfolioCapitalCard()}
 
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -11083,6 +11249,7 @@
         { label: 'Export Live Alerts CSV', hint: 'Deadlines, corrigenda, compliances & certs', run: 'closeModal(); exportAlertsCSV();' },
         { label: 'Enable Browser Notifications', hint: 'Native desktop alert ping', run: 'closeModal(); enableBrowserAlerts();' },
         { label: 'Export Deadlines Calendar (.ics)', hint: 'RFC-5545 + 24h Zero-DQ alerts', run: 'closeModal(); exportDeadlinesICS();' },
+        { label: 'CFO Capital Engine: Export Cash & ePBG CSV', hint: 'Multi-bid EMD + ePBG working capital', run: 'closeModal(); exportCapitalPlanCSV();' },
         { label: 'AI Orchestrator: Copy Morning Standup', hint: 'Daily team briefing (WhatsApp / Slack)', run: 'closeModal(); copyMorningStandup();' },
         { label: 'Marketing: Copy Buyer Pitch Brief', hint: 'Verified YURAPC® OEM credentials', run: 'closeModal(); copyBuyerPitchBrief();' },
         { label: 'Export Rival Price & Playbook HTML', hint: `${OEM_PROFILES.length} OEMs, ${allMoves().length} moves & quotes`, run: 'closeModal(); exportRivalDigestHTML();' },
