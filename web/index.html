@@ -2444,10 +2444,54 @@
       if (!t) return;
       const wf = getWf(t);
       const a = runAudit(t, wf);
+      const sc = computeBidScore(t);
       const emdFree = t.emdLakhs === 0 || t.msmeEmdExempt;
-      const isRisk = /CRITICAL|NO MSE|NOT state/i.test(t.riskNote || '');
+      const isRisk = /CRITICAL|NO MSE|NOT state|HIGH DQ|HP OEM/i.test(t.riskNote || '');
       const statusCls = a.canSubmit ? 'soft-badge-success' : a.allPassing ? 'soft-badge-warning' : 'soft-badge-error';
       const statusLabel = a.canSubmit ? 'CLEARED TO SUBMIT' : a.allPassing ? 'RE-CHECK NEEDED' : 'ZERO-DQ BLOCKED';
+
+      // Matched SKU & spec gaps
+      const sku = (typeof getProductById === 'function' ? getProductById(wf.skuId || t.skuId) : null) || (typeof allProducts === 'function' ? allProducts()[0] : null);
+      const skuOv = (sku && sku.overrides) || {};
+      const skuGaps = a.specGaps || (sku && typeof detectBidProductGaps === 'function' ? detectBidProductGaps(t, sku) : []);
+
+      // Required + Recommended certificates (deduped)
+      const reqCertIds = new Set(t.requiredCerts || ['iso9001', 'bis_crs']);
+      const prefCertIds = new Set(t.preferredCerts || ['rohs']);
+      if ((t.minLocalContentPct || 0) >= 50 || t.category === 'Tablets') reqCertIds.add('mii_class1');
+      if (t.msmeEmdExempt) prefCertIds.add('dpiit');
+      prefCertIds.add('epr_ewaste');
+      if (/security|bank|defence|army|navy|air force|drdo|barc|atomic|space/i.test(`${t.buyer || ''} ${t.riskNote || ''}`)) {
+        prefCertIds.add('iso27001');
+      }
+      const allCertRows = [...new Set([...reqCertIds, ...prefCertIds])].map(cid => {
+        const c = REAL_CERTS.find(x => x.id === cid);
+        if (!c) return null;
+        return { c, isReq: reqCertIds.has(cid), st: getVaultStatus(c), e: (state.certVault && state.certVault[cid]) || {} };
+      }).filter(Boolean);
+
+      // Applicable regulatory & statutory mandates
+      const matchedRules = TENDER_REG_RULES.filter(r => {
+        try { return Boolean(r.matchFn(t)); } catch (err) { return false; }
+      });
+
+      // Ready-to-copy drafts (Cover-1 + 5 tailored compliance declarations)
+      const packetText = buildPreBidPacket(t);
+      const decls = buildComplianceDeclarations(t.id);
+
+      // Key tender points parsed from notes
+      const notePts = String(t.pastAwardNote || '').split(/\s*·\s*/).map(s => s.trim()).filter(Boolean);
+      const riskPts = String(t.riskNote || '').split(/\s*(?:\||;\s*|\.\s+(?=[A-Z⚠]))/).map(s => s.trim()).filter(Boolean);
+
+      // Priority breakdown points
+      const scorePts = [
+        sc.buyerStrong ? 'Strong past YURATECH buyer ministry (MoD / Space / Kerala / Railways / Education)' : 'Standard / new buyer ministry (check past award sheet)',
+        sc.homeState ? 'Home-state logistics advantage (Maharashtra / Gujarat)' : `Out-of-state delivery (${t.region}) — budget freight & onsite SLA`,
+        emdFree ? `EMD exempt or ₹0 (${t.emdLabel})` : `Non-exempt cash EMD required (${t.emdLabel})`,
+        t.valueCr != null ? `Disclosed bid value: ${t.valueLabel}` : 'Bid value undisclosed publicly — verify inside GeM PDF',
+        t.closingDate ? `Closing ${t.closingDate} (${fmtDaysLeft(t.daysLeft)})` : 'Closing date needs verification in GeM PDF'
+      ];
+
       const body = `
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
           <span class="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Executive Triage</span>
@@ -2455,41 +2499,153 @@
             ${[['GO','✓ GO','soft-badge-success border-[var(--success)]'],['WATCH','◎ Watch','soft-badge-warning border-[var(--warning)]'],['NO_GO','✕ No-Go','soft-badge-error border-[var(--error)]']].map(([k, lbl, actCls]) => `<button onclick="setBidDecision('${esc(t.id)}','${k}',true)" class="px-2.5 py-1 rounded-lg border font-semibold transition-colors ${getBidDecision(t.id)===k ? actCls : 'border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:border-[var(--primary)]'}">${lbl}</button>`).join('')}
           </div>
         </div>
+
         <div class="flex flex-wrap items-center gap-1.5">
           ${decisionBadgeHtml(t.id)}
           <span class="px-2 py-0.5 rounded font-semibold ${statusCls}">${statusLabel}</span>
           <span class="px-2 py-0.5 rounded font-semibold ${dateBadgeCls(t, 4)}">${!t.closingDate || t.daysLeft == null ? 'Verify Closing Date' : t.daysLeft < 0 ? 'Closed ' + esc(t.closingDate) : t.daysLeft === 0 ? 'Closes Today' : 'Closes ' + esc(t.closingDate) + ' (' + t.daysLeft + 'd)'}</span>
           <span class="px-2 py-0.5 rounded border border-[var(--border)] surface-subtle font-medium">${esc(t.category)}</span>
           <span class="px-2 py-0.5 rounded border border-[var(--border)] surface-subtle font-medium">${esc(t.region)}</span>
+          <span class="px-2 py-0.5 rounded soft-badge-primary font-bold tabular">Priority ${sc.score}/100</span>
         </div>
+
         <div>
           <h4 class="text-sm font-bold text-[var(--foreground)] leading-snug">${esc(t.title)}</h4>
-          <div class="text-[var(--muted-foreground)] mt-1">${esc(t.buyer)}</div>
+          <div class="text-[var(--muted-foreground)] mt-1 flex flex-wrap items-center gap-1.5">
+            <span>${esc(t.buyer)}</span>
+            <button onclick="copyBidNo('${esc(t.bidNo)}')" class="text-[var(--link)] hover:underline font-mono text-[11px]" title="Copy Bid No">Copy Bid No ⧉</button>
+          </div>
         </div>
+
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 tabular">
           <div class="p-2.5 rounded-lg border border-[var(--border)] surface-subtle"><div class="text-[var(--muted-foreground)]">Value</div><div class="font-bold mt-0.5">${esc(t.valueLabel)}</div></div>
           <div class="p-2.5 rounded-lg border border-[var(--border)] surface-subtle"><div class="text-[var(--muted-foreground)]">EMD Rule</div><div class="font-bold mt-0.5 ${emdFree ? 'text-[var(--success)]' : 'text-[var(--warning)]'}">${esc(t.emdLabel)}</div></div>
-          <div class="p-2.5 rounded-lg border border-[var(--border)] surface-subtle"><div class="text-[var(--muted-foreground)]">Qty</div><div class="font-bold mt-0.5">${t.qty != null ? t.qty : 'Verify PDF'}</div></div>
+          <div class="p-2.5 rounded-lg border border-[var(--border)] surface-subtle"><div class="text-[var(--muted-foreground)]">Quantity</div><div class="font-bold mt-0.5">${t.qty != null ? Number(t.qty).toLocaleString('en-IN') + ' units' : 'Verify PDF'}</div></div>
           <div class="p-2.5 rounded-lg border border-[var(--border)] surface-subtle"><div class="text-[var(--muted-foreground)]">Audit Pass</div><div class="font-bold mt-0.5">${a.checks.filter(c => c.status === 'PASS').length}/${a.checks.length}</div></div>
         </div>
-        <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-1">
-          <div class="text-[11px] font-semibold uppercase text-[var(--primary)]">Historical Award &amp; Buyer Signal</div>
-          <div class="text-[var(--foreground)] leading-relaxed">${esc(t.pastAwardNote)}</div>
+
+        <!-- 1. Key Tender Points & Buyer Signal -->
+        <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-1.5">
+          <div class="text-[11px] font-semibold uppercase text-[var(--primary)]">1. Tender Summary, Buyer Signal &amp; Priority Points (${sc.score}/100)</div>
+          <ul class="list-disc pl-4 space-y-1 text-[var(--foreground)] leading-relaxed">
+            ${notePts.map(pt => `<li>${esc(pt)}</li>`).join('')}
+            ${scorePts.map(pt => `<li class="text-[var(--muted-foreground)]">${esc(pt)}</li>`).join('')}
+          </ul>
         </div>
-        <div class="p-3 rounded-xl border border-[var(--border)] ${isRisk ? 'soft-badge-error' : 'surface-subtle'} space-y-1">
-          <div class="text-[11px] font-semibold uppercase">Compliance &amp; DQ Risk Note</div>
-          <div class="leading-relaxed">${esc(t.riskNote)}</div>
+
+        <!-- 2. Risk & DQ Notes -->
+        <div class="p-3 rounded-xl border border-[var(--border)] ${isRisk ? 'soft-badge-error' : 'surface-subtle'} space-y-1.5">
+          <div class="text-[11px] font-semibold uppercase">2. Compliance &amp; DQ Risk Points</div>
+          <ul class="list-disc pl-4 space-y-1 leading-relaxed">
+            ${riskPts.length ? riskPts.map(pt => `<li>${esc(pt)}</li>`).join('') : '<li>Verify all ATC clauses inside official GeM PDF.</li>'}
+          </ul>
         </div>
+
+        <!-- 3. Matched Product & Spec-Gap Points -->
+        ${sku ? `
+        <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-[11px] font-semibold uppercase text-[var(--primary)]">3. Matched Product &amp; Spec-Gap Check (${esc(sku.code)})</div>
+            <button onclick="closeDrawer(); openProductDrawer('${esc(sku.id)}');" class="text-[11px] font-semibold text-[var(--link)] hover:underline">Full SKU Details →</button>
+          </div>
+          <ul class="list-disc pl-4 space-y-1 text-[var(--foreground)] leading-relaxed">
+            <li><strong>${esc(sku.name)}</strong> (${esc(sku.category)}) — Make in India: <strong>${sku.makeInIndia===true?'YES':skuOv.miiPctActual!=null&&skuOv.miiPctActual!==''?skuOv.miiPctActual+'% (CA logged)':'UNSTATED — attach CA cert'}</strong></li>
+            <li><strong>BIS CRS R-No:</strong> ${skuOv.bisRNo ? esc(skuOv.bisRNo) : 'Not logged yet (record inside Products)'} · <strong>Warranty:</strong> ${esc(sku.warranty)}</li>
+            <li><strong>Datasheet:</strong> ${esc(sku.datasheetLabel)}</li>
+            ${skuGaps.map(g => `<li><span class="px-1 py-0.5 rounded text-[10px] font-semibold mr-1 ${g.level==='CRITICAL'?'soft-badge-error':g.level==='WARN'?'soft-badge-warning':'soft-badge-muted'}">${g.level}</span><strong>${esc(g.label)}:</strong> ${esc(g.detail)}</li>`).join('')}
+          </ul>
+        </div>` : ''}
+
+        <!-- 4. Required & Recommended Certificates -->
         <div class="space-y-1.5">
-          <div class="font-semibold text-[var(--foreground)]">Zero-DQ Gate Snapshot (${a.checks.filter(c => c.status === 'FAIL').length} blocker(s))</div>
-          <div class="grid grid-cols-1 gap-1.5">
-            ${a.checks.slice(0, 6).map(c => `
-              <div class="px-2.5 py-2 rounded-lg border border-[var(--border)] flex items-center justify-between gap-2">
-                <span class="truncate">${esc(c.label)}</span>
-                <span class="px-1.5 py-0.5 rounded font-semibold shrink-0 ${c.status === 'PASS' ? 'soft-badge-success' : c.status === 'WARN' ? 'soft-badge-warning' : 'soft-badge-error'}">${c.status}</span>
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-[11px] font-semibold uppercase text-[var(--foreground)]">4. Certificates Required &amp; Recommended (${allCertRows.length})</div>
+            <button onclick="closeDrawer(); state.complianceSubTab='vault'; switchTab('certs');" class="text-[11px] font-semibold text-[var(--link)] hover:underline">Open Vault →</button>
+          </div>
+          <div class="space-y-1.5">
+            ${allCertRows.map(({ c, isReq, st, e }) => `
+              <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] space-y-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <button onclick="closeDrawer(); state.complianceSubTab='vault'; switchTab('certs'); openCertDetailDrawer('${esc(c.id)}');" class="font-semibold text-left hover:text-[var(--primary)]">• ${esc(c.code)} — ${esc(c.name)}</button>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${isReq?'soft-badge-primary':'soft-badge-muted'}">${isReq?'REQUIRED':'RECOMMENDED'}</span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${st.status==='VERIFIED'?'soft-badge-success':st.status==='LEGACY_2013'||st.status==='EXPIRED'?'soft-badge-error':'soft-badge-warning'}">${esc(st.label)}</span>
+                  </div>
+                </div>
+                <div class="text-[11px] text-[var(--muted-foreground)] pl-2.5">${esc(c.action)}${e.certNo ? ` · Ref: <strong class="font-mono text-[var(--foreground)]">${esc(e.certNo)}</strong>` : ''}${e.expiresOn ? ` · Exp: ${esc(e.expiresOn)}` : ''}</div>
               </div>`).join('')}
           </div>
+        </div>
+
+        <!-- 5. Applicable Statutory & Regulatory Compliances -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-[11px] font-semibold uppercase text-[var(--foreground)]">5. Applicable Compliances &amp; Mandates (${matchedRules.length})</div>
+            <button onclick="closeDrawer(); state.complianceSubTab='statutory'; switchTab('certs');" class="text-[11px] font-semibold text-[var(--link)] hover:underline">Statutory Hub →</button>
+          </div>
+          <div class="space-y-1.5">
+            ${matchedRules.map(r => `
+              <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] space-y-0.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-semibold">• ${esc(r.mandate)}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${r.yuraStatus==='OK'?'soft-badge-success':r.yuraStatus==='UPGRADE'?'soft-badge-error':'soft-badge-warning'}">${esc(r.yuraStatus)}</span>
+                </div>
+                <div class="text-[11px] text-[var(--muted-foreground)] pl-2.5">${esc(r.authority)} — ${esc(r.note)}</div>
+              </div>`).join('')}
+          </div>
+        </div>
+
+        <!-- 6. Full Zero-DQ Pre-Submission Checklist (All 13 Points) -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-[11px] font-semibold uppercase text-[var(--foreground)]">6. Full Zero-DQ Gate Checklist (${a.checks.length} Points · ${a.checks.filter(c => c.status === 'FAIL').length} Blocker)</div>
+            <button onclick="closeDrawer(); openBidInStudio('${t.id}');" class="text-[11px] font-semibold text-[var(--link)] hover:underline">Open Studio →</button>
+          </div>
+          <div class="space-y-1">
+            ${a.checks.map(c => `
+              <div class="px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] space-y-0.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-medium">${esc(c.label)}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${c.status === 'PASS' ? 'soft-badge-success' : c.status === 'WARN' ? 'soft-badge-warning' : 'soft-badge-error'}">${c.status}</span>
+                </div>
+                <div class="text-[11px] text-[var(--muted-foreground)]">${esc(c.detail)}${c.fix && c.status !== 'PASS' ? ` <strong>Fix:</strong> ${esc(c.fix)}` : ''}</div>
+              </div>`).join('')}
+          </div>
+        </div>
+
+        <!-- 7. Drafts & Declarations Needed (Expandable + 1-Click Copy) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-[11px] font-semibold uppercase text-[var(--foreground)]">7. Ready Drafts &amp; Cover-1 Declarations (${decls.length + 1})</div>
+            <button onclick="copyPreBidPacket('${t.id}')" class="text-[11px] font-semibold text-[var(--link)] hover:underline">Copy Cover-1 Draft</button>
+          </div>
+          <details open class="rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+            <summary class="px-3 py-2 surface-subtle cursor-pointer font-semibold flex items-center justify-between gap-2">
+              <span>Cover-1 Credential Summary &amp; Pre-Bid Clarification Draft</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] soft-badge-primary">READY</span>
+            </summary>
+            <div class="p-3 space-y-2">
+              <pre class="p-2.5 rounded-lg border border-[var(--border)] surface-subtle font-mono text-[10.5px] whitespace-pre-wrap leading-relaxed overflow-x-auto">${esc(packetText)}</pre>
+              <div class="flex justify-end">
+                <button onclick="copyPreBidPacket('${t.id}')" class="yura-btn-primary px-3 py-1 text-[11px] font-semibold">Copy Cover-1 Draft</button>
+              </div>
+            </div>
+          </details>
+          ${decls.map(d => `
+            <details class="rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+              <summary class="px-3 py-2 surface-subtle cursor-pointer font-semibold flex items-center justify-between gap-2">
+                <span>${esc(d.title)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] shrink-0 ${d.badgeCls}">${esc(d.badge)}</span>
+              </summary>
+              <div class="p-3 space-y-2">
+                <pre class="p-2.5 rounded-lg border border-[var(--border)] surface-subtle font-mono text-[10.5px] whitespace-pre-wrap leading-relaxed overflow-x-auto">${esc(d.text)}</pre>
+                <div class="flex justify-end">
+                  <button onclick="copyComplianceDecl('${esc(d.id)}','${esc(t.id)}')" class="px-3 py-1 rounded-lg border border-[var(--primary)] text-[var(--primary)] text-[11px] font-semibold hover:bg-[var(--primary-soft)]">Copy Draft</button>
+                </div>
+              </div>
+            </details>`).join('')}
         </div>`;
+
       const footer = `
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="closeDrawer(); openRfpParserModal('${t.id}');" class="px-3 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] text-xs font-semibold hover:bg-[var(--primary-soft)]">Parse PDF</button>
@@ -3522,10 +3678,10 @@
                       return `
                         <article draggable="true" ondragstart="onDragStartBid(event, '${t.id}')" class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] card-interactive space-y-2 cursor-grab active:cursor-grabbing">
                           <div class="flex items-center justify-between gap-1.5">
-                            <span class="font-mono font-bold text-[11px] inline-flex items-center gap-1">${esc(t.bidNo.split('/').pop())} <button onclick="copyBidNo('${esc(t.bidNo)}')" class="text-[var(--muted-foreground)] hover:text-[var(--primary)]" title="Copy full Bid No">⧉</button></span>
+                            <span class="font-mono font-bold text-[11px] inline-flex items-center gap-1"><button onclick="openBidDrawer('${esc(t.id)}')" class="text-[var(--primary)] hover:underline" title="Open full certificates, compliances & drafts">${esc(t.bidNo.split('/').pop())}</button> <button onclick="copyBidNo('${esc(t.bidNo)}')" class="text-[var(--muted-foreground)] hover:text-[var(--primary)]" title="Copy full Bid No">⧉</button></span>
                             <span class="px-1.5 py-0.5 rounded font-semibold tabular text-[10px] ${dateBadgeCls(t, 4)}">${!t.closingDate || t.daysLeft == null ? 'Verify' : t.daysLeft < 0 ? 'Closed' : t.daysLeft === 0 ? 'Today' : esc(t.closingDate.slice(5))}</span>
                           </div>
-                          <div class="font-medium text-[var(--foreground)] leading-snug line-clamp-2">${esc(t.buyer)}</div>
+                          <button onclick="openBidDrawer('${esc(t.id)}')" class="block text-left font-medium text-[var(--foreground)] hover:text-[var(--primary)] hover:underline leading-snug line-clamp-2">${esc(t.buyer)}</button>
                           <div class="flex flex-wrap items-center gap-1">
                             <span class="px-1.5 py-0.5 rounded border border-[var(--border)] text-[10px]">${esc(t.category)}</span>
                             <span class="px-1.5 py-0.5 rounded font-semibold text-[10px] ${dqCls}">${a.canSubmit ? 'CLEARED' : a.allPassing ? 'RECHECK' : `DQ:${a.failed}`}</span>
@@ -4677,10 +4833,10 @@
                         <td class="py-3 pl-4 pr-1"><input type="checkbox" aria-label="Select ${esc(t.bidNo)}" ${selIds.includes(t.id)?'checked':''} onchange="toggleSelectBid('${esc(t.id)}')" class="accent-[var(--primary)]"/></td>
                         <td class="py-3 px-3 max-w-[280px]">
                           <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="font-mono font-semibold text-[var(--foreground)]">${esc(t.bidNo)}</span>
+                            <button onclick="openBidDrawer('${esc(t.id)}')" class="font-mono font-semibold text-[var(--primary)] hover:underline text-left" title="Open full certificates, compliances & drafts">${esc(t.bidNo)}</button>
                             <button onclick="copyBidNo('${esc(t.bidNo)}')" class="text-[var(--muted-foreground)] hover:text-[var(--primary)] text-[11px]" title="Copy Bid No">⧉</button>${decisionBadgeHtml(t.id)}
                           </div>
-                          <div class="text-[var(--muted-foreground)] truncate">${esc(t.buyer)}</div>
+                          <button onclick="openBidDrawer('${esc(t.id)}')" class="block text-left text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline truncate max-w-full">${esc(t.buyer)}</button>
                         </td>
                         <td class="py-3 px-3 whitespace-nowrap">${esc(t.category)}<div class="text-[11px] text-[var(--muted-foreground)]">${esc(t.region)}</div></td>
                         <td class="py-3 px-3 tabular font-medium whitespace-nowrap">${esc(t.valueLabel)}</td>
@@ -4710,12 +4866,12 @@
                         <div class="flex flex-wrap items-center gap-2">
                           <span class="px-2 py-0.5 rounded soft-badge-success font-semibold">VERIFIED LIVE</span>${decisionBadgeHtml(t.id)}
                           <span class="px-2 py-0.5 rounded soft-badge-muted">${esc(t.category)}</span>
-                          <span class="px-2 py-0.5 rounded soft-badge-primary font-mono inline-flex items-center gap-1.5">${esc(t.bidNo)} <button onclick="copyBidNo('${esc(t.bidNo)}')" class="opacity-75 hover:opacity-100" title="Copy Bid No">⧉</button></span>
+                          <span class="px-2 py-0.5 rounded soft-badge-primary font-mono inline-flex items-center gap-1.5"><button onclick="openBidDrawer('${esc(t.id)}')" class="hover:underline font-semibold" title="Open full certificates, compliances & drafts">${esc(t.bidNo)}</button> <button onclick="copyBidNo('${esc(t.bidNo)}')" class="opacity-75 hover:opacity-100" title="Copy Bid No">⧉</button></span>
                           <button onclick="toggleCompareBid('${t.id}')" class="px-2 py-0.5 rounded border text-[11px] font-medium ${isCmp ? 'soft-badge-primary border-[var(--primary)] font-semibold' : 'border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)]'}">${isCmp ? '✓ Comparing' : '⇄ Compare'}</button>
                           ${t.sourceUrl ? `<a href="${esc(t.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] font-medium hover:underline">Source ↗</a>` : ''}
                         </div>
-                        <h3 class="text-sm sm:text-base font-semibold text-[var(--foreground)]">${esc(t.title)}</h3>
-                        <div class="text-[var(--muted-foreground)]">${esc(t.buyer)} · ${esc(t.region)} · Qty: <strong class="text-[var(--foreground)]">${t.qty != null ? t.qty : 'Verify PDF'}</strong></div>
+                        <button onclick="openBidDrawer('${esc(t.id)}')" class="block text-left text-sm sm:text-base font-semibold text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">${esc(t.title)}</button>
+                        <div class="text-[var(--muted-foreground)]"><button onclick="openBidDrawer('${esc(t.id)}')" class="hover:text-[var(--foreground)] hover:underline text-left">${esc(t.buyer)}</button> · ${esc(t.region)} · Qty: <strong class="text-[var(--foreground)]">${t.qty != null ? t.qty : 'Verify PDF'}</strong></div>
                         <div class="text-[var(--foreground)]">${esc(t.pastAwardNote)}</div>
                         <div class="p-2.5 rounded-lg surface-subtle border border-[var(--border)] ${/CRITICAL|NO MSE|NOT state/i.test(t.riskNote) ? 'text-[var(--error)]' : 'text-[var(--muted-foreground)]'}"><strong>Compliance Note:</strong> ${esc(t.riskNote)}</div>
                       </div>
@@ -4829,7 +4985,7 @@
               <tbody class="divide-y divide-[var(--border)]">
                 ${scored.map(({ t, emdFree, score }) => `
                   <tr class="hover:bg-[var(--background)]">
-                    <td class="py-3 px-4"><div class="font-mono font-semibold inline-flex items-center gap-1">${esc(t.bidNo)} <button onclick="copyBidNo('${esc(t.bidNo)}')" class="text-[var(--muted-foreground)] hover:text-[var(--primary)]" title="Copy Bid No">⧉</button></div><div class="text-[var(--muted-foreground)]">${esc(t.buyer)}</div></td>
+                    <td class="py-3 px-4"><div class="flex items-center gap-1.5 flex-wrap"><button onclick="openBidDrawer('${esc(t.id)}')" class="font-mono font-semibold text-[var(--primary)] hover:underline text-left" title="Open full certificates, compliances & drafts">${esc(t.bidNo)}</button><button onclick="copyBidNo('${esc(t.bidNo)}')" class="text-[var(--muted-foreground)] hover:text-[var(--primary)]" title="Copy Bid No">⧉</button></div><button onclick="openBidDrawer('${esc(t.id)}')" class="block text-left text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline mt-0.5" title="Click for full bid details">${esc(t.buyer)}</button></td>
                     <td class="py-3 px-3 whitespace-nowrap">${esc(t.category)}</td>
                     <td class="py-3 px-3 text-right tabular whitespace-nowrap">${t.qty != null && Number(t.qty) > 0 ? `<strong class="text-[var(--foreground)]">${Number(t.qty).toLocaleString('en-IN')}</strong> <span class="text-[var(--muted-foreground)] text-[11px]">u</span>` : `<span class="text-[var(--muted-foreground)] text-[11px]">Verify PDF</span>`}</td>
                     <td class="py-3 px-3 tabular font-medium whitespace-nowrap">${esc(t.valueLabel)}</td>
@@ -5040,13 +5196,13 @@
                         <div class="p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-2.5 text-xs hover:bg-[var(--background)]">
                           <div class="min-w-0 space-y-1">
                             <div class="flex flex-wrap items-center gap-1.5">
-                              <span class="font-mono font-semibold inline-flex items-center gap-1">${esc(t.bidNo)} <button onclick="copyBidNo('${esc(t.bidNo)}')" class="text-[var(--muted-foreground)] hover:text-[var(--primary)]" title="Copy Bid No">⧉</button></span>
+                              <span class="font-mono font-semibold inline-flex items-center gap-1"><button onclick="openBidDrawer('${esc(t.id)}')" class="text-[var(--primary)] hover:underline" title="Open full certificates, compliances & drafts">${esc(t.bidNo)}</button> <button onclick="copyBidNo('${esc(t.bidNo)}')" class="text-[var(--muted-foreground)] hover:text-[var(--primary)]" title="Copy Bid No">⧉</button></span>
                               <span class="px-1.5 py-0.5 rounded border border-[var(--border)] font-medium">${esc(t.category)}</span>
                               ${!t.msmeEmdExempt ? `<span class="px-1.5 py-0.5 rounded soft-badge-error font-semibold">NO MSE RELAX</span>` : ''}
                               ${isTab ? `<span class="px-1.5 py-0.5 rounded soft-badge-warning font-semibold">YT100 MII</span>` : ''}
                               ${hasPreBid ? `<span class="px-1.5 py-0.5 rounded soft-badge-error font-semibold">PRE-BID NOTE</span>` : ''}
                             </div>
-                            <div class="font-medium truncate">${esc(t.buyer)}</div>
+                            <button onclick="openBidDrawer('${esc(t.id)}')" class="block text-left font-medium hover:text-[var(--primary)] hover:underline truncate max-w-full">${esc(t.buyer)}</button>
                             <div class="text-[var(--muted-foreground)]">Value: <strong>${esc(t.valueLabel)}</strong> · EMD: <strong>${esc(t.emdLabel)}</strong></div>
                           </div>
                           <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -5616,8 +5772,9 @@
         }
       ];
     }
-    function copyComplianceDecl(declId) {
-      const d = buildComplianceDeclarations(state.complianceDeclBidId).find(x => x.id === declId);
+    function copyComplianceDecl(declId, bidId = null) {
+      const targetId = bidId || state.complianceDeclBidId;
+      const d = buildComplianceDeclarations(targetId).find(x => x.id === declId);
       if (!d) return;
       copyCorpText(d.text, d.title);
     }
