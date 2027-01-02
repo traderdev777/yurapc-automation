@@ -4903,6 +4903,133 @@
       );
     }
 
+    function exportWinLossCSV() {
+      const header = ['Source', 'Bid No', 'Buyer / Tender', 'Outcome', 'Category', 'Date', 'L1 Winner / Quote', 'Root Cause / Note'];
+      const escCsv = v => {
+        let s = String(v ?? '');
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return `"${s.replace(/"/g, '""')}"`;
+      };
+      const lines = [header.map(escCsv).join(',')];
+      REAL_GEM_RESULTS.forEach(r => {
+        const b = r.buyer || '';
+        const cat = /all-in-one|\baio\b/i.test(b) ? 'All-in-One PC' : /high-end/i.test(b) ? 'High-End Desktop' : /entry\/mid|desktop/i.test(b) ? 'Desktop (Entry/Mid)' : /workstation/i.test(b) ? 'Workstation' : /tablet/i.test(b) ? 'Tablet' : 'Other';
+        lines.push(['Public GeM', r.bidNo, r.buyer, r.outcome, cat, r.date, `${r.l1Winner || ''} (${r.l1Quote || '—'})`, (r.participants || []).slice(0, 3).join(' | ')].map(escCsv).join(','));
+      });
+      Object.entries(state.bidOutcomes || {}).forEach(([id, o]) => {
+        if (!o || !o.status) return;
+        const t = allTenders().find(x => x.id === id);
+        lines.push(['Team Log', t ? t.bidNo : id, t ? t.buyer : '—', o.status, t ? t.category : '—', o.updatedAt || todayISO(), o.l1Price || '—', o.reason || ''].map(escCsv).join(','));
+      });
+      downloadBlob(new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' }), `yurapc-win-loss-analytics-${todayISO()}.csv`);
+      toast('Exported Win/Loss Analytics CSV', 'success');
+    }
+
+    function renderWinLossAnalyticsCard() {
+      const pub = REAL_GEM_RESULTS;
+      const pubWon = pub.filter(r => /WON/i.test(r.outcome || '')).length;
+      const pubDq = pub.filter(r => /DISQUALIFIED|DQ/i.test(r.outcome || '')).length;
+      const pubComp = pub.length - pubWon - pubDq;
+      const pubTot = pub.length || 1;
+      const wonPct = Math.round((pubWon / pubTot) * 100);
+      const dqPct = Math.round((pubDq / pubTot) * 100);
+      const compPct = Math.max(0, 100 - wonPct - dqPct);
+
+      const catStats = new Map();
+      pub.forEach(r => {
+        const b = r.buyer || '';
+        const cat = /all-in-one|\baio\b/i.test(b) ? 'All-in-One PC' : /high-end/i.test(b) ? 'High-End Desktop' : /entry\/mid|desktop/i.test(b) ? 'Desktop (Entry/Mid)' : /workstation/i.test(b) ? 'Workstation' : /tablet/i.test(b) ? 'Tablet' : 'Other IT';
+        const cur = catStats.get(cat) || { cat, total: 0, won: 0, dq: 0 };
+        cur.total++;
+        if (/WON/i.test(r.outcome || '')) cur.won++;
+        else if (/DISQUALIFIED|DQ/i.test(r.outcome || '')) cur.dq++;
+        catStats.set(cat, cur);
+      });
+      const catRows = [...catStats.values()].sort((a, b) => b.total - a.total);
+
+      const dqRows = pub.filter(r => /DISQUALIFIED|DQ/i.test(r.outcome || ''));
+      const dqMii = dqRows.filter(r => /MII MSE/i.test(JSON.stringify(r))).length;
+      const dqMass = dqRows.filter(r => /16\/17|19 of 20|All 15|14 DQ/i.test(JSON.stringify(r))).length;
+      const dqOther = Math.max(0, dqRows.length - dqMii - dqMass);
+
+      const teamEntries = Object.values(state.bidOutcomes || {}).filter(o => o && o.status);
+      const teamWon = teamEntries.filter(o => o.status === 'WON').length;
+      const teamLost = teamEntries.filter(o => o.status === 'LOST').length;
+      const teamDq = teamEntries.filter(o => o.status === 'DQ').length;
+      const teamRate = teamEntries.length ? Math.round((teamWon / teamEntries.length) * 100) : null;
+
+      return `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-4 text-xs">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide soft-badge-success">Win / Loss Intelligence · v8.5</span>
+                <span class="text-[11px] text-[var(--muted-foreground)] tabular">${pub.length} Verified Public GeM Results + ${teamEntries.length} Team Logs</span>
+              </div>
+              <h3 class="text-sm sm:text-base font-bold mt-1">Outcome Breakdown by Product Line, DQ Root Cause &amp; Team Log</h3>
+            </div>
+            <button onclick="exportWinLossCSV()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] font-semibold">↓ Analytics CSV</button>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] tabular">
+              <span class="font-semibold text-[var(--success)]">● Won (L1): ${pubWon} (${wonPct}%)</span>
+              <span class="font-semibold text-[var(--error)]">● Disqualified: ${pubDq} (${dqPct}%)</span>
+              <span class="font-semibold text-[var(--primary)]">● Competed: ${pubComp} (${compPct}%)</span>
+            </div>
+            <div class="h-3 rounded-full overflow-hidden flex bg-[var(--border)]">
+              <div style="width:${wonPct}%;background:#12b76a;" title="Won (L1): ${pubWon}"></div>
+              <div style="width:${dqPct}%;background:#ef4444;" title="Disqualified: ${pubDq}"></div>
+              <div style="width:${compPct}%;background:#2670e1;" title="Competed: ${pubComp}"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)]/60 space-y-2">
+              <div class="font-bold">Win Rate by Product Line</div>
+              ${catRows.map(c => {
+                const wp = c.total ? Math.round((c.won / c.total) * 100) : 0;
+                return `<div class="space-y-0.5 tabular">
+                  <div class="flex justify-between text-[11px]"><span>${esc(c.cat)}</span><span><strong>${c.won}/${c.total}</strong> won (${wp}%) · <span class="text-[var(--error)]">${c.dq} DQ</span></span></div>
+                  <div class="h-1.5 rounded-full bg-[var(--border)] overflow-hidden"><div class="h-full rounded-full" style="width:${Math.max(c.won ? 6 : 0, wp)}%;background:#12b76a;"></div></div>
+                </div>`;
+              }).join('')}
+            </div>
+
+            <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)]/60 space-y-2">
+              <div class="font-bold">Verified DQ Root Causes (${dqRows.length} Total)</div>
+              ${[
+                ['MII / MSE Proof Gap', dqMii, '#ef4444', 'Attach fresh CA Local Content + Udyam'],
+                ['Mass Tech / Strict ATC DQ', dqMass, '#f59e0b', 'Skip NO MSE Relax / single-brand locks'],
+                ['RA / Spec Evaluation Round', dqOther, '#6366f1', 'Match BIS R-no & signed datasheet']
+              ].map(([lbl, cnt, col, tip]) => `
+                <div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--card)] space-y-0.5">
+                  <div class="flex justify-between text-[11px] font-semibold"><span style="color:${col};">${lbl}</span><span class="tabular">${cnt} bid(s)</span></div>
+                  <div class="text-[10.5px] text-[var(--muted-foreground)]">${tip}</div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)]/60 space-y-2">
+              <div class="font-bold">Team Outcome Log (Bid Drawer Sec. 9)</div>
+              ${teamEntries.length ? `
+                <div class="grid grid-cols-3 gap-2 text-center tabular">
+                  <div class="p-2 rounded-lg bg-[var(--card)] border border-[var(--border)]"><div class="text-lg font-bold text-[var(--success)]">${teamWon}</div><div class="text-[10px] text-[var(--muted-foreground)]">Won</div></div>
+                  <div class="p-2 rounded-lg bg-[var(--card)] border border-[var(--border)]"><div class="text-lg font-bold text-[var(--warning)]">${teamLost}</div><div class="text-[10px] text-[var(--muted-foreground)]">Lost</div></div>
+                  <div class="p-2 rounded-lg bg-[var(--card)] border border-[var(--border)]"><div class="text-lg font-bold text-[var(--error)]">${teamDq}</div><div class="text-[10px] text-[var(--muted-foreground)]">DQ</div></div>
+                </div>
+                <div class="text-[11px] text-center font-semibold">Live Team Win Rate: <span class="text-[var(--success)]">${teamRate}%</span> (${teamEntries.length} logged)</div>
+              ` : `
+                <div class="p-3 rounded-lg bg-[var(--card)] border border-dashed border-[var(--border)] text-[11px] text-[var(--muted-foreground)]">
+                  No internal bid outcomes logged yet. Open any bid → <strong>Section 9: Win/Loss Log</strong> to record real Won / Lost / DQ outcomes and track your live team win rate.
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function renderExecutiveAICard() {
       const s = buildExecutiveSnapshot();
       const maxUnits = s.skuRows.length ? s.skuRows[0][1] : 1;
@@ -5133,6 +5260,9 @@
 
           <!-- Executive AI Daily Standup, Readiness Funnel & Next-Best Actions (v8.0) -->
           ${renderExecutiveAICard()}
+
+          <!-- Win / Loss Analytics Breakdown by Product Line & Root Cause (v8.5) -->
+          ${renderWinLossAnalyticsCard()}
 
           <!-- Live Open Pipeline Analytics (100% real counts) -->
           ${(() => {
@@ -11539,6 +11669,7 @@
         { label: 'Export Deadlines Calendar (.ics)', hint: 'RFC-5545 + 24h Zero-DQ alerts', run: 'closeModal(); exportDeadlinesICS();' },
         { label: 'CFO Capital Engine: Export Cash & ePBG CSV', hint: 'Multi-bid EMD + ePBG working capital', run: 'closeModal(); exportCapitalPlanCSV();' },
         { label: 'GeM PDF Parser: Auto-Fill Bid Details', hint: 'Paste/load GeM PDF text → fill Value/EMD/Qty', run: 'closeModal(); openGeMPdfParserModal();' },
+        { label: 'Analytics: Export Win/Loss CSV', hint: 'Public GeM results + Team Outcome Log', run: 'closeModal(); exportWinLossCSV();' },
         { label: 'AI Orchestrator: Copy Morning Standup', hint: 'Daily team briefing (WhatsApp / Slack)', run: 'closeModal(); copyMorningStandup();' },
         { label: 'Marketing: Copy Buyer Pitch Brief', hint: 'Verified YURAPC® OEM credentials', run: 'closeModal(); copyBuyerPitchBrief();' },
         { label: 'Export Rival Price & Playbook HTML', hint: `${OEM_PROFILES.length} OEMs, ${allMoves().length} moves & quotes`, run: 'closeModal(); exportRivalDigestHTML();' },
