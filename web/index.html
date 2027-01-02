@@ -6435,6 +6435,68 @@
       `;
     }
 
+    const DQ_POSTMORTEM_DATA = [
+      { bidNo: '9842232', date: '2026', group: 'MII', buyer: 'GeM Bid (All-in-One PC V2 Q2)', winner: 'VA INFOSOLUTIONS (₹31.03 L, MII MSE)', othersDq: 'None listed', tag: 'DQ MII MSE', simpleReason: 'Disqualified under the Make in India (MII) / MSE preference round. The winner qualified with valid MII MSE proof; YURATECH\'s MII/MSE claim did not pass buyer verification.', howToFix: 'Upload a fresh CA-signed Class-I Local Content certificate (exact % + exact model name) and valid Udyam MSE scan (UDYAM-MH-18-0272018) inside Cover-1 every time.', sourceUrl: 'https://biharinfratales.com/gem-tender/9842232-all-in-one-pc-v2-q2' },
+      { bidNo: '9982927', date: 'Oct 2026', group: 'MII', buyer: 'GeM Bid (Desktop Q2 / High-End)', winner: 'Acer Veriton X4690G Trio (Price N/A)', othersDq: 'None listed', tag: 'DQ MII MSE', simpleReason: 'Disqualified in the MII / MSE technical check for YD100 while three rival bidders qualified under MII rules.', howToFix: 'Verify the exact offered model matches the MII declaration word-for-word, and attach latest Udyam + DPIIT + CA Local Content cert.', sourceUrl: 'https://biharinfratales.com/gem-tender/9982927-entry-and-mid-level-desktop-computer-q2-high-end-desktop' },
+      { bidNo: '8528988', date: 'Dec 2026', group: 'MII', buyer: 'GeM Bid (High-End Desktop Q2)', winner: '3 Qualified (Kairoai / MA / Lakhmani)', othersDq: 'CMPL, LAYA TECH, HILSON TECH, LATEST IT', tag: 'DQ MII MSE', simpleReason: 'Disqualified under MII / MSE verification alongside four other local bidders. Public GeM summary hides the exact missing line-item document.', howToFix: 'Run the Zero-DQ 13-point gate before submitting and check the buyer Technical Evaluation PDF on GeM to confirm the exact clause.', sourceUrl: 'https://biharinfratales.com/gem-tender/8528988-high-end-desktop-computer-q2' },
+      { bidNo: 'GEM/2026/B/7256317', date: '3 Mar 2026', group: 'MASS', buyer: 'RD&PR Belagavi, KA (NO MSE Relax)', winner: 'Acer Veriton X2240G (Sole Qualified, ₹3.90 L)', othersDq: '16/17 DQ incl. CMPL, HP, CYNIX, ARIHANT, VAAS', tag: 'Mass Tech DQ (16/17)', simpleReason: '16 out of 17 bidders (including HP and CMPL) were disqualified because this tender gave NO MSE relaxation and enforced strict eligibility rules.', howToFix: 'Check the "MSE Relaxation: No" flag in the GeM PDF first. Skip unless YURATECH meets every experience, turnover & spec line 100% without relaxation.', sourceUrl: 'https://tenderkart.in/tender/9a74d057-2b89-406d-9547-aa99886cb5b3' },
+      { bidNo: '8620861', date: 'Dec 2026', group: 'MASS', buyer: 'GeM Bid (Entry/Mid Desktop Q2)', winner: 'RAI INDUSTRIES (Sole Qualified, ₹2.80 L, Acer)', othersDq: '19/20 DQ incl. CMPL, SATNAM, PIXCEL, SOFTRONIX', tag: 'Mass Tech DQ (19/20)', simpleReason: '19 of 20 bidders were disqualified, leaving one Acer seller — a classic sign of a very tight or single-model-favored technical spec.', howToFix: 'Flag tenders matching only one brand datasheet during pre-bid review and submit a written representation before spending EMD.', sourceUrl: 'https://biharinfratales.com/gem-tender/8620861-entry-and-mid-level-desktop-computer-q2' },
+      { bidNo: '9835331', date: 'Sep 2026', group: 'MASS', buyer: 'GeM Bid (Entry/Mid Desktop Q2)', winner: 'None — All 15 DQ\'d in Tech Round', othersDq: 'PLEXUS IT, JINSOFT, SOFTRONIX', tag: 'All 15 DQ\'d', simpleReason: 'All 15 participants failed the buyer technical evaluation. Public page does not print the exact clause that knocked everyone out.', howToFix: 'Check GeM ATC for hidden mandatory documents (signed OEM letterhead, specific OS/test report) and email a clarification 4+ days early.', sourceUrl: 'https://biharinfratales.com/gem-tender/9835331-entry-and-mid-level-desktop-computer-q2' },
+      { bidNo: 'GEM/2026/B/8202276', date: '5 Nov 2026', group: 'MASS', buyer: 'GIDC Ahmedabad, Gujarat (Desktop Q2)', winner: 'FAST TRACK INFOTECH (₹4.72 L)', othersDq: '14 DQ incl. CMPL, SOFTRONIX, VAAS, SUPERCOMP', tag: 'Mass Tech DQ (14)', simpleReason: '14 bidders including YURATECH and CMPL were disqualified at technical screening; only 3 passed. Public summary hides the exact remark.', howToFix: 'Verify state/PSU ATC clauses (in-state service center proof, notarized declarations, non-blacklisting & bidder-specific MAF) before upload.', sourceUrl: 'https://tenderkart.in/tender/d2497d1b-27c2-4255-a41d-9fbb07e6f5b7' },
+      { bidNo: '7308073', date: 'Dec 2026', group: 'RA', buyer: 'GeM RA (High-End Desktop Q2)', winner: 'SPRING WORLD / AS TECH (₹92.70 L, Dell/HP)', othersDq: 'M/S GK ENTERPRISES, LAYA TECH', tag: 'High-End Desktop RA', simpleReason: 'Disqualified in technical/RA evaluation for YD100 while Dell/HP resellers passed. Public summary omits the exact line-item rejection note.', howToFix: 'Confirm exact CPU/RAM/port/chipset spec and attach a line-by-line Technical Compliance Sheet signed on YURATECH letterhead.', sourceUrl: 'https://biharinfratales.com/gem-tender/7308073-high-end-desktop-computer-q2' },
+      { bidNo: '8384339', date: 'Dec 2026', group: 'RA', buyer: 'GeM RA (GEM/2025/R/559879)', winner: 'Ashutosh Enterprises (₹13.00 L, HP 280 G9)', othersDq: 'HILSON TECH, LATEST IT, SATNAM', tag: 'Desktop RA', simpleReason: 'Disqualified during YD100 evaluation alongside three local bidders; HP and Acer resellers passed to RA.', howToFix: 'Open GeM Technical Evaluation PDF inside seller login and verify BIS R-no, ISO/IEC 27001:2022 (IM-56250/0925) & exact RAM/storage/OS match.', sourceUrl: 'https://biharinfratales.com/gem-tender/8384339-entry-and-mid-level-desktop-computer-q2' }
+    ];
+
+    function exportDqPostMortemCSV() {
+      const header = ['Bid No', 'Date', 'Category', 'Buyer', 'Winner', 'Others DQ', 'Reason (Simple English)', 'How to Fix Next Time', 'Source URL'];
+      const lines = [header.map(safeCsvCell).join(',')];
+      DQ_POSTMORTEM_DATA.forEach(d => lines.push([d.bidNo, d.date, d.tag, d.buyer, d.winner, d.othersDq, d.simpleReason, d.howToFix, d.sourceUrl].map(safeCsvCell).join(',')));
+      downloadBlob(new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' }), `yurapc-dq-postmortem-${todayISO()}.csv`);
+      toast(`Exported ${DQ_POSTMORTEM_DATA.length} Disqualified Bids CSV`, 'success');
+    }
+
+    function renderDqPostMortemPanel() {
+      const f = state.dqPostMortemFilter || 'ALL';
+      const rows = f === 'ALL' ? DQ_POSTMORTEM_DATA : DQ_POSTMORTEM_DATA.filter(d => d.group === f);
+      const cnt = g => DQ_POSTMORTEM_DATA.filter(d => d.group === g).length;
+      return `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-sm font-semibold">Disqualified Bids — Plain-English Post-Mortem (${DQ_POSTMORTEM_DATA.length} Verified DQs)</h2>
+                <span class="px-2 py-0.5 rounded-full soft-badge-primary text-[10px] font-bold">v8.9 · Daily 09:00 IST Email Sync</span>
+              </div>
+              <p class="text-[var(--muted-foreground)] mt-0.5">Simple-English breakdown of every real public YURATECH DQ and exact fix to prevent repeating it. Where GeM hides the evaluator remark, we state that clearly.</p>
+            </div>
+            <button onclick="exportDqPostMortemCSV()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] font-semibold whitespace-nowrap">↓ DQ Report CSV</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${[['ALL', `All (${DQ_POSTMORTEM_DATA.length})`], ['MII', `MII / MSE (${cnt('MII')})`], ['MASS', `Mass Tech DQ (${cnt('MASS')})`], ['RA', `RA / Spec (${cnt('RA')})`]].map(([k, lbl]) => `
+              <button onclick="state.dqPostMortemFilter='${k}'; saveState(); renderMain();" class="px-2.5 py-1 rounded-lg font-medium ${f === k ? 'yura-btn-primary' : 'border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]'}">${lbl}</button>
+            `).join('')}
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+            ${rows.map(d => `
+              <div class="p-3 rounded-lg border border-[var(--border)] border-l-4 border-l-[var(--error)] bg-[var(--background)]/60 space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                  <span class="font-mono font-bold text-[var(--foreground)]">${esc(d.bidNo)} <span class="font-sans font-normal text-[var(--muted-foreground)]">(${esc(d.date)})</span></span>
+                  <span class="px-1.5 py-0.5 rounded soft-badge-error text-[10px] font-bold">${esc(d.tag)}</span>
+                </div>
+                <div class="text-[11px] text-[var(--muted-foreground)]"><strong>Buyer:</strong> ${esc(d.buyer)} · <strong>Winner:</strong> ${esc(d.winner)}</div>
+                <div class="text-[11px]"><strong>Why:</strong> ${esc(d.simpleReason)}</div>
+                <div class="text-[11px] text-[var(--success)]"><strong>Fix next time:</strong> ${esc(d.howToFix)}</div>
+                <div class="flex items-center justify-between pt-0.5 text-[10.5px]">
+                  <span class="text-[var(--muted-foreground)] truncate max-w-[75%]"><strong>Others DQ'd:</strong> ${esc(d.othersDq)}</span>
+                  <a href="${esc(d.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] font-semibold hover:underline shrink-0">Source ↗</a>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
     function renderStudio() {
       const tenders = allTenders();
       const t = tenders.find(x => x.id === state.selectedTenderId) || tenders[0];
@@ -6540,6 +6602,9 @@
               </div>
             </div>
           </div>
+
+          <!-- Disqualified Bids — Plain-English Post-Mortem (v8.9) -->
+          ${renderDqPostMortemPanel()}
 
           <!-- Inputs -->
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
@@ -11676,6 +11741,7 @@
         { label: 'CFO Capital Engine: Export Cash & ePBG CSV', hint: 'Multi-bid EMD + ePBG working capital', run: 'closeModal(); exportCapitalPlanCSV();' },
         { label: 'GeM PDF Parser: Auto-Fill Bid Details', hint: 'Paste/load GeM PDF text → fill Value/EMD/Qty', run: 'closeModal(); openGeMPdfParserModal();' },
         { label: 'Analytics: Export Win/Loss CSV', hint: 'Public GeM results + Team Outcome Log', run: 'closeModal(); exportWinLossCSV();' },
+        { label: 'Zero-DQ: Export Disqualified Bids CSV', hint: '9 verified DQs explained in simple English', run: 'closeModal(); exportDqPostMortemCSV();' },
         { label: 'AI Orchestrator: Copy Morning Standup', hint: 'Daily team briefing (WhatsApp / Slack)', run: 'closeModal(); copyMorningStandup();' },
         { label: 'Marketing: Copy Buyer Pitch Brief', hint: 'Verified YURAPC® OEM credentials', run: 'closeModal(); copyBuyerPitchBrief();' },
         { label: 'Export Rival Price & Playbook HTML', hint: `${OEM_PROFILES.length} OEMs, ${allMoves().length} moves & quotes`, run: 'closeModal(); exportRivalDigestHTML();' },
