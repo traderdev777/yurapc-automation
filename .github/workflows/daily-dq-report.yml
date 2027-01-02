@@ -1,0 +1,35 @@
+name: Daily Disqualified Bids Report
+
+on:
+  schedule:
+    # Every day at 09:00 IST (03:30 UTC) — free GitHub Actions tier
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  daily-dq-report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Send Daily Disqualified Bids Report
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO || 'traderdev25007@gmail.com' }}
+        run: |
+          if [ -z "$GMAIL_USER" ] || [ -z "$GMAIL_APP_PASSWORD" ]; then
+            echo "GMAIL_USER / GMAIL_APP_PASSWORD not set — printing dry-run preview."
+            python3 -m app.email_connector --dq-report --dry-run
+            exit 0
+          fi
+          python3 -m app.email_connector --dq-report

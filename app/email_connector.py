@@ -941,14 +941,284 @@ def run_daily_rivals_report(feed_path: Path | None = None, dry_run: bool = False
     return {"status": "ok", "email_sent": True, "recipients": recipients, "subject": subject}
 
 
+VERIFIED_DQ_BIDS: list[dict[str, Any]] = [
+    {
+        "bidNo": "9842232",
+        "date": "2026",
+        "buyer": "GeM Bid (All-in-One PC V2 Q2)",
+        "winner": "VA INFOSOLUTIONS INDIA PVT LTD (₹31.03 L, MII MSE)",
+        "othersDq": "None listed",
+        "tag": "DQ MII MSE",
+        "simpleReason": "Disqualified under the Make in India (MII) / MSE preference round. The winner qualified with valid MII MSE proof; YURATECH's MII/MSE claim did not pass buyer verification.",
+        "howToFix": "Upload a fresh CA-signed Class-I Local Content certificate (exact % + exact model name) and valid Udyam MSE scan (UDYAM-MH-18-0272018) inside Cover-1 every time.",
+        "sourceUrl": "https://biharinfratales.com/gem-tender/9842232-all-in-one-pc-v2-q2",
+    },
+    {
+        "bidNo": "9982927",
+        "date": "Oct 2026",
+        "buyer": "GeM Bid (Desktop Q2 / High-End)",
+        "winner": "Acer Veriton X4690G Trio (Price not disclosed)",
+        "othersDq": "None listed",
+        "tag": "DQ MII MSE",
+        "simpleReason": "Disqualified in the MII / MSE technical check for YD100 while three rival bidders qualified under MII rules.",
+        "howToFix": "Before bidding, verify the exact offered model matches the MII declaration word-for-word, and attach the latest Udyam + DPIIT + CA Local Content certificate.",
+        "sourceUrl": "https://biharinfratales.com/gem-tender/9982927-entry-and-mid-level-desktop-computer-q2-high-end-desktop",
+    },
+    {
+        "bidNo": "8528988",
+        "date": "Dec 2026",
+        "buyer": "GeM Bid (High-End Desktop Q2)",
+        "winner": "3 Qualified (Kairoai / MA / Lakhmani — price not disclosed)",
+        "othersDq": "COMPUTRONICS MULTIVISION, LAYA TECH, HILSON TECH, LATEST IT",
+        "tag": "DQ MII MSE",
+        "simpleReason": "Disqualified under MII / MSE verification alongside four other local bidders. Public GeM summary does not print the exact missing line-item document.",
+        "howToFix": "Run the Zero-DQ 13-point gate before submitting and download the buyer's Technical Evaluation sheet on GeM to confirm the exact clause.",
+        "sourceUrl": "https://biharinfratales.com/gem-tender/8528988-high-end-desktop-computer-q2",
+    },
+    {
+        "bidNo": "GEM/2026/B/7256317",
+        "date": "3 Mar 2026",
+        "buyer": "RD&PR Belagavi, Karnataka (4 Desktops, NO MSE Relax)",
+        "winner": "Acer Veriton X2240G (Sole Qualified, ₹3.90 L)",
+        "othersDq": "16 of 17 bidders DQ'd incl. CMPL, HP (280/400 G9), CYNIX, ARIHANT, BOIST TECH, DIGITECH, DUGONG, ICONIC, INTELTECH, PIXCEL, VAAS",
+        "tag": "Mass Tech DQ (16/17) · No MSE Relax",
+        "simpleReason": "Almost every bidder (16 out of 17, including HP and CMPL) was disqualified because this tender gave NO MSE relaxation and enforced strict buyer technical/eligibility rules.",
+        "howToFix": "Check the 'MSE Relaxation: No' flag in the GeM PDF first. Do not spend bid time unless YURATECH meets every experience, turnover, and spec line 100% without relaxation.",
+        "sourceUrl": "https://tenderkart.in/tender/9a74d057-2b89-406d-9547-aa99886cb5b3",
+    },
+    {
+        "bidNo": "8620861",
+        "date": "Dec 2026",
+        "buyer": "GeM Bid (Entry/Mid Desktop Q2)",
+        "winner": "RAI INDUSTRIES (Sole Qualified, ₹2.80 L, Acer Veriton M200-P500)",
+        "othersDq": "19 of 20 bidders DQ'd incl. CMPL, SATNAM, PIXCEL, SOFTRONIX",
+        "tag": "Mass Tech DQ (19/20)",
+        "simpleReason": "19 out of 20 bidders were disqualified, leaving only one Acer seller qualified — a classic sign of a very tight or single-model-favored technical spec. Public page does not publish the exact evaluator remark.",
+        "howToFix": "Flag tenders that match only one brand's datasheet during pre-bid review. Raise a written pre-bid representation/clarification before spending EMD or effort.",
+        "sourceUrl": "https://biharinfratales.com/gem-tender/8620861-entry-and-mid-level-desktop-computer-q2",
+    },
+    {
+        "bidNo": "9835331",
+        "date": "Sep 2026",
+        "buyer": "GeM Bid (Entry/Mid Desktop Q2)",
+        "winner": "None — All 15 bidders DQ'd in Tech Round",
+        "othersDq": "PLEXUS IT (PLEXTEK MA-565), JINSOFT (CYNIX), SOFTRONIX (Acer)",
+        "tag": "All 15 DQ'd (Cancelled/Tech Round)",
+        "simpleReason": "Every single participant (all 15 bidders) failed the buyer's technical evaluation. Public page does not list the specific clause that knocked everyone out.",
+        "howToFix": "Check the GeM ATC/Technical Evaluation sheet for hidden mandatory documents (e.g., signed OEM letterhead, specific OS/test report) and send a clarification email 4+ days before closing.",
+        "sourceUrl": "https://biharinfratales.com/gem-tender/9835331-entry-and-mid-level-desktop-computer-q2",
+    },
+    {
+        "bidNo": "7308073",
+        "date": "Dec 2026",
+        "buyer": "GeM RA (High-End Desktop Q2)",
+        "winner": "SPRING WORLD / AS TECHNOLOGY (₹92.70 L, Dell 7020 / HP 400 G9 MT)",
+        "othersDq": "M/S GK ENTERPRISES (₹89.01 L), LAYA TECH (VOLTRIQ VI700)",
+        "tag": "DQ in High-End Desktop RA",
+        "simpleReason": "Disqualified in the technical/RA evaluation for YD100 while Dell/HP resellers passed. Public summary does not show the buyer's exact line-item rejection text.",
+        "howToFix": "Confirm the exact processor/RAM/port/chipset spec and attach a line-by-line Technical Compliance Sheet signed on YURATECH letterhead alongside the official datasheet PDF.",
+        "sourceUrl": "https://biharinfratales.com/gem-tender/7308073-high-end-desktop-computer-q2",
+    },
+    {
+        "bidNo": "8384339",
+        "date": "Dec 2026",
+        "buyer": "GeM RA (GEM/2025/R/559879 — Entry/Mid Desktop Q2)",
+        "winner": "Ashutosh Enterprises (₹13.00 L, HP 280 G9 MT)",
+        "othersDq": "HILSON TECH, LATEST IT, SATNAM ENTERPRISES",
+        "tag": "DQ in Desktop RA",
+        "simpleReason": "Disqualified during evaluation of YD100 along with three other local bidders; HP and Acer resellers went through to RA. Exact evaluator note is only inside the GeM buyer portal.",
+        "howToFix": "Check the GeM Bid History -> Technical Evaluation PDF for this bid and verify BIS R-number, ISO/IEC 27001:2022 (IM-56250/0925), and exact RAM/storage/OS match.",
+        "sourceUrl": "https://biharinfratales.com/gem-tender/8384339-entry-and-mid-level-desktop-computer-q2",
+    },
+    {
+        "bidNo": "GEM/2026/B/8202276",
+        "date": "5 Nov 2026",
+        "buyer": "GIDC Ahmedabad, Gujarat (Desktop Q2)",
+        "winner": "FAST TRACK INFOTECH SERVICES (₹4.72 L)",
+        "othersDq": "14 DQ incl. CMPL, SOFTRONIX, VAAS, ICONIC GENTECH, SUPERCOMP, CYBERBOAT, HammerByte",
+        "tag": "Mass Tech DQ (14 Bidders)",
+        "simpleReason": "14 bidders including YURATECH and CMPL were disqualified at technical screening; only 3 passed. Public tender summary does not state the exact missing document.",
+        "howToFix": "Always double-check Gujarat/PSU ATC clauses (service center proof in-state, notarized declarations, non-blacklisting, and bidder-specific MAF) before final upload.",
+        "sourceUrl": "https://tenderkart.in/tender/d2497d1b-27c2-4255-a41d-9fbb07e6f5b7",
+    },
+]
+
+RIVAL_ONLY_DQ_BIDS: list[dict[str, str]] = [
+    {"bidNo": "GEM/2026/B/7867167", "buyer": "DSIR, Sivaganga TN", "outcome": "YURATECH WON (₹22.47 L)", "note": "8 rivals DQ'd (CMPL, BRISK, KARUNAMBIGAI, AGASTYA, DATACENTRIC, JINSOFT, SPASK, SunBlue)."},
+    {"bidNo": "GEM/2026/B/7863414", "buyer": "Public GeM (2 Desktops)", "outcome": "YURATECH WON (₹1.85 L)", "note": "Satnam Enterprises DQ Tech."},
+    {"bidNo": "GEM/2025/B/7306536", "buyer": "Public GeM (Entry/Mid Desktop)", "outcome": "YURATECH WON (₹7.38 L)", "note": "PIXCEL SQUARE, SATNAM ENTERPRISES, ESWAR ENTERPRISES DQ'd."},
+    {"bidNo": "6558211", "buyer": "GeM Bid (Desktop Q2)", "outcome": "AGRYUJ WON (₹7.96 L)", "note": "COMPUTRONICS MULTIVISION, PIXCEL SQUARE, LATEST IT DQ'd."},
+]
+
+
+def build_daily_dq_report_email(
+    feed: dict[str, Any],
+    recipient: str = DEFAULT_ALERT_TO,
+    dashboard_url: str = DEFAULT_DASHBOARD_URL,
+) -> tuple[str, str, str]:
+    """Build daily plain-English Disqualified Bids Report with real public records & active DQ watchlist."""
+    today = datetime.now(timezone.utc).date()
+    today_str = today.isoformat()
+
+    def _safe_url(raw: Any) -> str:
+        u = str(raw or "").strip()
+        return u if u.startswith(("https://", "http://")) else ""
+
+    active_watch: list[tuple[str, str, str, str]] = []
+    for t in (feed.get("live_tenders") or []):
+        cd = str(t.get("closingDate") or "").strip()
+        if cd:
+            try:
+                if (datetime.strptime(cd, "%Y-%m-%d").date() - today).days < 0:
+                    continue
+            except ValueError:
+                pass
+        risk_txt = f"{t.get('riskNote') or ''} {t.get('title') or ''} {t.get('pastAwardNote') or ''}".lower()
+        reasons: list[str] = []
+        if "tablet" in risk_txt or str(t.get("skuId") or "").lower() == "sku-yt100":
+            reasons.append("YT100 Tablet has no Make in India % on yurapc.com & PDF says YT701 — attach CA local-content cert.")
+        if "hp oem datasheet" in risk_txt or "single-brand" in risk_txt or "brand-lock" in risk_txt:
+            reasons.append("Single-brand datasheet clause detected — high chance of DQ without matching brand MAF.")
+        if "no mse relax" in risk_txt or "no mse" in risk_txt:
+            reasons.append("No MSE relaxation — buyer requires full experience/turnover without startup/MSE waiver.")
+        if "high dq risk" in risk_txt and not reasons:
+            reasons.append("Flagged High DQ Risk in feed — read GeM ATC PDF carefully before applying.")
+        if reasons:
+            active_watch.append((
+                str(t.get("bidNo") or "—"),
+                str(t.get("buyer") or "—"),
+                cd or "Verify PDF",
+                " ".join(reasons),
+            ))
+
+    mii_cnt = sum(1 for d in VERIFIED_DQ_BIDS if "MII" in d["tag"])
+    subject = (
+        f"[YURAPC Daily DQ Report] {len(VERIFIED_DQ_BIDS)} Disqualified Bids Explained "
+        f"({mii_cnt} MII/MSE) · {len(active_watch)} Active Watch ({today_str})"
+    )
+
+    lines = [
+        f"YURAPC® TenderOS — Daily Disqualified Bids Report (Simple English) · {today_str}",
+        f"Recipient: {recipient}",
+        f"Dashboard: {dashboard_url}",
+        "=" * 72,
+        f"SUMMARY:",
+        f"  - Verified YURATECH Disqualified Bids on record: {len(VERIFIED_DQ_BIDS)} ({mii_cnt} MII/MSE related)",
+        f"  - Bids where rivals were disqualified: {len(RIVAL_ONLY_DQ_BIDS)} (YURATECH won 3 of 4)",
+        f"  - Active open bids on DQ watchlist today: {len(active_watch)}",
+        f"  - Note: Where GeM public pages hide the evaluator's exact line-item remark,",
+        f"    we state that honestly — always check the GeM Technical Evaluation PDF inside your seller login.",
+        "",
+        "1. ALL YURATECH DISQUALIFIED BIDS (COMPLETE DETAILS IN SIMPLE ENGLISH)",
+    ]
+    for i, d in enumerate(VERIFIED_DQ_BIDS, 1):
+        lines.extend([
+            f"  {i}) Bid {d['bidNo']} ({d['date']}) — {d['buyer']}",
+            f"     Category: {d['tag']}",
+            f"     Winner: {d['winner']}",
+            f"     Other Bidders DQ'd: {d['othersDq']}",
+            f"     Why (Simple English): {d['simpleReason']}",
+            f"     How to Fix Next Time: {d['howToFix']}",
+            f"     Source: {d['sourceUrl']}",
+            "",
+        ])
+
+    lines.append("2. TODAY'S ACTIVE BIDS AT RISK OF DISQUALIFICATION (CHECK BEFORE SUBMITTING)")
+    if active_watch:
+        for bno, buyer, cd, rsn in active_watch[:10]:
+            lines.append(f"  - {bno} | {buyer} | Closes: {cd} | {rsn}")
+    else:
+        lines.append("  - No active high-DQ-risk bids detected in feed today.")
+
+    lines.extend(["", "3. BIDS WHERE RIVALS WERE DISQUALIFIED (PROOF COMPLIANCE WINS)"])
+    for r in RIVAL_ONLY_DQ_BIDS:
+        lines.append(f"  - {r['bidNo']} ({r['buyer']}) | {r['outcome']} | {r['note']}")
+
+    plain_text = "\n".join(lines)
+
+    dq_rows_html = "".join(
+        f"<div style='border:1px solid #e2e8f0;border-left:4px solid #dc2626;border-radius:8px;padding:12px 14px;margin-bottom:10px;background:#fff;'>"
+        f"<div style='display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;'>"
+        f"<strong style='font-family:monospace;font-size:13px;color:#0f172a;'>{idx}. {html.escape(d['bidNo'])}</strong>"
+        f"<span style='background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;'>{html.escape(d['tag'])}</span>"
+        f"</div>"
+        f"<div style='font-size:11.5px;color:#475569;margin-top:3px;'><strong>Buyer:</strong> {html.escape(d['buyer'])} ({html.escape(d['date'])}) &nbsp;|&nbsp; <strong>Winner:</strong> {html.escape(d['winner'])}</div>"
+        f"<div style='font-size:11.5px;color:#475569;margin-top:2px;'><strong>Others DQ'd:</strong> {html.escape(d['othersDq'])}</div>"
+        f"<div style='font-size:12px;color:#0f172a;margin-top:6px;'><strong>Why (Simple English):</strong> {html.escape(d['simpleReason'])}</div>"
+        f"<div style='font-size:12px;color:#15803d;margin-top:4px;'><strong>How to Fix Next Time:</strong> {html.escape(d['howToFix'])}</div>"
+        + (f"<div style='margin-top:5px;font-size:11px;'><a href='{html.escape(_safe_url(d['sourceUrl']))}' style='color:#1f64c8;font-weight:600;'>Verify Public Source ↗</a></div>" if _safe_url(d.get("sourceUrl")) else "")
+        + "</div>"
+        for idx, d in enumerate(VERIFIED_DQ_BIDS, 1)
+    )
+
+    watch_rows_html = "".join(
+        f"<tr><td style='padding:6px 8px;border-bottom:1px solid #e2e8f0;font-family:monospace;font-weight:700;font-size:11.5px;'>{html.escape(bno)}</td>"
+        f"<td style='padding:6px 8px;border-bottom:1px solid #e2e8f0;font-size:11.5px;'>{html.escape(buyer)}</td>"
+        f"<td style='padding:6px 8px;border-bottom:1px solid #e2e8f0;white-space:nowrap;font-size:11.5px;'>{html.escape(cd)}</td>"
+        f"<td style='padding:6px 8px;border-bottom:1px solid #e2e8f0;font-size:11.5px;'>{html.escape(rsn)}</td></tr>"
+        for bno, buyer, cd, rsn in active_watch[:10]
+    ) or "<tr><td colspan='4' style='padding:10px;color:#64748b;'>No active high-DQ-risk bids today.</td></tr>"
+
+    rival_dq_html = "".join(
+        f"<li style='margin-bottom:4px;font-size:12px;'><strong>{html.escape(r['bidNo'])}</strong> ({html.escape(r['buyer'])}) — <span style='color:#15803d;font-weight:600;'>{html.escape(r['outcome'])}</span>: {html.escape(r['note'])}</li>"
+        for r in RIVAL_ONLY_DQ_BIDS
+    )
+
+    html_body = f"""<!DOCTYPE html><html><body style="font-family:Inter,Arial,sans-serif;color:#0f172a;max-width:780px;margin:0 auto;padding:20px;line-height:1.45;background:#f8fafc;">
+      <div style="background:#0e1f32;color:#fff;padding:18px 22px;border-top:4px solid #dc2626;border-radius:10px 10px 0 0;">
+        <h2 style="margin:0;">YURA<span style="color:#f4b400;">PC</span>® — Daily Disqualified Bids Report</h2>
+        <p style="margin:4px 0 0;font-size:12px;color:#cbd5e1;">{html.escape(today_str)} · Plain-English Reasons, Prevention Fixes &amp; Active DQ Watchlist</p>
+      </div>
+      <div style="padding:18px 22px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 10px 10px;background:#ffffff;">
+        <p style="font-size:12.5px;margin-top:0;"><strong>YURATECH DQs on Record:</strong> {len(VERIFIED_DQ_BIDS)} ({mii_cnt} MII/MSE) &nbsp;|&nbsp; <strong>Active DQ Watchlist:</strong> {len(active_watch)} bids &nbsp;|&nbsp; <strong>Rival-Only DQs:</strong> {len(RIVAL_ONLY_DQ_BIDS)}</p>
+        <h3 style="font-size:14px;border-bottom:2px solid #dc2626;padding-bottom:4px;margin:16px 0 10px;">1. Disqualified Bids — Complete Details &amp; Simple-English Reasons</h3>
+        {dq_rows_html}
+        <h3 style="font-size:14px;border-bottom:2px solid #d97706;padding-bottom:4px;margin:18px 0 8px;">2. Today's Active Bids at DQ Risk (Fix Before Submitting)</h3>
+        <table style="width:100%;border-collapse:collapse;">
+          <thead><tr style="background:#f1f5f9;text-align:left;font-size:11px;"><th style="padding:6px 8px;">Bid No</th><th style="padding:6px 8px;">Buyer</th><th style="padding:6px 8px;">Closes</th><th style="padding:6px 8px;">Watch Note</th></tr></thead>
+          <tbody>{watch_rows_html}</tbody>
+        </table>
+        <h3 style="font-size:14px;border-bottom:2px solid #15803d;padding-bottom:4px;margin:18px 0 8px;">3. Bids Where Rivals Were Disqualified</h3>
+        <ul style="padding-left:18px;margin-top:6px;">{rival_dq_html}</ul>
+        <p style="margin-top:16px;font-size:11.5px;color:#475569;">Note: Public GeM result pages often hide the buyer's exact line-item rejection remark. Open the bid's Technical Evaluation sheet in your GeM seller portal to verify any missing remark before re-bidding.</p>
+        <p style="margin-top:14px;"><a href="{html.escape(dashboard_url)}" style="background:#1f64c8;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:700;font-size:12.5px;">Open Zero-DQ Studio →</a></p>
+      </div>
+    </body></html>"""
+    return subject, plain_text, html_body
+
+
+def run_daily_dq_report(feed_path: Path | None = None, dry_run: bool = False) -> dict[str, Any]:
+    """Send daily plain-English Disqualified Bids Report via Gmail SMTP when configured."""
+    path = feed_path or DEFAULT_FEED_PATH
+    gmail_user = os.getenv("GMAIL_USER", "").strip()
+    app_password = os.getenv("GMAIL_APP_PASSWORD", "").strip()
+    alert_to_raw = os.getenv("ALERT_EMAIL_TO", DEFAULT_ALERT_TO).strip() or DEFAULT_ALERT_TO
+    recipients = [x.strip() for x in alert_to_raw.split(",") if x.strip()]
+    smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
+    smtp_port = int(os.getenv("SMTP_PORT", "465") or "465")
+    dashboard_url = os.getenv("DASHBOARD_URL", DEFAULT_DASHBOARD_URL).strip() or DEFAULT_DASHBOARD_URL
+
+    feed = load_live_feed(path)
+    subject, plain_text, html_body = build_daily_dq_report_email(feed, recipients[0], dashboard_url)
+    if dry_run:
+        return {"status": "dry_run", "recipients": recipients, "subject": subject, "preview": plain_text}
+    if not gmail_user or not app_password:
+        return {"status": "skipped_no_credentials", "message": "GMAIL_USER / GMAIL_APP_PASSWORD not set."}
+    send_alert_email(gmail_user, app_password, recipients, subject, plain_text, html_body, smtp_host, smtp_port)
+    return {"status": "ok", "email_sent": True, "recipients": recipients, "subject": subject}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Free Gmail IMAP tender sync & SMTP alert sender")
     parser.add_argument("--dry-run", action="store_true", help="Preview alert email without sending or connecting")
     parser.add_argument("--send-test", action="store_true", help="Force sending a test alert email")
     parser.add_argument("--weekly-digest", action="store_true", help="Build/send Monday weekly executive digest")
     parser.add_argument("--rivals-report", action="store_true", help="Build/send daily continuous rival intelligence report")
+    parser.add_argument("--dq-report", action="store_true", help="Build/send daily plain-English disqualified bids report")
     args = parser.parse_args()
-    if args.rivals_report:
+    if args.dq_report:
+        result = run_daily_dq_report(dry_run=args.dry_run)
+    elif args.rivals_report:
         result = run_daily_rivals_report(dry_run=args.dry_run)
     elif args.weekly_digest:
         result = run_weekly_digest(dry_run=args.dry_run)

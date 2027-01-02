@@ -203,6 +203,38 @@ class TestEmailConnector(unittest.TestCase):
             self.assertEqual(run_daily_rivals_report(dry_run=True)["status"], "dry_run")
             self.assertEqual(run_daily_rivals_report(dry_run=False)["status"], "skipped_no_credentials")
 
+    def test_daily_dq_report_email_and_escaping(self) -> None:
+        from datetime import datetime, timedelta, timezone
+        from app.email_connector import build_daily_dq_report_email, run_daily_dq_report
+
+        future = (datetime.now(timezone.utc).date() + timedelta(days=5)).isoformat()
+        feed = {
+            "live_tenders": [
+                {
+                    "bidNo": "GEM/2027/B/9990001",
+                    "buyer": "<script>alert(1)</script> Dept",
+                    "closingDate": future,
+                    "skuId": "sku-yt100",
+                    "title": "Tablet Computer",
+                    "riskNote": "High DQ risk — NO MSE relax",
+                }
+            ]
+        }
+        subj, plain, html_body = build_daily_dq_report_email(feed, "traderdev25007@gmail.com")
+        self.assertIn("9 Disqualified Bids Explained", subj)
+        self.assertIn("3 MII/MSE", subj)
+        self.assertIn("1 Active Watch", subj)
+        self.assertIn("9842232", plain)
+        self.assertIn("UDYAM-MH-18-0272018", plain)
+        self.assertIn("YT100 Tablet", plain)
+        self.assertIn("No MSE relaxation", plain)
+        self.assertIn("GEM/2026/B/7867167", plain)
+        self.assertNotIn("<script>", html_body)
+        self.assertIn("&lt;script&gt;", html_body)
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(run_daily_dq_report(dry_run=True)["status"], "dry_run")
+            self.assertEqual(run_daily_dq_report(dry_run=False)["status"], "skipped_no_credentials")
+
 
 if __name__ == "__main__":
     unittest.main()
