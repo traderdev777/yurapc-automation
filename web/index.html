@@ -2013,7 +2013,10 @@
             if (!Array.isArray(s.compareSkuIds)) s.compareSkuIds = [];
             if (!s.productOverrides || typeof s.productOverrides !== 'object') s.productOverrides = {};
             if (!Array.isArray(s.userProducts)) s.userProducts = [];
-            if (!s.priorityFilter) s.priorityFilter = 'ALL';
+            if (!s.priorityFilter || (!s.priorityActiveDefaultV1 && s.priorityFilter === 'ALL')) {
+              s.priorityFilter = 'ACTIVE';
+              s.priorityActiveDefaultV1 = true;
+            }
             if (!s.prioritySort) s.prioritySort = 'score';
             return s;
           }
@@ -2101,7 +2104,8 @@
         compareSkuIds: [],
         productOverrides: {},
         userProducts: [],
-        priorityFilter: 'ALL',
+        priorityFilter: 'ACTIVE',
+        priorityActiveDefaultV1: true,
         prioritySort: 'score',
         theme: 'light',
         sidebarCollapsed: false,
@@ -4984,7 +4988,7 @@
     }
 
     function getFilteredPriorityBids() {
-      const pf = state.priorityFilter || 'ALL';
+      const pf = state.priorityFilter || 'ACTIVE';
       const ps = state.prioritySort || 'score';
       const allScored = allTenders().map(t => {
         const { buyerStrong, homeState, emdFree, score } = computeBidScore(t);
@@ -4993,6 +4997,7 @@
       const isAct = r => !r.t.closingDate || r.t.daysLeft == null || r.t.daysLeft >= 0;
       const scored = allScored.filter(r => {
         if (pf === 'ACTIVE') return isAct(r);
+        if (pf === 'CLOSED') return !isAct(r);
         if (pf === 'URGENT7') return isAct(r) && r.t.daysLeft != null && r.t.daysLeft <= 7;
         if (pf === 'ZERO_EMD') return isAct(r) && r.emdFree;
         if (pf === 'HOME') return isAct(r) && r.homeState;
@@ -5027,12 +5032,14 @@
       const knownQtyBids = scored.filter(({ t }) => t.qty != null && Number(t.qty) > 0);
       const totalUnits = knownQtyBids.reduce((sum, { t }) => sum + Number(t.qty), 0);
       const missingQtyCnt = scored.length - knownQtyBids.length;
+      const closedCnt = allScored.filter(r => !isAct(r)).length;
       const pills = [
-        ['ALL', `All (${allScored.length})`],
         ['ACTIVE', `Active (${allScored.filter(isAct).length})`],
         ['URGENT7', `Closing ≤7d (${allScored.filter(r => isAct(r) && r.t.daysLeft != null && r.t.daysLeft <= 7).length})`],
         ['ZERO_EMD', `Zero EMD / Exempt (${allScored.filter(r => isAct(r) && r.emdFree).length})`],
-        ['HOME', `Home State (${allScored.filter(r => isAct(r) && r.homeState).length})`]
+        ['HOME', `Home State (${allScored.filter(r => isAct(r) && r.homeState).length})`],
+        ['CLOSED', `Closed (${closedCnt})`],
+        ['ALL', `All (${allScored.length})`]
       ];
 
       return `
