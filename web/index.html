@@ -5568,7 +5568,14 @@
       const clearedCnt = matrixRows.filter(r => r.ia.canSubmit).length;
       const ytAlertCnt = matrixRows.filter(r => r.isTab).length;
       const noMseCnt = matrixRows.filter(r => !r.item.msmeEmdExempt).length;
-      const totalChk = a.checks.length || 12;
+      const activeRows = matrixRows.filter(r => !(r.item.closingDate && r.item.daysLeft < 0));
+      const miiFailRows = activeRows.filter(r => r.ia.checks.some(c => c.id === 'mii' && c.status === 'FAIL'));
+      const specFailRows = activeRows.filter(r => r.ia.checks.some(c => c.id === 'spec_gap' && c.status === 'FAIL'));
+      const specWarnRows = activeRows.filter(r => r.ia.checks.some(c => c.id === 'spec_gap' && c.status === 'WARN'));
+      const iso27WarnCnt = activeRows.filter(r => r.ia.checks.some(c => c.id === 'iso27001' && c.status === 'WARN')).length;
+      const eprWarnCnt = activeRows.filter(r => r.ia.checks.some(c => c.id === 'epr' && c.status === 'WARN')).length;
+      const histDqCnt = (typeof REAL_GEM_RESULTS !== 'undefined' ? REAL_GEM_RESULTS.filter(r => r.outcome === 'DISQUALIFIED').length : 0);
+      const totalChk = a.checks.length || 13;
       const passChk = a.checks.filter(c => c.status === 'PASS').length;
       const pct = Math.round((passChk / totalChk) * 100);
       const rCirc = 22;
@@ -5603,6 +5610,52 @@
               <span class="px-2.5 py-1 rounded-full font-semibold ${a.canSubmit ? 'soft-badge-success' : a.allPassing ? 'soft-badge-warning' : 'soft-badge-error'}">${a.canSubmit ? 'CLEARED' : a.allPassing ? 'RUN RE-CHECK' : `BLOCKED (${a.failed})`}</span>
               <button onclick="openBidDrawer('${t.id}')" class="px-2.5 py-1 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] font-medium">Summary</button>
               ${t.sourceUrl ? `<a href="${esc(t.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] font-medium hover:underline">Open Source ↗</a>` : ''}
+            </div>
+          </div>
+
+          <!-- Top DQ Blockers Across Active Bids (Anti-Repeat-DQ Guardrail) -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-semibold">Top DQ Blockers Across ${activeRows.length} Active Bids</h2>
+                <p class="text-[var(--muted-foreground)] mt-0.5">Live rollup from the 13-point audit — fix repeatable root causes once to hit <strong>0% Tech-DQ</strong>.</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full soft-badge-error font-semibold tabular">${histDqCnt} Past YURATECH DQs Logged</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+              <div class="p-3 rounded-lg border border-[var(--border)] surface-subtle space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold">MII Origin Proof (` + 'YT100' + `)</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${miiFailRows.length ? 'soft-badge-error' : 'soft-badge-success'}">${miiFailRows.length} FAIL</span>
+                </div>
+                <div class="text-[11px] text-[var(--muted-foreground)]">Past DQs <strong>9842232 · 9982927 · 8528988</strong> all cited <strong>MII MSE</strong>. Click a bid to audit:</div>
+                <div class="flex flex-wrap gap-1 pt-0.5">
+                  ${miiFailRows.length ? miiFailRows.map(r => `<button onclick="openBidInStudio('${esc(r.item.id)}')" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono text-[10px] hover:border-[var(--primary)]">${esc(r.item.bidNo.split('/').pop())}</button>`).join('') : '<span class="text-[11px] text-[var(--success)] font-medium">All active bids pass MII!</span>'}
+                </div>
+                <button onclick="state.complianceSubTab='vault'; switchTab('certs'); openCertDetailDrawer('mii_class1');" class="text-[11px] font-semibold text-[var(--link)] hover:underline">Log MII CA Cert in Vault →</button>
+              </div>
+              <div class="p-3 rounded-lg border border-[var(--border)] surface-subtle space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold">Spec Gaps &amp; Single-Brand</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${specFailRows.length ? 'soft-badge-error' : 'soft-badge-success'}">${specFailRows.length} FAIL · ${specWarnRows.length} WARN</span>
+                </div>
+                <div class="text-[11px] text-[var(--muted-foreground)]">Do not bid mismatched SKUs or single-brand locks (e.g. <strong>8434664</strong>) without MAF.</div>
+                <div class="flex flex-wrap gap-1 pt-0.5">
+                  ${specFailRows.map(r => `<button onclick="openBidInStudio('${esc(r.item.id)}')" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono text-[10px] hover:border-[var(--primary)]">${esc(r.item.bidNo.split('/').pop())}</button>`).join('')}
+                </div>
+                <button onclick="switchTab('products')" class="text-[11px] font-semibold text-[var(--link)] hover:underline">Check Products &amp; Gaps →</button>
+              </div>
+              <div class="p-3 rounded-lg border border-[var(--border)] surface-subtle space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold">ISO 27001 &amp; E-Waste EPR</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${iso27WarnCnt || eprWarnCnt ? 'soft-badge-warning' : 'soft-badge-success'}">${Math.max(iso27WarnCnt, eprWarnCnt)} WARN</span>
+                </div>
+                <div class="text-[11px] text-[var(--muted-foreground)]">ISO 27001 (legacy 2013): <strong>${iso27WarnCnt}</strong> warn · CPCB EPR 2022 unlogged: <strong>${eprWarnCnt}</strong> warn.</div>
+                <div class="flex flex-wrap gap-3 pt-1">
+                  <button onclick="state.complianceSubTab='vault'; switchTab('certs'); openCertDetailDrawer('iso27001');" class="text-[11px] font-semibold text-[var(--link)] hover:underline">Upgrade ISO 27001 →</button>
+                  <button onclick="state.complianceSubTab='vault'; switchTab('certs'); openCertDetailDrawer('epr_ewaste');" class="text-[11px] font-semibold text-[var(--link)] hover:underline">Log EPR 2022 →</button>
+                </div>
+              </div>
             </div>
           </div>
 
