@@ -1,0 +1,205 @@
+{
+  "generated_at": "2027-01-02T06:28:00Z",
+  "company": "YURATECH GLOBAL PRIVATE LIMITED",
+  "brand": "YURAPC",
+  "udyam": "UDYAM-MH-18-0272018",
+  "address": "1st Floor, Office No. 128, Mastermind 1, Royal Palms, Aarey Milk Colony, Goregaon East, Mumbai 400065, Maharashtra, India",
+  "source": "https://yurapc.com/certification",
+  "certificates": [
+    {
+      "id": "iso9001",
+      "file": "vault/certificates/certificate-current-4.jpg",
+      "standard": "ISO 9001:2015",
+      "title": "Quality Management System (QMS)",
+      "certNo": "UK-02-VS-04054",
+      "issuer": "UKAF CERT Limited (UK)",
+      "issuedOn": "2026-09-09",
+      "expiresOn": "2029-09-08",
+      "survNote": "1st Surv. due 2027-09-08 · 2nd Surv. due 2028-09-08",
+      "status": "VALID"
+    },
+    {
+      "id": "iso14001",
+      "file": "vault/certificates/certificate-current-5.jpg",
+      "standard": "ISO 14001:2015",
+      "title": "Environmental Management System (EMS)",
+      "certNo": "UK-02-VS-04084",
+      "issuer": "UKAF CERT Limited (UK)",
+      "issuedOn": "2026-09-11",
+      "expiresOn": "2029-09-10",
+      "survNote": "1st Surv. due 2027-09-10 · 2nd Surv. due 2028-09-10",
+      "status": "VALID"
+    },
+    {
+      "id": "iso27001",
+      "file": "vault/certificates/certificate-current-6.jpg",
+      "standard": "ISO/IEC 27001:2022",
+      "title": "Information Security Management System (ISMS)",
+      "certNo": "IM-56250/0925",
+      "issuer": "PQC (Paramount Quality Certifications)",
+      "issuedOn": "2025-09-15",
+      "expiresOn": "2028-09-14",
+      "survNote": "Verify 1st Surv. (was due 2026-09-14) · 2nd Surv. due 2027-09-14",
+      "status": "VERIFY_SURV"
+    },
+    {
+      "id": "iso45001",
+      "file": "vault/certificates/certificate-current-7.jpg",
+      "standard": "ISO 45001:2018",
+      "title": "Occupational Health & Safety (OH&S)",
+      "certNo": "UK-02-VS-04085",
+      "issuer": "UKAF CERT Limited (UK)",
+      "issuedOn": "2026-09-11",
+      "expiresOn": "2029-09-10",
+      "survNote": "1st Surv. due 2027-09-10 · 2nd Surv. due 2028-09-10",
+      "status": "VALID"
+    },
+    {
+      "id": "iso20000",
+      "file": "vault/certificates/certificate-current-8.jpg",
+      "standard": "ISO/IEC 20000-1:2018",
+      "title": "IT Service Management System (ITSM)",
+      "certNo": "UK-02-VS-04086",
+      "issuer": "UKAF CERT Limited (UK)",
+      "issuedOn": "2026-09-11",
+      "expiresOn": "2029-09-10",
+      "survNote": "1st Surv. due 2027-09-10 · 2nd Surv. due 2028-09-10",
+      "status": "VALID"
+    },
+    {
+      "id": "iso50001",
+      "file": "vault/certificates/certificate-current-1.jpg",
+      "standard": "ISO 50001:2018",
+      "title": "Energy Management System (EnMS)",
+      "certNo": "EM-47412/824",
+      "issuer": "PQC (Paramount Quality Certifications)",
+      "issuedOn": "2024-08-22",
+      "expiresOn": "2027-08-21",
+      "survNote": "1st Surv. done 2025-08-21 · 2nd Surv. done 2026-08-21",
+      "status": "VALID"
+    },
+    {
+      "id": "ce_lvd",
+      "file": "vault/certificates/certificate-current-2.jpg",
+      "standard": "CE LVD 2014/35/EU",
+      "title": "CE Low Voltage Directive Compliance",
+      "certNo": "IPAFG0093",
+      "issuer": "ICAF Global",
+      "issuedOn": "2026-01-21",
+      "expiresOn": "2029-01-20",
+      "survNote": "URGENT: 1st Surv. Audit DUE 2027-01-20 (18 days)",
+      "status": "SURV_DUE"
+    },
+    {
+      "id": "fcc",
+      "file": "vault/certificates/certificate-current-3.jpg",
+      "standard": "FCC Part 15 Class B",
+      "title": "Electromagnetic Emissions Compliance",
+      "certNo": "IPAFG0136",
+      "issuer": "ICAF Global",
+      "issuedOn": "2026-08-20",
+      "expiresOn": "2029-08-19",
+      "survNote": "1st Surv. due 2027-08-19 · 2nd Surv. due 2028-08-19",
+      "status": "VALID"
+    },
+    {
+      "id": "ul",
+      "file": "vault/certificates/certificate-current-10.jpg",
+      "standard": "UL Compliance",
+      "title": "UL Technical File Compliance",
+      "certNo": "IPAFG0137",
+      "issuer": "ICAF Global",
+      "issuedOn": "2026-08-20",
+      "expiresOn": "2029-08-19",
+      "survNote": "1st Surv. due 2027-08-19 · 2nd Surv. due 2028-08-19",
+      "status": "VALID"
+    },
+    {
+      "id": "mil_std",
+      "file": "vault/certificates/certificate-current-9.jpg",
+      "standard": "MIL-STD-810H",
+      "title": "MIL-STD-810H Environmental Compliance",
+      "certNo": "CM-49016/1124",
+      "issuer": "PQC (Paramount Quality Certifications)",
+      "issuedOn": "2024-11-13",
+      "expiresOn": "2027-11-12",
+      "survNote": "Verify 2nd Surv. (was due 2026-11-12)",
+      "status": "VERIFY_SURV"
+    },
+    {
+      "id": "zed_pledge",
+      "file": "vault/certificates/certificate-current-11.jpg",
+      "standard": "MSME ZED Pledge",
+      "title": "Zero Defect Zero Effect Pledge (Udyam MH-18-0272018)",
+      "certNo": "ZED_18092023_84440",
+      "issuer": "Ministry of MSME, Govt. of India",
+      "issuedOn": "2023-09-18",
+      "expiresOn": null,
+      "survNote": "Pledge stage — upgrade to ZED Bronze/Silver for tender preference",
+      "status": "UPGRADE"
+    }
+  ],
+  "datasheets": [
+    {
+      "sku": "YD100",
+      "title": "YURAPC Desktop YD100 Datasheet (yurapc.com)",
+      "file": "vault/datasheets/yurapc-yd100-datasheet.pdf",
+      "sizeLabel": "254 KB",
+      "note": "Primary Desktop PC series datasheet"
+    },
+    {
+      "sku": "YD100",
+      "title": "YURAPC Desktop YD100 Datasheet (warranty.yurapc.com)",
+      "file": "vault/datasheets/YD-100-Datasheet-YuraPC-New.pdf",
+      "sizeLabel": "156 KB",
+      "note": "Compare against primary PDF before uploading to GeM"
+    },
+    {
+      "sku": "YA100",
+      "title": "YURAPC AIO Desktop YA100 Datasheet",
+      "file": "vault/datasheets/yurapc-ya100-aio-datasheet.pdf",
+      "sizeLabel": "1.8 MB",
+      "note": "Note: contains typos 'ISO 90001 / ISO 20001 / BEEE' — clean before Cover-1"
+    },
+    {
+      "sku": "YW100",
+      "title": "YURAPC Workstation YW100 Datasheet",
+      "file": "vault/datasheets/yurapc-yw100-workstation-datasheet.pdf",
+      "sizeLabel": "1.7 MB",
+      "note": "Lists RTX / Quadro / Radeon GPU up to 48 GB"
+    },
+    {
+      "sku": "YM100",
+      "title": "YURAPC Monitor YM100 Datasheet (yurapc.com)",
+      "file": "vault/datasheets/yurapc-ym100-monitor-datasheet.pdf",
+      "sizeLabel": "1.8 MB",
+      "note": "Primary Monitor datasheet"
+    },
+    {
+      "sku": "YM100",
+      "title": "YURAPC Monitor Datasheet (warranty.yurapc.com)",
+      "file": "vault/datasheets/YURA-DATA-SHEET_MONITOR_.pdf",
+      "sizeLabel": "320 KB",
+      "note": "Alternate Monitor PDF from warranty portal"
+    },
+    {
+      "sku": "YT100 / YT701",
+      "title": "YURATAB YT701 Tablet Datasheet",
+      "file": "vault/datasheets/yuratab-yt701-datasheet.pdf",
+      "sizeLabel": "1.9 MB",
+      "note": "WARN: Filename YT701 mismatches web page YT100 & omits Make in India origin"
+    }
+  ],
+  "missingPrivateDocs": [
+    { "name": "BIS CRS R-Number Certificate PDFs (IS 13252 Part 1)", "why": "Mandatory on 48/48 active bids — match exact SKU suffix", "portal": "https://www.crsbis.in/BIS/" },
+    { "name": "CPCB E-Waste EPR Registration Certificate (Rules 2022)", "why": "Required on Q2/V2 computer & monitor categories", "portal": "https://eprplastic.cpcb.gov.in/" },
+    { "name": "RoHS 2011/65/EU Lab Test Report / Signed Declaration", "why": "Environmental compliance declaration for Cover-1", "portal": "https://yurapc.com/certification" },
+    { "name": "DPIIT Startup Recognition Certificate PDF", "why": "Unlocks EMD & turnover/experience exemptions where allowed", "portal": "https://www.startupindia.gov.in/" },
+    { "name": "Udyam Registration Certificate PDF (UDYAM-MH-18-0272018)", "why": "MSE EMD exemption & L1+15% purchase preference", "portal": "https://udyamregistration.gov.in/" },
+    { "name": "CA Local-Content (PPP-MII) Certificates (incl. YT100 Tablet)", "why": "Fixes #1 historical YURATECH DQ cause (9842232 / 9982927 / 8528988)", "portal": "https://www.dpiit.gov.in/" },
+    { "name": "Audited Balance Sheets & CA Turnover Cert (FY23–FY25)", "why": "Proves ₹55.52 Cr FY25 revenue & positive net worth", "portal": "https://www.mca.gov.in/" },
+    { "name": "Microsoft GPA / Windows 11 Pro Licensing Proof", "why": "Required on 9 active Windows 11 Pro bids", "portal": "https://gem.gov.in/" },
+    { "name": "Partner OEM MAFs (Printers, 10 KVA UPS, Laptops)", "why": "Required on 13 active multi-item bundle bids", "portal": "https://gem.gov.in/" },
+    { "name": "Past Work Completion Certs (incl. 30+ RTX GPU Units)", "why": "Required by IIT Bombay 8432751 (50 sets) & past-perf clauses", "portal": "https://gem.gov.in/" }
+  ]
+}

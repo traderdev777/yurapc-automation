@@ -419,20 +419,20 @@
     };
 
     const REAL_CERTS = [
-      { id: 'iso9001', code: 'ISO 9001:2015', name: 'Quality Management System', siteStatus: 'Published', issuer: 'Listed on yurapc.com', risk: 'OK', action: 'Enter live certificate no. & PDF expiry date in Vault.' },
-      { id: 'iso14001', code: 'ISO 14001:2015', name: 'Environmental Management System', siteStatus: 'Published', issuer: 'Listed on yurapc.com', risk: 'OK', action: 'Enter live expiry date in Vault.' },
-      { id: 'iso20000', code: 'ISO/IEC 20000-1:2018', name: 'IT Service Management', siteStatus: 'Published', issuer: 'Listed on yurapc.com', risk: 'OK', action: 'Attach for SLA & on-site warranty tenders.' },
-      { id: 'iso45001', code: 'ISO 45001:2018', name: 'Occupational Health & Safety', siteStatus: 'Published', issuer: 'Listed on yurapc.com', risk: 'OK', action: 'Keep surveillance audit current.' },
-      { id: 'iso27001', code: 'ISO/IEC 27001:2013 → 2022', name: 'Information Security Mgmt (ISMS)', siteStatus: 'Legacy 2013', issuer: 'Listed on yurapc.com as 2013', risk: 'UPGRADE', action: 'Transition legacy 2013 cert to 2022 edition — legacy cert triggers DQ on security/banking bids.' },
-      { id: 'bis_crs', code: 'BIS / ISI CRS', name: 'Compulsory Registration Scheme', siteStatus: 'Published', issuer: 'Listed on yurapc.com', risk: 'OK', action: 'Verify R-number covers exact offered SKU model suffix.' },
-      { id: 'ce_fcc_ul', code: 'CE / FCC / UL', name: 'Safety & EMC Conformity Marks', siteStatus: 'Published', issuer: 'Listed on yurapc.com', risk: 'OK', action: 'Keep model-wise test reports ready for Cover-1.' },
-      { id: 'rohs', code: 'RoHS (2011/65/EU)', name: 'Hazardous Substance Restriction', siteStatus: 'Published', issuer: 'Listed on yurapc.com', risk: 'OK', action: 'Attach RoHS compliance declaration per bid.' },
+      { id: 'iso9001', code: 'ISO 9001:2015', name: 'Quality Management System', siteStatus: 'UK-02-VS-04054 (Exp 2029-09-08)', issuer: 'UKAF CERT Limited', risk: 'OK', action: 'Verified from yurapc.com scan (certificate-current-4.jpg). 1st Surv. due 2027-09-08.' },
+      { id: 'iso14001', code: 'ISO 14001:2015', name: 'Environmental Management System', siteStatus: 'UK-02-VS-04084 (Exp 2029-09-10)', issuer: 'UKAF CERT Limited', risk: 'OK', action: 'Verified from yurapc.com scan (certificate-current-5.jpg). 1st Surv. due 2027-09-10.' },
+      { id: 'iso20000', code: 'ISO/IEC 20000-1:2018', name: 'IT Service Management', siteStatus: 'UK-02-VS-04086 (Exp 2029-09-10)', issuer: 'UKAF CERT Limited', risk: 'OK', action: 'Verified from yurapc.com scan (certificate-current-8.jpg). Attach for SLA & on-site warranty tenders.' },
+      { id: 'iso45001', code: 'ISO 45001:2018', name: 'Occupational Health & Safety', siteStatus: 'UK-02-VS-04085 (Exp 2029-09-10)', issuer: 'UKAF CERT Limited', risk: 'OK', action: 'Verified from yurapc.com scan (certificate-current-7.jpg). 1st Surv. due 2027-09-10.' },
+      { id: 'iso27001', code: 'ISO/IEC 27001:2022', name: 'Information Security Mgmt (ISMS)', siteStatus: 'IM-56250/0925 (Exp 2028-09-14)', issuer: 'PQC (Paramount Quality)', risk: 'OK', action: 'Already upgraded to 2022 edition (certificate-current-6.jpg)! Confirm 1st Surv. (was due 2026-09-14) completed.' },
+      { id: 'bis_crs', code: 'BIS / ISI CRS', name: 'Compulsory Registration Scheme', siteStatus: 'Upload PDF', issuer: 'BIS (crsbis.in)', risk: 'WARN', action: 'Not published on yurapc.com /certification — upload exact model R-number PDFs from crsbis.in.' },
+      { id: 'ce_fcc_ul', code: 'CE / FCC / UL', name: 'Safety & EMC Conformity Marks', siteStatus: 'CE IPAFG0093 · FCC 0136 · UL 0137', issuer: 'ICAF Global', risk: 'WARN', action: 'URGENT: CE LVD IPAFG0093 1st Surv. Audit DUE 2027-01-20! FCC & UL valid to 2029-08-19.' },
+      { id: 'rohs', code: 'RoHS (2011/65/EU)', name: 'Hazardous Substance Restriction', siteStatus: 'Upload Declaration', issuer: 'YURAPC Lab / Self-Decl', risk: 'OK', action: 'Attach signed RoHS compliance declaration per bid.' },
       { id: 'bee', code: 'BEE', name: 'Energy Efficiency Rating', siteStatus: 'Published', issuer: 'Listed on yurapc.com', risk: 'OK', action: 'Confirm active validity for desktop/AIO/monitor SKUs.' },
       { id: 'mii_class1', code: 'PPP-MII Self-Cert', name: 'Make in India Origin Declaration', siteStatus: 'Verify YT100', issuer: 'DPIIT / CA / Statutory Auditor', risk: 'WARN', action: 'YD100/YA100/YW100/YM100 state MII; YT100 origin is UNSTATED on yurapc.com.' },
       { id: 'gem_oem', code: 'GeM OEM Panel', name: 'Verified OEM Vendor Assessment', siteStatus: 'Active (501 orders)', issuer: 'GeM', risk: 'OK', action: '53 sellers have quoted YURAPC on GeM since 2024.' },
-      { id: 'epr_ewaste', code: 'CPCB E-Waste EPR', name: 'E-Waste Mgmt Rules 2022', siteStatus: 'Check Rules 2022', issuer: 'CPCB India', risk: 'UPGRADE', action: 'Verify active CPCB EPR registration under Rules 2022 (not older 2016 policy).' },
-      { id: 'zed', code: 'MSME ZED', name: 'Zero Defect Zero Effect', siteStatus: 'Pledged', issuer: 'Listed on yurapc.com as Pledge', risk: 'WARN', action: 'Complete Bronze/Silver/Gold certification from Pledge stage.' },
-      { id: 'dpiit', code: 'DPIIT Startup / MSE', name: 'Startup & Udyam Registration', siteStatus: 'Verified on GeM', issuer: 'DPIIT / MoMSME', risk: 'OK', action: 'Note: several bids (8436140, 8415834, 8411962) explicitly disable MSE/Startup relaxation!' }
+      { id: 'epr_ewaste', code: 'CPCB E-Waste EPR', name: 'E-Waste Mgmt Rules 2022', siteStatus: 'Upload Cert', issuer: 'CPCB India', risk: 'UPGRADE', action: 'Verify active CPCB EPR registration under Rules 2022 (not published on /certification).' },
+      { id: 'zed', code: 'MSME ZED', name: 'Zero Defect Zero Effect', siteStatus: 'Pledge (ZED_18092023_84440)', issuer: 'Ministry of MSME', risk: 'WARN', action: 'Verified pledge scan (certificate-current-11.jpg) · Udyam: UDYAM-MH-18-0272018. Upgrade to Bronze/Silver.' },
+      { id: 'dpiit', code: 'DPIIT Startup / MSE', name: 'Udyam: UDYAM-MH-18-0272018', siteStatus: 'Verified on GeM', issuer: 'DPIIT / MoMSME', risk: 'OK', action: 'Upload DPIIT & Udyam PDFs. Note: 11 active bids disable MSE/Startup relaxation.' }
     ];
 
     // Official YURAPC product catalog (100% verified from yurapc.com product pages — zero fabricated specs or prices)
@@ -6357,6 +6357,8 @@
       toast(`Exported ${rows.length} bid(s) to Qualification Fit CSV`, 'success');
     }
 
+    const DOC_VAULT_MANIFEST = {"generated_at": "2027-01-02T06:28:00Z", "company": "YURATECH GLOBAL PRIVATE LIMITED", "brand": "YURAPC", "udyam": "UDYAM-MH-18-0272018", "address": "1st Floor, Office No. 128, Mastermind 1, Royal Palms, Aarey Milk Colony, Goregaon East, Mumbai 400065, Maharashtra, India", "source": "https://yurapc.com/certification", "certificates": [{"id": "iso9001", "file": "vault/certificates/certificate-current-4.jpg", "standard": "ISO 9001:2015", "title": "Quality Management System (QMS)", "certNo": "UK-02-VS-04054", "issuer": "UKAF CERT Limited (UK)", "issuedOn": "2026-09-09", "expiresOn": "2029-09-08", "survNote": "1st Surv. due 2027-09-08 · 2nd Surv. due 2028-09-08", "status": "VALID"}, {"id": "iso14001", "file": "vault/certificates/certificate-current-5.jpg", "standard": "ISO 14001:2015", "title": "Environmental Management System (EMS)", "certNo": "UK-02-VS-04084", "issuer": "UKAF CERT Limited (UK)", "issuedOn": "2026-09-11", "expiresOn": "2029-09-10", "survNote": "1st Surv. due 2027-09-10 · 2nd Surv. due 2028-09-10", "status": "VALID"}, {"id": "iso27001", "file": "vault/certificates/certificate-current-6.jpg", "standard": "ISO/IEC 27001:2022", "title": "Information Security Management System (ISMS)", "certNo": "IM-56250/0925", "issuer": "PQC (Paramount Quality Certifications)", "issuedOn": "2025-09-15", "expiresOn": "2028-09-14", "survNote": "Verify 1st Surv. (was due 2026-09-14) · 2nd Surv. due 2027-09-14", "status": "VERIFY_SURV"}, {"id": "iso45001", "file": "vault/certificates/certificate-current-7.jpg", "standard": "ISO 45001:2018", "title": "Occupational Health & Safety (OH&S)", "certNo": "UK-02-VS-04085", "issuer": "UKAF CERT Limited (UK)", "issuedOn": "2026-09-11", "expiresOn": "2029-09-10", "survNote": "1st Surv. due 2027-09-10 · 2nd Surv. due 2028-09-10", "status": "VALID"}, {"id": "iso20000", "file": "vault/certificates/certificate-current-8.jpg", "standard": "ISO/IEC 20000-1:2018", "title": "IT Service Management System (ITSM)", "certNo": "UK-02-VS-04086", "issuer": "UKAF CERT Limited (UK)", "issuedOn": "2026-09-11", "expiresOn": "2029-09-10", "survNote": "1st Surv. due 2027-09-10 · 2nd Surv. due 2028-09-10", "status": "VALID"}, {"id": "iso50001", "file": "vault/certificates/certificate-current-1.jpg", "standard": "ISO 50001:2018", "title": "Energy Management System (EnMS)", "certNo": "EM-47412/824", "issuer": "PQC (Paramount Quality Certifications)", "issuedOn": "2024-08-22", "expiresOn": "2027-08-21", "survNote": "1st Surv. done 2025-08-21 · 2nd Surv. done 2026-08-21", "status": "VALID"}, {"id": "ce_lvd", "file": "vault/certificates/certificate-current-2.jpg", "standard": "CE LVD 2014/35/EU", "title": "CE Low Voltage Directive Compliance", "certNo": "IPAFG0093", "issuer": "ICAF Global", "issuedOn": "2026-01-21", "expiresOn": "2029-01-20", "survNote": "URGENT: 1st Surv. Audit DUE 2027-01-20 (18 days)", "status": "SURV_DUE"}, {"id": "fcc", "file": "vault/certificates/certificate-current-3.jpg", "standard": "FCC Part 15 Class B", "title": "Electromagnetic Emissions Compliance", "certNo": "IPAFG0136", "issuer": "ICAF Global", "issuedOn": "2026-08-20", "expiresOn": "2029-08-19", "survNote": "1st Surv. due 2027-08-19 · 2nd Surv. due 2028-08-19", "status": "VALID"}, {"id": "ul", "file": "vault/certificates/certificate-current-10.jpg", "standard": "UL Compliance", "title": "UL Technical File Compliance", "certNo": "IPAFG0137", "issuer": "ICAF Global", "issuedOn": "2026-08-20", "expiresOn": "2029-08-19", "survNote": "1st Surv. due 2027-08-19 · 2nd Surv. due 2028-08-19", "status": "VALID"}, {"id": "mil_std", "file": "vault/certificates/certificate-current-9.jpg", "standard": "MIL-STD-810H", "title": "MIL-STD-810H Environmental Compliance", "certNo": "CM-49016/1124", "issuer": "PQC (Paramount Quality Certifications)", "issuedOn": "2024-11-13", "expiresOn": "2027-11-12", "survNote": "Verify 2nd Surv. (was due 2026-11-12)", "status": "VERIFY_SURV"}, {"id": "zed_pledge", "file": "vault/certificates/certificate-current-11.jpg", "standard": "MSME ZED Pledge", "title": "Zero Defect Zero Effect Pledge (Udyam MH-18-0272018)", "certNo": "ZED_18092023_84440", "issuer": "Ministry of MSME, Govt. of India", "issuedOn": "2023-09-18", "expiresOn": null, "survNote": "Pledge stage — upgrade to ZED Bronze/Silver for tender preference", "status": "UPGRADE"}], "datasheets": [{"sku": "YD100", "title": "YURAPC Desktop YD100 Datasheet (yurapc.com)", "file": "vault/datasheets/yurapc-yd100-datasheet.pdf", "sizeLabel": "254 KB", "note": "Primary Desktop PC series datasheet"}, {"sku": "YD100", "title": "YURAPC Desktop YD100 Datasheet (warranty.yurapc.com)", "file": "vault/datasheets/YD-100-Datasheet-YuraPC-New.pdf", "sizeLabel": "156 KB", "note": "Compare against primary PDF before uploading to GeM"}, {"sku": "YA100", "title": "YURAPC AIO Desktop YA100 Datasheet", "file": "vault/datasheets/yurapc-ya100-aio-datasheet.pdf", "sizeLabel": "1.8 MB", "note": "Note: contains typos 'ISO 90001 / ISO 20001 / BEEE' — clean before Cover-1"}, {"sku": "YW100", "title": "YURAPC Workstation YW100 Datasheet", "file": "vault/datasheets/yurapc-yw100-workstation-datasheet.pdf", "sizeLabel": "1.7 MB", "note": "Lists RTX / Quadro / Radeon GPU up to 48 GB"}, {"sku": "YM100", "title": "YURAPC Monitor YM100 Datasheet (yurapc.com)", "file": "vault/datasheets/yurapc-ym100-monitor-datasheet.pdf", "sizeLabel": "1.8 MB", "note": "Primary Monitor datasheet"}, {"sku": "YM100", "title": "YURAPC Monitor Datasheet (warranty.yurapc.com)", "file": "vault/datasheets/YURA-DATA-SHEET_MONITOR_.pdf", "sizeLabel": "320 KB", "note": "Alternate Monitor PDF from warranty portal"}, {"sku": "YT100 / YT701", "title": "YURATAB YT701 Tablet Datasheet", "file": "vault/datasheets/yuratab-yt701-datasheet.pdf", "sizeLabel": "1.9 MB", "note": "WARN: Filename YT701 mismatches web page YT100 & omits Make in India origin"}], "missingPrivateDocs": [{"name": "BIS CRS R-Number Certificate PDFs (IS 13252 Part 1)", "why": "Mandatory on 48/48 active bids — match exact SKU suffix", "portal": "https://www.crsbis.in/BIS/"}, {"name": "CPCB E-Waste EPR Registration Certificate (Rules 2022)", "why": "Required on Q2/V2 computer & monitor categories", "portal": "https://eprplastic.cpcb.gov.in/"}, {"name": "RoHS 2011/65/EU Lab Test Report / Signed Declaration", "why": "Environmental compliance declaration for Cover-1", "portal": "https://yurapc.com/certification"}, {"name": "DPIIT Startup Recognition Certificate PDF", "why": "Unlocks EMD & turnover/experience exemptions where allowed", "portal": "https://www.startupindia.gov.in/"}, {"name": "Udyam Registration Certificate PDF (UDYAM-MH-18-0272018)", "why": "MSE EMD exemption & L1+15% purchase preference", "portal": "https://udyamregistration.gov.in/"}, {"name": "CA Local-Content (PPP-MII) Certificates (incl. YT100 Tablet)", "why": "Fixes #1 historical YURATECH DQ cause (9842232 / 9982927 / 8528988)", "portal": "https://www.dpiit.gov.in/"}, {"name": "Audited Balance Sheets & CA Turnover Cert (FY23–FY25)", "why": "Proves ₹55.52 Cr FY25 revenue & positive net worth", "portal": "https://www.mca.gov.in/"}, {"name": "Microsoft GPA / Windows 11 Pro Licensing Proof", "why": "Required on 9 active Windows 11 Pro bids", "portal": "https://gem.gov.in/"}, {"name": "Partner OEM MAFs (Printers, 10 KVA UPS, Laptops)", "why": "Required on 13 active multi-item bundle bids", "portal": "https://gem.gov.in/"}, {"name": "Past Work Completion Certs (incl. 30+ RTX GPU Units)", "why": "Required by IIT Bombay 8432751 (50 sets) & past-perf clauses", "portal": "https://gem.gov.in/"}]};
+
     function renderCerts() {
       const sub = state.complianceSubTab || 'vault';
       const enriched = REAL_CERTS.map(c => ({ c, e: state.certVault[c.id] || {}, st: getVaultStatus(c), m: CERT_FULL_META[c.id] || { standard: c.code, owner: '', checklist: [] } }));
@@ -6873,6 +6875,125 @@
               </table>
             </div>
           </div>`;
+      } else if (sub === 'docs') {
+        const certs = DOC_VAULT_MANIFEST.certificates || [];
+        const sheets = DOC_VAULT_MANIFEST.datasheets || [];
+        const missing = DOC_VAULT_MANIFEST.missingPrivateDocs || [];
+        const survDue = certs.filter(c => c.status === 'SURV_DUE' || c.status === 'VERIFY_SURV').length;
+        const badgeFor = st => st === 'VALID' ? ['soft-badge-success', 'VALID'] : st === 'SURV_DUE' ? ['soft-badge-error', 'SURV DUE ≤30d'] : st === 'VERIFY_SURV' ? ['soft-badge-warning', 'VERIFY SURV'] : ['soft-badge-primary', 'UPGRADE'];
+        panelHtml = `
+          <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 text-xs">
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+              <div class="text-[var(--muted-foreground)]">Fetched Certificate Scans</div>
+              <div class="text-2xl font-semibold tabular text-[var(--success)] mt-1">${certs.length}</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">Official yurapc.com files</div>
+            </div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+              <div class="text-[var(--muted-foreground)]">Product Datasheet PDFs</div>
+              <div class="text-2xl font-semibold tabular text-[var(--primary)] mt-1">${sheets.length}</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">All 5 series saved locally</div>
+            </div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+              <div class="text-[var(--muted-foreground)]">Surveillance / Check Needed</div>
+              <div class="text-2xl font-semibold tabular text-[var(--error)] mt-1">${survDue}</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">CE LVD due 20 Jan 2027!</div>
+            </div>
+            <div class="kpi-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+              <div class="text-[var(--muted-foreground)]">Private Docs to Upload</div>
+              <div class="text-2xl font-semibold tabular text-[var(--warning)] mt-1">${missing.length}</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">BIS, EPR, CA MII, GPA, MAF</div>
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-semibold">Verified Certificate Scans (${certs.length} Files · Udyam ${esc(DOC_VAULT_MANIFEST.udyam)})</h2>
+                <p class="text-[var(--muted-foreground)] mt-0.5">Downloaded from <strong>yurapc.com/certification</strong>. Real certificate numbers &amp; dates extracted straight from the scans (incl. <strong>ISO/IEC 27001:2022</strong>).</p>
+              </div>
+              <a href="vault/manifest.json" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] font-medium hover:border-[var(--primary)]">manifest.json ↗</a>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              ${certs.map(c => {
+                const [bCls, bLbl] = badgeFor(c.status);
+                return `
+                  <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[var(--background)] flex flex-col">
+                    <div class="h-36 bg-[var(--card)] border-b border-[var(--border)] overflow-hidden flex items-center justify-center">
+                      <img src="./${esc(c.file)}" alt="${esc(c.standard)}" loading="lazy" class="w-full h-full object-cover object-top"/>
+                    </div>
+                    <div class="p-3 space-y-1.5 flex-1 flex flex-col justify-between">
+                      <div class="space-y-1">
+                        <div class="flex items-start justify-between gap-2">
+                          <div class="font-semibold text-[var(--foreground)]">${esc(c.standard)}</div>
+                          <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${bCls}">${bLbl}</span>
+                        </div>
+                        <div class="text-[11px] text-[var(--muted-foreground)]">${esc(c.title)}</div>
+                        <div class="font-mono text-[10.5px]"><strong>No:</strong> ${esc(c.certNo)} · ${esc(c.issuer)}</div>
+                        <div class="text-[10.5px] text-[var(--muted-foreground)] tabular">Issued: ${esc(c.issuedOn || '—')} · Exp: <strong>${esc(c.expiresOn || 'Pledge')}</strong></div>
+                        <div class="text-[10.5px] ${c.status==='SURV_DUE'?'text-[var(--error)] font-semibold':c.status==='VERIFY_SURV'?'text-[var(--warning)]':'text-[var(--muted-foreground)]'}">${esc(c.survNote)}</div>
+                      </div>
+                      <div class="pt-2 flex items-center justify-between gap-2 border-t border-[var(--border)]">
+                        <a href="./${esc(c.file)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-[var(--link)] hover:underline">Open Scan ↗</a>
+                        <a href="./${esc(c.file)}" download class="text-[11px] font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)]">↓ Download</a>
+                      </div>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden text-xs">
+            <div class="px-4 py-3 border-b border-[var(--border)] surface-subtle">
+              <h3 class="text-sm font-semibold">Official Product Datasheet PDFs (${sheets.length} Files)</h3>
+              <p class="text-[var(--muted-foreground)] mt-0.5">Saved directly from <strong>yurapc.com</strong> and <strong>warranty.yurapc.com</strong> inside <code>web/vault/datasheets/</code>.</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse min-w-[680px]">
+                <thead>
+                  <tr class="border-b border-[var(--border)] text-[11px] uppercase text-[var(--muted-foreground)]">
+                    <th class="py-2.5 px-4 font-medium">SKU</th>
+                    <th class="py-2.5 px-3 font-medium">Document</th>
+                    <th class="py-2.5 px-3 font-medium">Size</th>
+                    <th class="py-2.5 px-3 font-medium">Quality Note</th>
+                    <th class="py-2.5 px-4 font-medium text-right">File</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${sheets.map(s => `
+                    <tr class="hover:bg-[var(--background)]">
+                      <td class="py-2.5 px-4 font-mono font-semibold whitespace-nowrap">${esc(s.sku)}</td>
+                      <td class="py-2.5 px-3 font-medium">${esc(s.title)}</td>
+                      <td class="py-2.5 px-3 tabular whitespace-nowrap text-[var(--muted-foreground)]">${esc(s.sizeLabel)}</td>
+                      <td class="py-2.5 px-3 text-[11px] ${/WARN|typo/i.test(s.note)?'text-[var(--warning)]':'text-[var(--muted-foreground)]'}">${esc(s.note)}</td>
+                      <td class="py-2.5 px-4 text-right whitespace-nowrap space-x-2">
+                        <a href="./${esc(s.file)}" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] font-semibold hover:underline">Open ↗</a>
+                        <a href="./${esc(s.file)}" download class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-medium">↓</a>
+                      </td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden text-xs">
+            <div class="px-4 py-3 border-b border-[var(--border)] surface-subtle">
+              <h3 class="text-sm font-semibold">Private / Portal-Gated Documents Still Needed (${missing.length})</h3>
+              <p class="text-[var(--muted-foreground)] mt-0.5">These are not published on yurapc.com — obtain from official portals or your CA and add to your local Cover-1 folder.</p>
+            </div>
+            <div class="divide-y divide-[var(--border)]">
+              ${missing.map(m => `
+                <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 hover:bg-[var(--background)]">
+                  <div class="min-w-0">
+                    <div class="font-semibold text-[var(--foreground)]">${esc(m.name)}</div>
+                    <div class="text-[11px] text-[var(--muted-foreground)]">${esc(m.why)}</div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="px-2 py-0.5 rounded soft-badge-warning text-[10px] font-semibold">UPLOAD NEEDED</span>
+                    <a href="${esc(m.portal)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-[var(--link)] hover:underline">Portal ↗</a>
+                  </div>
+                </div>`).join('')}
+            </div>
+          </div>`;
       }
 
       return `
@@ -6903,6 +7024,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5 overflow-x-auto pb-0.5">
               ${subBtn('vault', `Certificates & Vault (${REAL_CERTS.length})`)}
+              ${subBtn('docs', `Doc Vault (${DOC_VAULT_MANIFEST.certificates.length + DOC_VAULT_MANIFEST.datasheets.length})`)}
               ${subBtn('fit', `Qualification Fit (${allTenders().filter(t=>!(t.closingDate && t.daysLeft < 0)).length})`)}
               ${subBtn('statutory', `Corporate & Statutory (${STATUTORY_COMPLIANCES.length})`)}
               ${subBtn('matrix', `Tender Matrix (${TENDER_REG_RULES.length})`)}
