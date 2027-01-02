@@ -2032,6 +2032,7 @@
             }
             if (!s.deadlinesFilter) s.deadlinesFilter = 'ACTIVE';
             if (!s.qualFitFilter) s.qualFitFilter = 'ALL_ACTIVE';
+            if (!s.bidApplyChecks || typeof s.bidApplyChecks !== 'object') s.bidApplyChecks = {};
             return s;
           }
         }
@@ -2124,6 +2125,7 @@
         bidsActiveDefaultV1: true,
         deadlinesFilter: 'ACTIVE',
         qualFitFilter: 'ALL_ACTIVE',
+        bidApplyChecks: {},
         theme: 'light',
         sidebarCollapsed: false,
         feedSyncedAt: '2027-01-02T04:40:00Z'
@@ -2468,6 +2470,24 @@
       openDrawer(`${o.type} · ${o.threat} Threat`, `${o.brand} — Rival Profile`, body, footer);
     }
 
+    const BID_APPLY_STEPS = [
+      { k: 'pdf', label: 'Official GeM PDF & Corrigendum verified', tip: 'Confirm qty, EMD, delivery days & ATC clauses.' },
+      { k: 'spec', label: 'Offered YURAPC model spec matched', tip: 'Zero mismatch on CPU, RAM, SSD, monitor & warranty.' },
+      { k: 'dq', label: '13-Point Zero-DQ Audit passed', tip: 'No red blockers left in Zero-DQ Studio.' },
+      { k: 'cover1', label: 'Cover-1 drafts & declarations signed', tip: 'MII, Non-Blacklisting, Financial Standing, Malicious Code.' },
+      { k: 'docs', label: 'BIS / MII / GPA / Partner MAF attached', tip: 'Exact model R-number, CA cert, Win 11 GPA & bundle MAF.' },
+      { k: 'price', label: 'Pricing floor locked in Pricing Lab', tip: 'Includes BOM, freight, AMC, ePBG cost, GST & margin.' },
+      { k: 'submit', label: 'Submitted on gem.gov.in & logged', tip: 'Record submission receipt & set EMD refund reminder.' }
+    ];
+
+    function toggleBidApplyStep(bidId, stepKey) {
+      if (!state.bidApplyChecks || typeof state.bidApplyChecks !== 'object') state.bidApplyChecks = {};
+      if (!state.bidApplyChecks[bidId] || typeof state.bidApplyChecks[bidId] !== 'object') state.bidApplyChecks[bidId] = {};
+      state.bidApplyChecks[bidId][stepKey] = !state.bidApplyChecks[bidId][stepKey];
+      saveState();
+      openBidDrawer(bidId);
+    }
+
     function openBidDrawer(id) {
       const t = allTenders().find(x => x.id === id);
       if (!t) return;
@@ -2689,7 +2709,37 @@
                 </div>
               </div>
             </details>`).join('')}
-        </div>`;
+        </div>
+
+        <!-- 8. Interactive 7-Step GeM Apply & Win Checklist -->
+        ${(() => {
+          const chk = (state.bidApplyChecks && state.bidApplyChecks[t.id]) || {};
+          const doneN = BID_APPLY_STEPS.filter(s => Boolean(chk[s.k])).length;
+          const pct = Math.round((doneN / BID_APPLY_STEPS.length) * 100);
+          return `
+            <div class="space-y-2 pt-2 border-t border-[var(--border)]">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-[11px] font-semibold uppercase text-[var(--foreground)]">8. 7-Step GeM Apply Checklist</div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold tabular ${doneN === 7 ? 'soft-badge-success' : 'soft-badge-primary'}">${doneN} / 7 Done (${pct}%)</span>
+              </div>
+              <div class="h-1.5 rounded-full overflow-hidden surface-subtle">
+                <div class="h-full rounded-full transition-all" style="width:${pct}%; background:${doneN === 7 ? 'var(--success)' : 'var(--primary)'};"></div>
+              </div>
+              <div class="space-y-1">
+                ${BID_APPLY_STEPS.map((st, idx) => {
+                  const isDone = Boolean(chk[st.k]);
+                  return `
+                    <label class="flex items-start gap-2.5 px-2.5 py-2 rounded-lg border ${isDone ? 'border-[var(--success)] surface-subtle' : 'border-[var(--border)] bg-[var(--card)]'} cursor-pointer hover:border-[var(--primary)]">
+                      <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleBidApplyStep('${esc(t.id)}','${esc(st.k)}')" class="mt-0.5 accent-[var(--success)]"/>
+                      <span class="min-w-0">
+                        <span class="font-medium block ${isDone ? 'line-through text-[var(--muted-foreground)]' : 'text-[var(--foreground)]'}">${idx + 1}. ${esc(st.label)}</span>
+                        <span class="text-[10.5px] text-[var(--muted-foreground)] block">${esc(st.tip)}</span>
+                      </span>
+                    </label>`;
+                }).join('')}
+              </div>
+            </div>`;
+        })()}`;
 
       const footer = `
         <div class="flex flex-wrap items-center gap-2">
@@ -6538,6 +6588,54 @@
               <p class="text-[var(--muted-foreground)]">• Upgrade <strong>MSME ZED</strong> from Pledge → Bronze/Silver (subsidized).</p>
               <p class="text-[var(--muted-foreground)]">• Fix product PDF mismatches (<strong>YT701</strong>, <strong>YM100</strong> sizes, <strong>YA100</strong> webcam).</p>
               <p class="text-[var(--muted-foreground)]">• Keep a signed <strong>Cover-1 master folder</strong> (RoHS, Malicious Code, EOL, Service Centre).</p>
+            </div>
+          </div>
+
+          <!-- Interactive 5 Common Blockers Fix Now + 7-Step GeM Apply Playbook -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-semibold">How to Fix Your Top 5 Blockers (Turn FIX → GO)</h3>
+                <p class="text-[var(--muted-foreground)] mt-0.5">Fix each item once to unlock multiple active GeM bids automatically.</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full soft-badge-primary font-semibold tabular">${fixItems.length} FIX bid(s)</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-2">
+              ${[
+                ['1. BIS R-Numbers', `${activeItems.length} bids`, 'Match model suffix on crsbis.in & log expiry in Vault.', `state.complianceSubTab='vault'; renderMain(); openCertDetailDrawer('bis_crs');`],
+                ['2. YT100 Tablet MII', `${tabletMiiCount} bids`, 'Attach CA local-content cert & update yurapc.com.', `state.complianceSubTab='vault'; renderMain(); openCertDetailDrawer('mii_class1');`],
+                ['3. ISO 27001 → 2022', 'Security / PSU', 'Upgrade legacy 2013 cert to prevent Tech-DQ.', `state.complianceSubTab='vault'; renderMain(); openCertDetailDrawer('iso27001');`],
+                ['4. Win 11 Pro GPA', `${win11Count} bids`, 'Keep signed Microsoft GPA proof ready before submit.', `state.complianceSubTab='declarations'; renderMain();`],
+                ['5. Bundle Partner MAFs', `${bundleCount} bids`, 'Lock Printer / UPS / Laptop partner MAFs early.', `state.partnerSubTab='maf_ledger'; switchTab('partners');`]
+              ].map(([title, cnt, tip, act]) => `
+                <div class="p-3 rounded-lg border border-[var(--border)] surface-subtle flex flex-col justify-between gap-2">
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="font-semibold text-[var(--foreground)]">${esc(title)}</span>
+                    </div>
+                    <span class="inline-block px-1.5 py-0.5 rounded soft-badge-warning text-[10px] font-semibold tabular">${esc(cnt)}</span>
+                    <p class="text-[11px] text-[var(--muted-foreground)] leading-snug">${esc(tip)}</p>
+                  </div>
+                  <button onclick="${act}" class="text-left text-[11px] font-semibold text-[var(--link)] hover:underline">Fix Now →</button>
+                </div>`).join('')}
+            </div>
+            <div class="pt-3 border-t border-[var(--border)] space-y-2">
+              <div class="text-[11px] font-bold uppercase text-[var(--foreground)]">7-Step Clean GeM Application Flow (Per Bid)</div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-1.5 text-[11px]">
+                ${[
+                  ['1. Pick GO Bid', 'Priority Ranking', `switchTab('priority')`],
+                  ['2. Open Details', '7-Sec Drawer', `state.qualFitFilter='GO'; renderMain();`],
+                  ['3. Verify PDF', 'Qty / EMD / ATC', `switchTab('bids')`],
+                  ['4. Match Spec', 'SKU Parity', `switchTab('products')`],
+                  ['5. Pass 13-Pt DQ', 'Zero-DQ Studio', `switchTab('studio')`],
+                  ['6. Sign Cover-1', 'Ready Drafts', `state.complianceSubTab='declarations'; renderMain();`],
+                  ['7. Price & Submit', 'Pricing Lab', `switchTab('pricing')`]
+                ].map(([st, subL, fn]) => `
+                  <button onclick="${fn}" class="p-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-left transition-colors">
+                    <div class="font-semibold text-[var(--foreground)] leading-tight">${esc(st)}</div>
+                    <div class="text-[10px] text-[var(--muted-foreground)] mt-0.5">${esc(subL)} →</div>
+                  </button>`).join('')}
+              </div>
             </div>
           </div>
 
